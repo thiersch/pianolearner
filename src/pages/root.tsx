@@ -1,5 +1,6 @@
 import { GA_TRACKING_ID } from '@/features/analytics'
 import styles from '@/styles/global.css?inline'
+import { assetUrl } from '@/utils/assetUrl'
 import { Outlet, Scripts, ScrollRestoration } from 'react-router'
 import { Providers } from './providers'
 
@@ -18,7 +19,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta property="og:title" content="Sightread" />
         <meta property="og:site_name" content="Sightread" />
         <meta property="og:description" content="app for learning piano" />
-        <meta property="og:image" content="/images/mode_falling_notes_screenshot.png" />
+        <meta property="og:image" content={assetUrl('/images/mode_falling_notes_screenshot.png')} />
         <meta
           property="og:image:alt"
           content="Sightread demo displaying falling notes visualization"
@@ -36,8 +37,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
 
         {/* Favicons */}
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="apple-touch-icon" href="/favicon.ico" />
+        <link rel="icon" href={assetUrl('/favicon.ico')} />
+        <link rel="apple-touch-icon" href={assetUrl('/favicon.ico')} />
 
         {/* Global Site Tag (gtag.js) - Google Analytics */}
         {GA_TRACKING_ID && (

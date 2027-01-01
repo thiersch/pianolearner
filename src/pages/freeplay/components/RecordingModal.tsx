@@ -9,6 +9,7 @@ import { useEventListener, usePlayerState } from '@/hooks'
 import { Download, Loader, Share } from '@/icons'
 import { SongSource } from '@/types'
 import { base64ToBytes, formatInstrumentName } from '@/utils'
+import { assetUrl } from '@/utils/assetUrl'
 import { useAtomValue } from 'jotai'
 import { Pause, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -173,7 +174,7 @@ export default function SongPreviewModal({
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-violet-300 bg-white text-sm font-semibold text-violet-700 transition hover:bg-violet-50 active:bg-violet-100"
                 onPress={() => {
                   const origin = window.location.origin
-                  const url = `${origin}/play/?source=base64&id=${encodeURIComponent(id)}`
+                  const url = `${origin}${assetUrl('/play')}?source=base64&id=${encodeURIComponent(id)}`
                   copyToClipboard(url)
                 }}
               >

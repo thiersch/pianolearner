@@ -1,3 +1,5 @@
+import { assetUrl } from '@/utils/assetUrl'
+
 export type ImageLoader = (src: string) => Promise<HTMLImageElement>
 
 let loadImage: ImageLoader = (src: string) => {
@@ -27,8 +29,8 @@ export function waitForImages(): Promise<void> {
   if (!imagesReadyPromise) {
     imagesReadyPromise = (async () => {
       const [blackKeyRaised, blackKeyPressed] = await Promise.all([
-        loadImage('/images/black-key-raised.png'),
-        loadImage('/images/black-key-pressed.png'),
+        loadImage(assetUrl('/images/black-key-raised.png')),
+        loadImage(assetUrl('/images/black-key-pressed.png')),
       ])
       images = { blackKeyRaised, blackKeyPressed }
     })()

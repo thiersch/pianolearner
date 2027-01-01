@@ -1,4 +1,5 @@
 import { Clef, Song, SongMeasure, SongNote } from '@/types'
+import { assetUrl } from '@/utils/assetUrl'
 import { parseMidi } from '../parsers'
 import { getRandomNote } from './key-signature'
 
@@ -196,7 +197,7 @@ async function getMeasuresForChord(
     filename = `/music/irish/Left Hand/${chord.toString()}_Lvl_${bassLevel}_LH.mid`
   }
 
-  return fetch(filename)
+  return fetch(assetUrl(filename))
     .then((r) => r.arrayBuffer())
     .then((buffer) => parseMidi(new Uint8Array(buffer)))
     .then(splitMeasures)

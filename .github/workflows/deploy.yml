@@ -1,0 +1,49 @@
+# Builds the app and publishes it on GitHub Pages.
+# Requires Settings > Pages > Source to be set to "GitHub Actions".
+
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run build
+        env:
+          NODE_ENV: production
+          BASE_PATH: /${{ github.event.repository.name }}/
+      # Pages can't rewrite URLs to index.html, so each route gets its own copy.
+      # 404.html catches the rest.
+      - name: Add a page for each route
+        working-directory: build/client
+        run: |
+          for route in about exercises freeplay play songs training/phrases 404; do
+            mkdir -p "$(dirname "$route")"
+            cp index.html "$route.html"
+          done
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/client
+      - id: deployment
+        uses: actions/deploy-pages@v5

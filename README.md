@@ -17,6 +17,8 @@ Choose the view and the fingering in the settings of a song, or press `Shift` + 
 
 Start it with `npx bun install` and `npx bun run dev`.
 
+Every push to `main` is published at <https://thiersch.github.io/pianolearner/> by `.github/workflows/deploy.yml`. This needs *Settings → Pages → Source* set to *GitHub Actions*.
+
 ## Project Status Update (March 2026)
 
 Effective March 4, 2026, Sightread is transitioning to a **private development phase** while we iterate faster on product and sustainability. We are actively thinking about which parts of the project can stay open long-term, and will open source as much as possible in 2027.
