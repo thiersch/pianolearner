@@ -55,7 +55,7 @@ function RequiresPermissionPrompt({
   onGoBack: () => void
 }) {
   return (
-    <div className="flex h-screen items-center justify-center bg-gray-50">
+    <div className="flex h-dvh items-center justify-center bg-gray-50">
       <div className="mx-auto max-w-md rounded-lg bg-white p-6 shadow-lg">
         <div className="mb-4 flex items-center gap-3">
           <AlertCircle className="h-6 w-6 text-orange-500" />
@@ -88,7 +88,7 @@ function RequiresPermissionPrompt({
 
 function SongNotFound({ songTitle, onGoBack }: { songTitle?: string; onGoBack: () => void }) {
   return (
-    <div className="flex h-screen items-center justify-center bg-gray-50">
+    <div className="flex h-dvh items-center justify-center bg-gray-50">
       <div className="mx-auto max-w-md rounded-lg bg-white p-6 text-center shadow-lg">
         <div className="mb-4">
           <AlertCircle className="mx-auto h-12 w-12 text-red-500" />
@@ -474,7 +474,8 @@ function PlaySong() {
     <>
       <title>Playing</title>
       <div
-        className={clsx('fixed grid h-screen w-screen grid-rows-[auto_1fr_auto] outline-none')}
+        // Not h-screen: on tablets that includes the area behind the browser's toolbar.
+        className="fixed inset-0 grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] outline-none"
         {...midiState.getListenerProps()}
         autoFocus
       >

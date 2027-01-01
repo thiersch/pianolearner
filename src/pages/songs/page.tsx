@@ -51,7 +51,7 @@ export default function SelectSongPage() {
       <Modal show={isUploadFormOpen} onClose={handleCloseAddNew} className="w-[min(100vw,500px)]">
         <ManageFoldersForm onClose={handleCloseAddNew} />
       </Modal>
-      <div className="flex h-screen w-full flex-col overflow-hidden bg-gray-50">
+      <div className="flex h-dvh w-full flex-col overflow-hidden bg-gray-50">
         <div className="shrink-0">
           <AppBar />
         </div>

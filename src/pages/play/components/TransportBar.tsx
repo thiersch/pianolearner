@@ -44,7 +44,7 @@ export default function TransportBar({
   const speedOptions = getSpeedPresetOptions(bpmModifier)
 
   return (
-    <div className="flex h-12 items-center justify-between border-t border-[#23242b] bg-[#141419] px-4 text-gray-200">
+    <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[#23242b] bg-[#141419] px-4 py-1 text-gray-200">
       <div className="flex items-center gap-3">
         <Button
           className="text-gray-400 transition hover:text-white"
@@ -66,7 +66,7 @@ export default function TransportBar({
             <Play className="h-5 w-5" />
           )}
         </Button>
-        <div className="flex items-center gap-2 pl-2">
+        <div className="hidden items-center gap-2 pl-2 md:flex">
           <Volume2 className="h-4 w-4 text-gray-400" />
           <div className="w-24">
             <Slider
@@ -81,7 +81,7 @@ export default function TransportBar({
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex flex-col items-end select-none">
           <div className="flex items-baseline gap-1 font-mono select-none">
             <span className="text-sm font-semibold text-white select-none">{currentTime}</span>
@@ -92,7 +92,7 @@ export default function TransportBar({
           </span>
         </div>
         <div className="hidden h-6 w-px bg-[#2a2b32] md:block" />
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="flex items-center gap-2">
           <TogglePill
             isActive={isMetronomeOn}
             label="Metronome"
@@ -157,7 +157,7 @@ export default function TransportBar({
             </Popover>
           </MenuTrigger>
         </div>
-        <div className="h-6 w-px bg-[#2a2b32]" />
+        <div className="hidden h-6 w-px bg-[#2a2b32] md:block" />
         <TogglePill
           isActive={isLooping}
           label="Loop"

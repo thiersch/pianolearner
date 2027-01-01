@@ -52,7 +52,7 @@ export default function FreePlay() {
     <>
       <title>Free Play</title>
       <div
-        className="flex h-screen w-screen flex-col outline-none"
+        className="flex h-dvh w-screen flex-col outline-none"
         {...midiState.getListenerProps()}
         autoFocus
       >
