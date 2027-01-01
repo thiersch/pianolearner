@@ -3,6 +3,8 @@ import type { FingerOverrides } from '@/features/fingering/types'
 import { exercises, type Exercise } from './exercises'
 
 export { EXERCISE_GROUPS, exercises, GROUP_VIDEOS, type Exercise } from './exercises'
+export { createExerciseMidi } from './midi'
+export { withRandomPart } from './random'
 
 const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
 

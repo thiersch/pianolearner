@@ -10,6 +10,8 @@ export type Exercise = {
   bpm: number
   beatsPerMeasure: number
   keySignature?: KEY_SIGNATURE
+  /** The random part puts whole measures in a new order instead of single notes. */
+  shuffleMeasures: boolean
   left: ExerciseNote[]
   right: ExerciseNote[]
 }
@@ -305,12 +307,10 @@ function leftPatternExercise(patterns: LeftPattern[], rightFrom: number) {
   }
 }
 
-type ExerciseDefinition = Omit<Exercise, 'id' | 'beatsPerMeasure' | 'left' | 'right'> & {
-  id: string
-  beatsPerMeasure?: number
-  left?: Line
-  right?: Line
-}
+type OptionalField = 'beatsPerMeasure' | 'shuffleMeasures' | 'left' | 'right'
+type ExerciseDefinition = Omit<Exercise, OptionalField> & Partial<Pick<Exercise, OptionalField>>
+
+const SHUFFLED_GROUPS: ExerciseGroup[] = ['Rhythms for two hands', 'Left-hand patterns']
 
 const definitions: ExerciseDefinition[] = [
   {
@@ -452,6 +452,7 @@ const definitions: ExerciseDefinition[] = [
     description: 'Play each key four times with 4-3-2-1. Right hand, left hand, then both.',
     group: 'Finger strength',
     bpm: 60,
+    shuffleMeasures: true,
     ...inTurn(
       ...([C4, C3].map((root) =>
         line(
@@ -640,6 +641,7 @@ const definitions: ExerciseDefinition[] = [
     description: 'The left hand accompanies evenly and quietly, the right hand sings.',
     group: 'Hand independence',
     bpm: 60,
+    shuffleMeasures: true,
     right: fiveFingers('right', '35' + '42' + '31' + '24' + '1', [...Array(8).fill(2), 4]),
     left: join(
       ...[0, 1, 0, 1]
@@ -758,6 +760,7 @@ function cadence(root: number, fingers: string): Line {
 
 export const exercises: Exercise[] = definitions.map((definition) => ({
   beatsPerMeasure: 4,
+  shuffleMeasures: SHUFFLED_GROUPS.includes(definition.group),
   left: [],
   right: [],
   ...definition,

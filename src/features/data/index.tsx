@@ -1,4 +1,9 @@
-import { getExercise, getExerciseFingering } from '@/features/exercises'
+import {
+  createExerciseMidi,
+  getExercise,
+  getExerciseFingering,
+  withRandomPart,
+} from '@/features/exercises'
 import { parseMidi } from '@/features/parsers'
 import { Song, SongSource } from '@/types'
 import { base64ToBytes, peek } from '@/utils'
@@ -20,9 +25,14 @@ function getBase64Song(data: string): Song {
   return parseMidi(binaryMidi)
 }
 
-async function fetchSong(id: string, source: SongSource): Promise<Song> {
+async function fetchSong(id: string, source: SongSource, randomSeed?: number): Promise<Song> {
   if (source === 'builtin') {
     const exercise = getExercise(id)
+    if (exercise && randomSeed !== undefined) {
+      const extended = withRandomPart(exercise, randomSeed)
+      const song = parseMidi(createExerciseMidi(extended))
+      return { ...song, fingering: getExerciseFingering(extended) }
+    }
     if (exercise) {
       const song = await fetch(assetUrl(`/music/exercises/${id}`)).then(handleSong)
       return { ...song, fingering: getExerciseFingering(exercise) }
@@ -51,6 +61,13 @@ async function fetchSong(id: string, source: SongSource): Promise<Song> {
   return Promise.reject(new Error(`Could not get song for ${id}, ${source}`))
 }
 
-export function useSong(id: string, source: SongSource): SWRResponse<Song, any, any> {
-  return useSWRImmutable([id, source], ([id, source]) => fetchSong(id, source))
+/** With a seed, exercises get a random part at the end. */
+export function useSong(
+  id: string,
+  source: SongSource,
+  randomSeed?: number,
+): SWRResponse<Song, any, any> {
+  return useSWRImmutable([id, source, randomSeed], ([id, source, randomSeed]) =>
+    fetchSong(id, source, randomSeed),
+  )
 }

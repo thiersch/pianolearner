@@ -115,8 +115,14 @@ function SongNotFound({ songTitle, onGoBack }: { songTitle?: string; onGoBack: (
 export default function PlaySongPage() {
   const [searchParams, _setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  let { source, id, recording }: { source: SongSource; id: string; recording?: string } =
-    Object.fromEntries(searchParams) as any
+  let {
+    source,
+    id,
+    recording,
+    random,
+  }: { source: SongSource; id: string; recording?: string; random?: string } = Object.fromEntries(
+    searchParams,
+  ) as any
 
   // If source or id is messed up, redirect to the homepage
   if (!source || !id) {
@@ -133,9 +139,12 @@ export default function PlaySongPage() {
   const countdownTotal = useAtomValue(player.countdownTotal)
   const countdownRemaining = useAtomValue(player.countdownRemaining)
   const synth = useLazyStableRef(() => getSynthStub('acoustic_grand_piano'))
-  let { data: song, error, isLoading, mutate } = useSong(id, source)
-  let songMeta = useSongMetadata(id, source)
   const exercise = source === 'builtin' ? getExercise(id) : undefined
+  const randomSeed = exercise && random ? Number(random) : undefined
+  let { data: song, error, isLoading, mutate } = useSong(id, source, randomSeed)
+  let songMeta = useSongMetadata(id, source)
+  // Separate settings, because the loop range depends on the length.
+  const settingsId = randomSeed === undefined ? id : `${id}/random`
   const range = useAtomValue(player.getRange())
   const selectedRange = useMemo(
     () => (range ? { start: range[0], end: range[1] } : undefined),
@@ -146,7 +155,7 @@ export default function PlaySongPage() {
   const [toastKey, setToastKey] = useState<string>('')
   const toastKeyRef = useRef(toastKey)
 
-  const [songConfig, setSongConfig] = useSongSettings(id)
+  const [songConfig, setSongConfig] = useSongSettings(settingsId)
   const isRecording = !!recording
   const isLooping = songConfig.loop?.enabled ?? false
   useWakeLock()
@@ -232,10 +241,10 @@ export default function PlaySongPage() {
   useEffect(() => {
     if (!song) return
     // TODO: handle invalid song. Pipe up not-found midi for 400s etc.
-    const config = getSongSettings(id, song)
+    const config = getSongSettings(settingsId, song)
     setSongConfig(config)
     player.setSong(song, config)
-  }, [song, setSongConfig, id, player])
+  }, [song, setSongConfig, settingsId, player])
 
   function showToast(msg: string) {
     const newKey = Date.now().toString()

@@ -1,7 +1,7 @@
 import * as tonejs from '@tonejs/midi'
 import type { Exercise } from './exercises'
 
-/** Only used by scripts/generate-exercises.ts and tests. The app loads the generated files. */
+/** The app loads the generated files, except for exercises with a random part. */
 export function createExerciseMidi(exercise: Exercise): Uint8Array {
   const midi = new tonejs.Midi()
   const { ppq } = midi.header

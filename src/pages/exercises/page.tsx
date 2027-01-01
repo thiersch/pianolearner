@@ -1,9 +1,15 @@
 import { AppBar, MarketingFooter } from '@/components'
+import { Switch } from '@/components/Switch'
 import { EXERCISE_GROUPS, exercises, GROUP_VIDEOS, type Exercise } from '@/features/exercises'
 import { FINGER_COLORS, getFingerTextColor } from '@/features/fingering'
+import { usePersistedState } from '@/features/persist'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 export default function ExercisesPage() {
+  const [hasRandomPart, setHasRandomPart] = usePersistedState('exercises/random-part', false)
+  // A new random part with every visit, but the same one after reloading an exercise.
+  const [seed] = useState(() => Date.now() % 1_000_000)
   return (
     <>
       <title>Finger exercises</title>
@@ -15,6 +21,9 @@ export default function ExercisesPage() {
             Every exercise comes with its proper fingering. Start slowly, change the speed in the
             settings, and take a break if your hand gets tired.
           </p>
+          <Switch className="mt-4" size="md" isSelected={hasRandomPart} onChange={setHasRandomPart}>
+            Add a random part with the same fingers at the end
+          </Switch>
           {EXERCISE_GROUPS.map((group) => (
             <section key={group} className="mt-8">
               <h3 className="text-lg font-medium text-gray-900">{group}</h3>
@@ -35,7 +44,11 @@ export default function ExercisesPage() {
                 {exercises
                   .filter((exercise) => exercise.group === group)
                   .map((exercise) => (
-                    <ExerciseCard key={exercise.id} exercise={exercise} />
+                    <ExerciseCard
+                      key={exercise.id}
+                      exercise={exercise}
+                      randomSeed={hasRandomPart ? seed : undefined}
+                    />
                   ))}
               </div>
             </section>
@@ -47,11 +60,12 @@ export default function ExercisesPage() {
   )
 }
 
-function ExerciseCard({ exercise }: { exercise: Exercise }) {
+function ExerciseCard({ exercise, randomSeed }: { exercise: Exercise; randomSeed?: number }) {
+  const random = randomSeed === undefined ? '' : `&random=${randomSeed}`
   const side = exercise.right.length > 0 ? 'right' : 'left'
   return (
     <Link
-      to={`/play?source=builtin&id=${exercise.id}`}
+      to={`/play?source=builtin&id=${exercise.id}${random}`}
       className="flex flex-col rounded-md border border-gray-200 bg-white p-4 shadow-sm transition-colors hover:border-violet-400"
     >
       <span className="font-medium text-gray-900">{exercise.title}</span>
