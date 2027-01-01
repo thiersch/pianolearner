@@ -2,7 +2,14 @@ import { getFingerKey } from '@/features/fingering/key'
 import type { FingerOverrides } from '@/features/fingering/types'
 import { exercises, type Exercise } from './exercises'
 
-export { EXERCISE_GROUPS, exercises, GROUP_VIDEOS, type Exercise } from './exercises'
+export {
+  EXERCISE_GROUPS,
+  EXERCISE_LEVELS,
+  exercises,
+  GROUP_VIDEOS,
+  type Exercise,
+  type ExerciseLevel,
+} from './exercises'
 export { createExerciseMidi } from './midi'
 export { withRandomPart } from './random'
 

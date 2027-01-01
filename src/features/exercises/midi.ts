@@ -19,8 +19,9 @@ export function createExerciseMidi(exercise: Exercise): Uint8Array {
     for (const { midiNote, beat, beats } of notes) {
       track.addNote({
         midi: midiNote,
-        ticks: beat * ppq,
-        durationTicks: beats * ppq,
+        // Triplets don't add up to whole ticks exactly.
+        ticks: Math.round(beat * ppq),
+        durationTicks: Math.round(beats * ppq),
         velocity: 0.7,
       })
     }
