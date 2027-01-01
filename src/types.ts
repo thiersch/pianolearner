@@ -79,6 +79,8 @@ export type Song = {
   timeSignature?: { numerator: number; denominator: number }
   timeSignatures?: Array<{ time: number; numerator: number; denominator: number }>
   keySignature?: KEY_SIGNATURE
+  /** The fingering, if it's known. Otherwise it is computed. */
+  fingering?: FingerOverrides
   items: Array<SongNote | SongMeasure>
   ppq: number
   secondsToTicks: (seconds: number) => number

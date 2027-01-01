@@ -1,6 +1,7 @@
 import Toast from '@/components/Toast'
 import { useSong } from '@/features/data'
 import { useSongMetadata } from '@/features/data/library'
+import { getExercise } from '@/features/exercises'
 import {
   Finger,
   getActivePracticeFingers,
@@ -134,6 +135,7 @@ export default function PlaySongPage() {
   const synth = useLazyStableRef(() => getSynthStub('acoustic_grand_piano'))
   let { data: song, error, isLoading, mutate } = useSong(id, source)
   let songMeta = useSongMetadata(id, source)
+  const exercise = source === 'builtin' ? getExercise(id) : undefined
   const range = useAtomValue(player.getRange())
   const selectedRange = useMemo(
     () => (range ? { start: range[0], end: range[1] } : undefined),
@@ -431,10 +433,10 @@ export default function PlaySongPage() {
       >
         {!isRecording && (
           <TopBar
-            title={songMeta?.title}
+            title={exercise?.title ?? songMeta?.title}
             onClickBack={() => {
               player.stop()
-              navigate('/')
+              navigate(exercise ? '/exercises' : '/')
             }}
             onClickMidi={(e) => {
               e.stopPropagation()

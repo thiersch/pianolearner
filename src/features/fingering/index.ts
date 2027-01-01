@@ -1,19 +1,17 @@
 import type { Hand, HandSettings, Song, SongNote } from '../../types'
 import { inferFingering } from './infer'
+import { getFingerKey } from './key'
 import type { FingerMap, FingerOverrides, HandFinger } from './types'
 
 export * from './colors'
 export { FingerLegend } from './FingerLegend'
 export * from './types'
+export { getFingerKey } from './key'
 export { inferFingering } from './infer'
-
-export function getFingerKey(note: SongNote): string {
-  return `${note.track}:${note.midiNote}:${Math.round(note.time * 1000)}`
-}
 
 /** Fingers for every note that belongs to the left or right hand. */
 export function getFingerMap(
-  song: Pick<Song, 'notes'>,
+  song: Pick<Song, 'notes' | 'fingering'>,
   hands: HandSettings,
   transpose = 0,
   overrides: FingerOverrides = {},
@@ -21,7 +19,10 @@ export function getFingerMap(
   const map: FingerMap = new Map()
   for (const hand of ['left', 'right'] as const) {
     const notes = song.notes.filter((note) => hands[note.track]?.hand === hand)
-    const fingers = inferFingering(notes, hand, transpose, (n) => overrides[getFingerKey(n)])
+    const fingers = inferFingering(notes, hand, transpose, (n) => {
+      const key = getFingerKey(n)
+      return overrides[key] ?? song.fingering?.[key]
+    })
     for (const [note, finger] of fingers) {
       map.set(note, { hand, finger, isManual: getFingerKey(note) in overrides })
     }

@@ -59,20 +59,23 @@ describe('createScore', () => {
     expect(written).toEqual(['', 'natural', '', 'sharp', '', 'sharp', '', ''])
   })
 
-  const songDir = path.join(process.cwd(), 'public/music/songs')
+  const musicDir = path.join(process.cwd(), 'public/music')
+  const files = ['songs', 'exercises'].flatMap((dir) =>
+    readdirSync(path.join(musicDir, dir)).map((name) => path.join(dir, name)),
+  )
   const parser = new new JSDOM('').window.DOMParser()
   const verovio = createVerovioModule()
 
-  for (const file of readdirSync(songDir).filter((f) => f.endsWith('.mid'))) {
+  for (const file of files.filter((f) => f.endsWith('.mid'))) {
     it(`engraves ${file}`, async () => {
-      const song = parseMidi(new Uint8Array(readFileSync(path.join(songDir, file))))
+      const song = parseMidi(new Uint8Array(readFileSync(path.join(musicDir, file))))
       const { left, right } = parserInferHands(song)
       const hands = { [left]: { hand: 'left' as const }, [right]: { hand: 'right' as const } }
       const fingers = getFingerMap(song, hands)
       const score = createScore(song, { hands, keySignature: song.keySignature, fingers })
       const played = song.notes.filter((n) => hands[n.track])
 
-      if (file === 'fur-elise.mid') {
+      if (path.basename(file) === 'fur-elise.mid') {
         // E D# E D# E
         const steps = [...score.xml.matchAll(/<step>(.)<\/step>(<alter>1<\/alter>)?/g)]
         expect(steps.slice(0, 5).map((m) => m[1] + (m[2] ? '#' : ''))).toEqual([

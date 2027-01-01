@@ -1,3 +1,4 @@
+import { getExercise, getExerciseFingering } from '@/features/exercises'
 import { parseMidi } from '@/features/parsers'
 import { Song, SongSource } from '@/types'
 import { base64ToBytes, peek } from '@/utils'
@@ -20,6 +21,11 @@ function getBase64Song(data: string): Song {
 
 async function fetchSong(id: string, source: SongSource): Promise<Song> {
   if (source === 'builtin') {
+    const exercise = getExercise(id)
+    if (exercise) {
+      const song = await fetch(`/music/exercises/${id}`).then(handleSong)
+      return { ...song, fingering: getExerciseFingering(exercise) }
+    }
     const url = getBuiltinSongUrl(id)
     return fetch(url).then(handleSong)
   } else if (source === 'base64') {

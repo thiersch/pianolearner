@@ -9,6 +9,7 @@ import { Popover } from './Popover'
 type NavItem = { route: string; label: string }
 const navItems: NavItem[] = [
   { route: '/songs', label: 'Learn a song' },
+  { route: '/exercises', label: 'Finger exercises' },
   { route: '/freeplay', label: 'Free play' },
   // TODO: launch phrases.
   // { route: '/training/phrases', label: 'Training' },
