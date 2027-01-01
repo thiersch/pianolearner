@@ -8,6 +8,7 @@ export { FingerLegend } from './FingerLegend'
 export * from './types'
 export { getFingerKey } from './key'
 export { inferFingering } from './infer'
+export { getHandShifts, type HandShift } from './shifts'
 
 /** Fingers for every note that belongs to the left or right hand. */
 export function getFingerMap(

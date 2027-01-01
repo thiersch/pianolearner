@@ -145,6 +145,13 @@ export function renderFallingVis(givenState: GivenState): void {
     }
   }
 
+  // On top of the notes, since the arrows cross other lanes.
+  for (let i of items) {
+    if (i.type === 'note') {
+      renderHandShift(i, state)
+    }
+  }
+
   if (state.selectedRange) {
     renderRange(state)
   }
@@ -359,6 +366,75 @@ export function renderFallingNote(note: SongNote, state: State): void {
     ctx.fillText(noteText, posX + width / 2 - textWidth / 2, posY + length - labelOffset)
   }
 
+  ctx.restore()
+}
+
+/** An arrow from the previous key of a finger to its next one, with the number of keys. */
+function renderHandShift(note: SongNote, state: State): void {
+  const shift = state.handShifts.get(note)
+  const assignment = state.fingers.get(note)
+  const { lanes } = state.pianoMeasurements
+  const toLane = lanes[getTransposedMidi(state, note)]
+  if (!shift || !assignment || !toLane) {
+    return
+  }
+
+  const { ctx } = state
+  const isColored = state.fingering === 'colors'
+  const color = isColored ? FINGER_COLORS[assignment.hand][assignment.finger] : '#ffffff'
+  const radius = clamp(toLane.width * 0.5, { min: 7, max: 11 })
+  const toX = toLane.left + toLane.width / 2
+  const direction = Math.sign(getTransposedMidi(state, note) - shift.fromMidi)
+  const headLength = radius * 0.8
+  // The previous key can be estimated and off screen. Then the arrow starts at the edge.
+  const fromLane = lanes[shift.fromMidi]
+  const originX = fromLane
+    ? fromLane.left + fromLane.width / 2
+    : direction > 0
+      ? radius
+      : state.windowWidth - radius
+  // Leave room for the arrowhead between keys that are close together.
+  const distance = Math.max(Math.abs(toX - originX), radius + headLength + 5)
+  const fromX = toX - direction * distance
+  // Just below the front end of the note, so that it arrives right before the note does.
+  const y = getItemStartEnd(note, state).start - (state.height - state.noteHitY) + radius + 2
+
+  ctx.save()
+  ctx.globalAlpha = isPlayedByApp(state, note) ? 0.3 : 1
+  ctx.lineJoin = 'round'
+  // The dark outline keeps the arrow readable on top of notes with the same color.
+  for (const [style, outline] of [
+    ['#0f1014', 4],
+    [color, 0],
+  ] as const) {
+    ctx.strokeStyle = ctx.fillStyle = style
+    ctx.lineWidth = 3 + outline
+    ctx.beginPath()
+    ctx.moveTo(fromX, y)
+    ctx.lineTo(toX - direction * headLength, y)
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.moveTo(toX, y)
+    ctx.lineTo(toX - direction * headLength, y - headLength)
+    ctx.lineTo(toX - direction * headLength, y + headLength)
+    ctx.closePath()
+    ctx.fill()
+    if (outline) {
+      ctx.lineWidth = outline
+      ctx.stroke()
+    }
+
+    ctx.beginPath()
+    ctx.arc(fromX, y, radius + outline / 2, 0, Math.PI * 2)
+    ctx.fill()
+  }
+
+  ctx.fillStyle = isColored ? getFingerTextColor(assignment.hand) : '#111111'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `bold ${Math.round(radius * 1.4)}px Arial`
+  ctx.fillText(String(shift.keys), fromX, y + 1, radius * 1.8)
   ctx.restore()
 }
 

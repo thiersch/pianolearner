@@ -12,7 +12,7 @@ import type { Finger } from './types'
  */
 
 // Notes starting within this many seconds of each other are played as one chord.
-const CHORD_WINDOW = 0.03
+export const CHORD_WINDOW = 0.03
 // Moving the hand gets easier during a rest. At this length it is free.
 const FREE_MOVE_GAP = 1.2
 const MAX_CHORD_NOTES = 5
@@ -31,7 +31,7 @@ type Span = [
   maxPractical: number,
 ]
 // Semitones from the lower-numbered to the higher-numbered finger of a right hand.
-const SPANS: Record<string, Span> = {
+export const SPANS: Record<string, Span> = {
   '12': [-5, -3, 1, 5, 8, 10],
   '13': [-4, -2, 3, 7, 10, 12],
   '14': [-3, -1, 5, 9, 12, 14],

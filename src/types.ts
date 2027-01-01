@@ -110,6 +110,8 @@ export type SongConfig = {
   noteLabels: NOTE_LABELS
   coloredNotes: boolean
   fingering?: FingeringMode
+  /** Arrows between the falling notes where a hand moves to a new position. */
+  handShifts?: boolean
   fingerOverrides?: FingerOverrides
   practiceFingers?: HandFinger[]
   skipMissedNotes: boolean

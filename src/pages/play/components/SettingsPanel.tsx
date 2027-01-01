@@ -30,6 +30,7 @@ import {
   KeyboardMusic,
   ListMusic,
   Monitor,
+  MoveHorizontal,
   Pause,
   Play,
   Repeat,
@@ -558,6 +559,18 @@ export default function SettingsPanel(props: SidebarProps) {
               {(item) => <SelectItem>{item.name}</SelectItem>}
             </Select>
           </SettingRow>
+          {visualization === 'falling-notes' && fingering !== 'off' && (
+            <SettingRow
+              icon={<MoveHorizontal className="h-4 w-4" />}
+              title="Position shifts"
+              subtitle="Arrows where a hand moves, in white keys"
+            >
+              <SidebarSwitch
+                isSelected={props.config.handShifts ?? true}
+                onChange={(handShifts) => props.onChange({ ...props.config, handShifts })}
+              />
+            </SettingRow>
+          )}
           {correctionCount > 0 && (
             <div className="ml-2 border-l border-[#2b2a33] pl-9">
               <SettingRow title="Your corrections" subtitle={`${correctionCount} changed notes`}>

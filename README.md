@@ -9,6 +9,7 @@ A free and open-source webapp for learning to play Piano. Play music without nee
 Based on the last open-source version of Sightread (GPL-3.0). It adds:
 
 - **Fingering**: every note shows which finger plays it (1 = thumb … 5 = little finger), with a color for each finger. MIDI files contain no fingering, so it's a computed suggestion.
+- **Position shifts**: arrows between the falling notes show when a hand moves to a new position, which finger leads and by how many white keys.
 - **Practice fingers**: pick any of the ten fingers, e.g. both index fingers. You play their notes and the app plays all others.
 - **Finger exercises**: five-finger patterns, two-hand coordination, rhythms, scales, chords and more with their proper fingering. A switch adds a random part with the same fingers to the end of each. They are defined in `src/features/exercises`; run `npx bun scripts/generate-exercises.ts` after changing them.
 - **Summary**: at the end of a song or exercise you see which fingers and measures went wrong, and which exercise trains exactly that.

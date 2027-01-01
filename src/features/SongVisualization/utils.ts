@@ -83,6 +83,7 @@ export function getDefaultSongSettings(song?: Song): SongConfig {
     noteLabels: 'none',
     coloredNotes: false,
     fingering: 'colors',
+    handShifts: true,
     fingerOverrides: {},
     practiceFingers: [],
     skipMissedNotes: false,

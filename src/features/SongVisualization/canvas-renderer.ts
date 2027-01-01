@@ -1,4 +1,4 @@
-import type { FingeringMode, FingerMap } from '@/features/fingering'
+import type { FingeringMode, FingerMap, HandShift } from '@/features/fingering'
 import { KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
 import { Hand, HandSettings, SongNote, VisualizationMode } from '@/types'
 import { Player } from '../player'
@@ -13,6 +13,7 @@ export type GivenState = {
   visualization: VisualizationMode
   fingering: FingeringMode
   fingers: FingerMap
+  handShifts: Map<SongNote, HandShift>
   practiceNotes: Set<SongNote> | null
   transpose: number
   windowWidth: number

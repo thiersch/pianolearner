@@ -1,5 +1,11 @@
 import { Canvas } from '@/components'
-import { Finger, FingerLegend, getActivePracticeFingers, getFingerMap } from '@/features/fingering'
+import {
+  Finger,
+  FingerLegend,
+  getActivePracticeFingers,
+  getFingerMap,
+  getHandShifts,
+} from '@/features/fingering'
 import { ScoreView } from '@/features/score'
 import * as touchscroll from '@/features/SongVisualization/touchscroll'
 import { transposeKeySignature } from '@/features/theory'
@@ -65,6 +71,11 @@ function CanvasRenderer({
     }
     return getFingerMap(song, JSON.parse(handsKey), transpose, JSON.parse(overridesKey))
   }, [song, fingering, handsKey, transpose, overridesKey])
+  const showHandShifts = config.handShifts ?? true
+  const handShifts = useMemo(
+    () => (showHandShifts ? getHandShifts(fingers, transpose) : new Map()),
+    [fingers, showHandShifts, transpose],
+  )
   const hands: HandSettings = useMemo(() => JSON.parse(handsKey), [handsKey])
 
   useEffect(() => {
@@ -99,6 +110,7 @@ function CanvasRenderer({
       displayKeySignature: baseKeySignature ? keySignature : undefined,
       fingering,
       fingers,
+      handShifts,
       practiceNotes,
       timeSignature: song.timeSignature,
       canvasRect,
