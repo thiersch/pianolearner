@@ -12,6 +12,12 @@ export function getExercise(id: string): Exercise | undefined {
   return exercisesById.get(id)
 }
 
+/** With a seed, the exercise gets a random part at the end. */
+export function getExercisePath(exercise: Exercise, randomSeed?: number): string {
+  const random = randomSeed === undefined ? '' : `&random=${randomSeed}`
+  return `/play?source=builtin&id=${exercise.id}${random}`
+}
+
 /** The fingering of an exercise. Unlike for songs, it doesn't have to be guessed. */
 export function getExerciseFingering(exercise: Exercise): FingerOverrides {
   // The same order as the tracks in the MIDI file

@@ -52,6 +52,24 @@ function getInitialScore(): Score {
   return { perfect, good, missed, error, durationHeld, combined, accuracy, streak }
 }
 
+/** What happened since the song was started. */
+export type Attempt = {
+  /** All notes the user had to play so far. */
+  played: Set<SongNote>
+  missed: Set<SongNote>
+  /** How many wrong keys were pressed instead of a note. */
+  wrong: Map<SongNote, number>
+  wrongKeys: number
+}
+const createAttempt = (): Attempt => ({
+  played: new Set(),
+  missed: new Set(),
+  wrong: new Map(),
+  wrongKeys: 0,
+})
+/** A key pressed longer before or after a note has nothing to do with it. */
+const WRONG_KEY_RANGE = 1500
+
 export type PlayerState = 'CannotPlay' | 'Playing' | 'Paused' | 'CountingDown'
 
 export class Player {
@@ -106,6 +124,9 @@ export class Player {
   midiPressedNotes: Set<number> = new Set()
   lateNotes: Map<number, SongNote> = new Map()
   skipMissedNotes = false
+  attempt: Attempt = createAttempt()
+  /** Set when the user has played to the end of the song. */
+  finishedAttempt: PrimitiveAtom<Attempt | null> = atom<Attempt | null>(null)
 
   constructor(store: JotaiStore) {
     this.store = store
@@ -168,6 +189,7 @@ export class Player {
       if (isHit) {
         this.store.set(this.score.streak, increment)
         this.hitNotes.add(lateNote)
+        this.attempt.missed.delete(lateNote)
         if (this.skipMissedNotes) {
           this.playNote(lateNote)
         }
@@ -192,8 +214,45 @@ export class Player {
       }
     }
 
+    this.recordWrongKey_(midiNote)
     this.store.set(this.score.error, increment)
     this.store.set(this.score.streak, 0)
+  }
+
+  /** Finds the note that the user probably wanted to play. */
+  recordWrongKey_(midiNote: number) {
+    this.attempt.wrongKeys++
+    const notes = this.getSong()?.notes ?? []
+    const isOpen = (note: SongNote) => this.isUserNote(note) && !this.hitNotes.has(note)
+    const next = this.currentIndex < 0 ? undefined : notes.slice(this.currentIndex).find(isOpen)
+    const candidates = [
+      ...this.lateNotes.values(),
+      ...(next ? notes.filter((note) => note.time === next.time && isOpen(note)) : []),
+    ]
+    const getDistance = (note: SongNote) =>
+      Math.abs(this.calcDiff(note.time, this.currentSongTime)) +
+      // Among the notes of a chord, the closest key
+      Math.abs(this.getTransposedMidi(note.midiNote) - midiNote) / 1000
+    const [closest] = candidates
+      .filter((note) => getDistance(note) < WRONG_KEY_RANGE)
+      .sort((a, b) => getDistance(a) - getDistance(b))
+    if (closest) {
+      this.attempt.wrong.set(closest, (this.attempt.wrong.get(closest) ?? 0) + 1)
+    }
+  }
+
+  resetAttempt_() {
+    this.attempt = createAttempt()
+    this.store.set(this.finishedAttempt, null)
+  }
+
+  finishAttempt_() {
+    const { played, missed, wrongKeys } = this.attempt
+    // Without any key presses, the user has only been listening.
+    const hasPlayed = missed.size < played.size || wrongKeys > 0
+    if (played.size > 0 && hasPlayed && !this.store.get(this.range)) {
+      this.store.set(this.finishedAttempt, this.attempt)
+    }
   }
 
   // Given two song timestamps, return their difference in milliseconds after adjusting for the bpm modifier
@@ -454,6 +513,9 @@ export class Player {
     if (this.currentSongTime >= this.getDuration()) {
       this.seek(0)
     }
+    if (this.currentSongTime === 0) {
+      this.resetAttempt_()
+    }
     this.store.set(this.state, 'Playing')
 
     this.lastIntervalFiredTime = performance.now()
@@ -500,6 +562,7 @@ export class Player {
     if (this.currentSongTime >= this.getDuration()) {
       this.seek(this.getDuration())
       this.pause()
+      this.finishAttempt_()
     }
 
     // If a range is selected and you just got past it then zoom back
@@ -557,9 +620,16 @@ export class Player {
         if (this.wait && !this.hitNotes.has(note)) {
           this.currentSongTime = note.time
           return
-        } else if (!this.hitNotes.has(note) && prevTime < note.time) {
+        } else if (!this.hitNotes.has(note) && prevTime <= note.time) {
           // Only mark as late during the tick in which it is first played.
           this.lateNotes.set(this.getTransposedMidi(note.midiNote), note)
+        }
+        // The latest try counts if the user goes back. Late hits are removed again.
+        this.attempt.played.add(note)
+        if (this.hitNotes.has(note)) {
+          this.attempt.missed.delete(note)
+        } else {
+          this.attempt.missed.add(note)
         }
       }
       this.playing.push(note)
@@ -652,6 +722,7 @@ export class Player {
   }
 
   resetStats_() {
+    this.resetAttempt_()
     this.hitNotes.clear()
     this.missedNotes.clear()
     this.store.set(this.score.good, 0)

@@ -74,3 +74,41 @@ describe('practicing certain fingers', () => {
     expect(getPracticeNotes(fingers, [])).toBeNull()
   })
 })
+
+describe('the attempt', () => {
+  /** Plays to the end. The user presses the right key for some notes, and a wrong one for others. */
+  async function playThrough(getKey: (note: SongNote, index: number) => number | undefined) {
+    const song = parseMidi(readFileSync('public/music/exercises/five-fingers-right.mid'))
+    const config = { ...getDefaultSongSettings(song), waiting: false, countdownEnabled: false }
+    const player = new Player(createStore())
+    await player.setSong(song, config)
+    player.playNote = () => {}
+    player.isPlaying = () => true
+    const open = [...song.notes]
+    while (player.currentSongTime < song.duration) {
+      player.lastIntervalFiredTime = performance.now() - 10
+      player.playLoop_()
+      if (open.length > 0 && player.currentSongTime > open[0].time + 0.05) {
+        const note = open.shift()!
+        const key = getKey(note, song.notes.indexOf(note))
+        if (key) press(player, key)
+      }
+    }
+    return { song, attempt: player.store.get(player.finishedAttempt) }
+  }
+
+  it('knows which notes were missed and where wrong keys were pressed', async () => {
+    const { song, attempt } = await playThrough((note, i) =>
+      i === 3 ? undefined : i === 6 ? note.midiNote + 1 : note.midiNote,
+    )
+    expect(attempt!.played.size).toBe(song.notes.length)
+    expect([...attempt!.missed]).toEqual([song.notes[3], song.notes[6]])
+    expect([...attempt!.wrong]).toEqual([[song.notes[6], 1]])
+    expect(attempt!.wrongKeys).toBe(1)
+  })
+
+  it('has no result if the user only listens', async () => {
+    const { attempt } = await playThrough(() => undefined)
+    expect(attempt).toBeNull()
+  })
+})

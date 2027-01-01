@@ -1,6 +1,12 @@
 import { AppBar, MarketingFooter } from '@/components'
 import { Switch } from '@/components/Switch'
-import { EXERCISE_GROUPS, exercises, GROUP_VIDEOS, type Exercise } from '@/features/exercises'
+import {
+  EXERCISE_GROUPS,
+  exercises,
+  getExercisePath,
+  GROUP_VIDEOS,
+  type Exercise,
+} from '@/features/exercises'
 import { FINGER_COLORS, getFingerTextColor } from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
 import { useState } from 'react'
@@ -61,11 +67,10 @@ export default function ExercisesPage() {
 }
 
 function ExerciseCard({ exercise, randomSeed }: { exercise: Exercise; randomSeed?: number }) {
-  const random = randomSeed === undefined ? '' : `&random=${randomSeed}`
   const side = exercise.right.length > 0 ? 'right' : 'left'
   return (
     <Link
-      to={`/play?source=builtin&id=${exercise.id}${random}`}
+      to={getExercisePath(exercise, randomSeed)}
       className="flex flex-col rounded-md border border-gray-200 bg-white p-4 shadow-sm transition-colors hover:border-violet-400"
     >
       <span className="font-medium text-gray-900">{exercise.title}</span>

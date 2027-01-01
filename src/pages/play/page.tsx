@@ -19,6 +19,7 @@ import {
   getSongSettings,
   SongVisualizer,
 } from '@/features/SongVisualization'
+import { summarize } from '@/features/summary'
 import { getSynthStub } from '@/features/synth'
 import {
   useEventListener,
@@ -40,8 +41,11 @@ import { SettingsPanel, TopBar } from './components'
 import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
 import { StatsPopup } from './components/StatsPopup'
+import { SummaryModal } from './components/SummaryModal'
 import TimelineStrip from './components/TimelineStrip'
 import TransportBar from './components/TransportBar'
+
+const MIN_PRACTICE_SPEED = 0.4
 
 function RequiresPermissionPrompt({
   onGrantPermission,
@@ -113,6 +117,12 @@ function SongNotFound({ songTitle, onGoBack }: { songTitle?: string; onGoBack: (
 }
 
 export default function PlaySongPage() {
+  const [searchParams] = useSearchParams()
+  // Start afresh when going from one song to another.
+  return <PlaySong key={searchParams.toString()} />
+}
+
+function PlaySong() {
   const [searchParams, _setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   let {
@@ -193,6 +203,15 @@ export default function PlaySongPage() {
     player.setPracticeNotes(practiceNotes)
     return () => player.setPracticeNotes(null)
   }, [practiceNotes, player])
+
+  const finishedAttempt = useAtomValue(player.finishedAttempt)
+  const summary = useMemo(() => {
+    if (!song || !finishedAttempt) return null
+    const hands = getHandSettings({ tracks } as SongConfig)
+    const fingers = getFingerMap(song, hands, songConfig.transpose ?? 0, fingerOverrides)
+    return summarize(finishedAttempt, fingers)
+  }, [song, finishedAttempt, tracks, songConfig.transpose, fingerOverrides])
+  const speed = useAtomValue(player.getBpmModifier())
 
   const metronome = songConfig.metronome ?? getDefaultSongSettings(song ?? undefined).metronome
   const loopConfig = songConfig.loop ?? getDefaultSongSettings(song ?? undefined).loop
@@ -283,6 +302,8 @@ export default function PlaySongPage() {
   }
 
   useEventListener<KeyboardEvent>('keydown', (evt: KeyboardEvent) => {
+    // Keys belong to the dialog while it's open.
+    if (summary && !isRecording) return
     if (evt.code === 'Space') {
       evt.preventDefault()
       player.toggle()
@@ -387,6 +408,23 @@ export default function PlaySongPage() {
         range,
       },
     })
+  }
+
+  const handleRepeat = (newSpeed = speed) => {
+    player.setBpmModifier(newSpeed)
+    player.restart()
+    player.play()
+  }
+
+  const handlePracticePassage = (from: number, to: number) => {
+    const first = song?.measures[from - 1]
+    const last = song?.measures[to - 1]
+    if (!first || !last) return
+    const range = { start: first.time, end: last.time + last.duration }
+    player.restart()
+    player.setRange(range)
+    setSongConfig({ ...songConfig, loop: { enabled: true, range } })
+    player.play()
   }
 
   const handleFingerChange = (note: SongNote, finger: Finger | undefined) => {
@@ -529,6 +567,17 @@ export default function PlaySongPage() {
         <>
           <MidiModal isOpen={isMidiModalOpen} onClose={() => setMidiModal(false)} />
           {statsVisible && <StatsPopup />}
+          {summary && (
+            <SummaryModal
+              summary={summary}
+              exerciseId={exercise?.id}
+              canSlowDown={speed > MIN_PRACTICE_SPEED}
+              onClose={() => player.resetAttempt_()}
+              onRepeat={() => handleRepeat()}
+              onRepeatSlower={() => handleRepeat(Math.max(MIN_PRACTICE_SPEED, speed - 0.2))}
+              onPracticePassage={handlePracticePassage}
+            />
+          )}
           <Toast
             open={!!toastMsg}
             onOpenChange={hideToast}
