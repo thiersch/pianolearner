@@ -2,7 +2,7 @@ import { getFingerKey } from '@/features/fingering/key'
 import type { FingerOverrides } from '@/features/fingering/types'
 import { exercises, type Exercise } from './exercises'
 
-export { EXERCISE_GROUPS, exercises, type Exercise } from './exercises'
+export { EXERCISE_GROUPS, exercises, GROUP_VIDEOS, type Exercise } from './exercises'
 
 const exercisesById = new Map(exercises.map((exercise) => [exercise.id, exercise]))
 

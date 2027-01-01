@@ -16,12 +16,22 @@ export type Exercise = {
 
 export const EXERCISE_GROUPS = [
   'First steps',
+  'Two hands together',
   'Finger strength',
   'Scales',
   'Chords and arpeggios',
   'Hand independence',
+  'Rhythms for two hands',
+  'Left-hand patterns',
 ] as const
 export type ExerciseGroup = (typeof EXERCISE_GROUPS)[number]
+
+/** Videos that explain the idea behind the exercises of a group. */
+export const GROUP_VIDEOS: Partial<Record<ExerciseGroup, string>> = {
+  'Two hands together': 'https://www.youtube.com/watch?v=OL6WjT2eges',
+  'Rhythms for two hands': 'https://www.youtube.com/watch?v=G78DQpEDDWE',
+  'Left-hand patterns': 'https://www.youtube.com/watch?v=_58gux2JRrM',
+}
 
 type Line = ExerciseNote[]
 type Step = number | number[]
@@ -77,10 +87,15 @@ function degree(root: number, step: number, scale = MAJOR): number {
   return root + 12 * octave + scale[step - octave * scale.length]
 }
 
-/** Notes in the five-finger position on C, by finger. The left hand can play them mirrored. */
-function fiveFingers(hand: 'left' | 'right', fingers: string, beats: Beats): Line {
+/**
+ * Notes in a five-finger position on the white keys, by finger. The lowest key is C, moved by
+ * `start` keys. The left hand can play them mirrored.
+ */
+function fiveFingers(hand: 'left' | 'right', fingers: string, beats: Beats, start = 0): Line {
   const notes = [...fingers].map((finger) =>
-    hand === 'right' ? degree(C4, Number(finger) - 1) : degree(C3, 5 - Number(finger)),
+    hand === 'right'
+      ? degree(C4, start + Number(finger) - 1)
+      : degree(C3, start + 5 - Number(finger)),
   )
   return line(notes, fingers, beats)
 }
@@ -199,6 +214,97 @@ const inversionLine = (root: number, fingers: string[]) =>
     [2, 2, 2, 2, 2, 2, 4],
   )
 
+const ON_A = -2
+/** Both hands on A, in the same rhythm or with one hand faster. */
+function handsOnA(right: string, left: string, perBeat = { right: 1, left: 1 }) {
+  const play = (hand: 'left' | 'right', fingers: string) =>
+    join(
+      fiveFingers(hand, fingers.repeat(2 * perBeat[hand]), 1 / perBeat[hand], ON_A),
+      fiveFingers(hand, fingers[0], 4, ON_A),
+    )
+  return { right: play('right', right), left: play('left', left) }
+}
+const UP_AND_DOWN = '12345432'
+
+/** Holds one finger of each hand while the others move, mirrored. */
+function heldOnA(held: string, others: string) {
+  const play = (hand: 'left' | 'right') => [
+    ...fiveFingers(hand, held.repeat(5), 4, ON_A),
+    ...fiveFingers(hand, others.repeat(2), 1, ON_A),
+  ]
+  return { right: play('right'), left: play('left') }
+}
+
+const EVERY_BEAT = [1, 2, 3, 4]
+/** All ways to play on beat 1 and some, but not all, of the other beats. */
+const RHYTHMS = [[1], [1, 3], [1, 2, 3], [1, 2], [1, 4], [1, 2, 4], [1, 3, 4]]
+
+/** One measure for each list of beats, then a long note. */
+function rhythm(measures: number[][], play: (measure: number, beats: number) => Line): Line {
+  return [
+    ...measures.flatMap((measure, i) =>
+      measure.flatMap((beat) => shift(play(i, 1), 4 * i + beat - 1)),
+    ),
+    ...shift(play(measures.length, 4), 4 * measures.length),
+  ]
+}
+const rightFifth = (_: number, beats: number) => line([[C4, C4 + 7]], '15', beats)
+const leftThumb = (_: number, beats: number) => line([C3], '1', beats)
+/** The left hand changes its note with every measure: C, A, F, G. */
+const leftChanging = (measure: number, beats: number) =>
+  fiveFingers('left', '1354'[measure % 4], beats, -4)
+
+const repeat = <T>(count: number, ...items: T[]): T[] => Array(count).fill(items).flat()
+
+function rhythmExercise(beats: number[], index: number): ExerciseDefinition {
+  const names = beats.join(', ').replace(/, (\d)$/, ' and $1')
+  return {
+    id: `rhythm-${index + 1}`,
+    title: `Rhythm ${index + 1}: on ${names}`,
+    description: `One hand plays every beat, the other only on ${names}. Then they swap. Count aloud.`,
+    group: 'Rhythms for two hands',
+    bpm: 60,
+    right: rhythm([...repeat(4, beats), ...repeat(4, EVERY_BEAT)], rightFifth),
+    left: rhythm([...repeat(4, EVERY_BEAT), ...repeat(4, beats)], leftThumb),
+  }
+}
+
+type LeftPattern = (root: number) => Line
+/** Steps are counted on the white keys, so that the same pattern fits every chord. */
+const leftPattern =
+  (steps: Step[], fingers: string): LeftPattern =>
+  (root) =>
+    line(
+      steps.map((step) =>
+        Array.isArray(step) ? step.map((s) => degree(C3, root + s)) : degree(C3, root + step),
+      ),
+      fingers,
+      0.5,
+    )
+const WAVE = leftPattern([0, 2, 4, 2, 0, 2, 4, 2], '53135313')
+const WIDE = leftPattern([0, 4, 7, 4, 9, 4, 7, 4], '52121212')
+const DRIVING = leftPattern([[0, 7], 4, [0, 7], 4, [0, 7], 4, [0, 7], 4], '51 2 51 2 51 2 51 2')
+
+const SONG_ROOTS = [0, -3, -2, -4] // C G Am F
+/** The chords C, G, Am and F once for each pattern. The right hand joins in later. */
+function leftPatternExercise(patterns: LeftPattern[], rightFrom: number) {
+  const chords = line(
+    [
+      [72, 76, 79],
+      [71, 74, 79],
+      [72, 76, 81],
+      [72, 77, 81],
+    ],
+    '135 125 125 135',
+    4,
+  )
+  const rounds = patterns.length - rightFrom
+  return {
+    left: join(...patterns.flatMap((pattern) => SONG_ROOTS.map(pattern)), line([C3], '5', 4)),
+    right: shift(join(...repeat(rounds, chords), line([[72, 76, 79]], '135', 4)), rightFrom * 16),
+  }
+}
+
 type ExerciseDefinition = Omit<Exercise, 'id' | 'beatsPerMeasure' | 'left' | 'right'> & {
   id: string
   beatsPerMeasure?: number
@@ -240,6 +346,70 @@ const definitions: ExerciseDefinition[] = [
     bpm: 60,
     right: fiveFingers('right', FIVE_NOTES, FIVE_NOTES_BEATS),
     left: fiveFingers('left', swapHands(FIVE_NOTES), FIVE_NOTES_BEATS),
+  },
+  {
+    id: 'hands-held-thumbs',
+    title: 'Thumbs stay down',
+    description: 'Hold both thumbs. The other fingers move mirrored and rest on their keys.',
+    group: 'Two hands together',
+    bpm: 60,
+    ...heldOnA('1', '23454323'),
+  },
+  {
+    id: 'hands-held-pinkies',
+    title: 'Little fingers stay down',
+    description: 'Hold both little fingers while the other fingers move mirrored.',
+    group: 'Two hands together',
+    bpm: 60,
+    ...heldOnA('5', '12343212'),
+  },
+  {
+    id: 'hands-right-double',
+    title: 'Right hand twice as fast',
+    description: 'Two notes in the right hand for every note in the left.',
+    group: 'Two hands together',
+    bpm: 60,
+    ...handsOnA(UP_AND_DOWN, swapHands(UP_AND_DOWN), { right: 2, left: 1 }),
+  },
+  {
+    id: 'hands-left-double',
+    title: 'Left hand twice as fast',
+    description: 'Two notes in the left hand for every note in the right.',
+    group: 'Two hands together',
+    bpm: 60,
+    ...handsOnA(UP_AND_DOWN, swapHands(UP_AND_DOWN), { right: 1, left: 2 }),
+  },
+  {
+    id: 'hands-right-four',
+    title: 'Right hand four times as fast',
+    description: 'Four notes in the right hand for every note in the left. Start very slowly.',
+    group: 'Two hands together',
+    bpm: 45,
+    ...handsOnA(UP_AND_DOWN, swapHands(UP_AND_DOWN), { right: 4, left: 1 }),
+  },
+  {
+    id: 'hands-left-four',
+    title: 'Left hand four times as fast',
+    description: 'Four notes in the left hand for every note in the right. Start very slowly.',
+    group: 'Two hands together',
+    bpm: 45,
+    ...handsOnA(UP_AND_DOWN, swapHands(UP_AND_DOWN), { right: 1, left: 4 }),
+  },
+  {
+    id: 'hands-right-skips',
+    title: 'Right hand skips, left hand steps',
+    description: 'The right hand plays 1-3-5-3 while the left hand walks up and down.',
+    group: 'Two hands together',
+    bpm: 60,
+    ...handsOnA('13531353', swapHands(UP_AND_DOWN)),
+  },
+  {
+    id: 'hands-left-skips',
+    title: 'Left hand skips, right hand steps',
+    description: 'The left hand plays 5-3-1-3 while the right hand walks up and down.',
+    group: 'Two hands together',
+    bpm: 60,
+    ...handsOnA(UP_AND_DOWN, '53135313'),
   },
   {
     id: 'finger-pairs',
@@ -477,6 +647,75 @@ const definitions: ExerciseDefinition[] = [
         .flatMap((bar) => [bar, bar]),
       line([C3], '5', 4),
     ),
+  },
+  ...RHYTHMS.map(rhythmExercise),
+  {
+    id: 'rhythm-changing-1',
+    title: 'Left hand changes notes',
+    description: 'Rhythm 1: the left hand plays only on 1, but moves to a new note each time.',
+    group: 'Rhythms for two hands',
+    bpm: 60,
+    right: rhythm(repeat(8, EVERY_BEAT), rightFifth),
+    left: rhythm(repeat(8, RHYTHMS[0]), leftChanging),
+  },
+  {
+    id: 'rhythm-changing-5',
+    title: 'Changing notes with rhythm 5',
+    description: 'The left hand plays on 1 and 4 and changes its note with every measure.',
+    group: 'Rhythms for two hands',
+    bpm: 60,
+    right: rhythm(repeat(8, EVERY_BEAT), rightFifth),
+    left: rhythm(repeat(8, RHYTHMS[4]), leftChanging),
+  },
+  {
+    id: 'rhythm-changing-7',
+    title: 'Changing notes with rhythm 7',
+    description: 'The left hand plays every beat and changes notes, the right hand leaves out 2.',
+    group: 'Rhythms for two hands',
+    bpm: 60,
+    right: rhythm(repeat(8, RHYTHMS[6]), rightFifth),
+    left: rhythm(repeat(8, EVERY_BEAT), leftChanging),
+  },
+  {
+    id: 'rhythm-mix',
+    title: 'Rhythms 5 and 7 mixed',
+    description: 'The right hand switches rhythm with every measure, the left hand its note.',
+    group: 'Rhythms for two hands',
+    bpm: 60,
+    right: rhythm(repeat(4, RHYTHMS[4], RHYTHMS[6]), rightFifth),
+    left: rhythm(repeat(8, EVERY_BEAT), leftChanging),
+  },
+  {
+    id: 'left-pattern-wave',
+    title: 'Up and down the chord',
+    description: 'C, G, Am and F with 5-3-1-3. First the left hand alone, then with chords.',
+    group: 'Left-hand patterns',
+    bpm: 60,
+    ...leftPatternExercise([WAVE, WAVE], 1),
+  },
+  {
+    id: 'left-pattern-wide',
+    title: 'Wide and flowing',
+    description: 'The left hand turns over finger 2 to reach beyond the octave. Keep it loose.',
+    group: 'Left-hand patterns',
+    bpm: 50,
+    ...leftPatternExercise([WIDE, WIDE], 1),
+  },
+  {
+    id: 'left-pattern-driving',
+    title: 'Outside, middle',
+    description: 'Octave and fifth in turn, for upbeat songs. Keep the wrist loose.',
+    group: 'Left-hand patterns',
+    bpm: 60,
+    ...leftPatternExercise([DRIVING, DRIVING], 1),
+  },
+  {
+    id: 'left-pattern-story',
+    title: 'All three patterns',
+    description: 'The same chords with each pattern in turn, from calm to lively.',
+    group: 'Left-hand patterns',
+    bpm: 50,
+    ...leftPatternExercise([WAVE, WIDE, DRIVING], 0),
   },
 ]
 

@@ -1,5 +1,5 @@
 import { AppBar, MarketingFooter } from '@/components'
-import { EXERCISE_GROUPS, exercises, type Exercise } from '@/features/exercises'
+import { EXERCISE_GROUPS, exercises, GROUP_VIDEOS, type Exercise } from '@/features/exercises'
 import { FINGER_COLORS, getFingerTextColor } from '@/features/fingering'
 import { Link } from 'react-router'
 
@@ -18,6 +18,19 @@ export default function ExercisesPage() {
           {EXERCISE_GROUPS.map((group) => (
             <section key={group} className="mt-8">
               <h3 className="text-lg font-medium text-gray-900">{group}</h3>
+              {GROUP_VIDEOS[group] && (
+                <p className="text-sm text-gray-600">
+                  Based on ideas from{' '}
+                  <a
+                    href={GROUP_VIDEOS[group]}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-violet-700 underline"
+                  >
+                    this video by Zach Evans
+                  </a>
+                </p>
+              )}
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {exercises
                   .filter((exercise) => exercise.group === group)
