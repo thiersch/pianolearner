@@ -1,5 +1,5 @@
 import { Canvas } from '@/components'
-import { Finger, FingerLegend, getFingerMap } from '@/features/fingering'
+import { Finger, FingerLegend, getActivePracticeFingers, getFingerMap } from '@/features/fingering'
 import { ScoreView } from '@/features/score'
 import * as touchscroll from '@/features/SongVisualization/touchscroll'
 import { transposeKeySignature } from '@/features/theory'
@@ -29,6 +29,8 @@ type CanvasRendererProps = {
   game?: boolean
   showFingerLegend?: boolean
   onFingerChange?: (note: SongNote, finger: Finger | undefined) => void
+  /** When practicing certain fingers: the notes to play. The others are dimmed. */
+  practiceNotes?: Set<SongNote> | null
 }
 
 function CanvasRenderer({
@@ -43,6 +45,7 @@ function CanvasRenderer({
   game = false,
   showFingerLegend = false,
   onFingerChange,
+  practiceNotes = null,
 }: CanvasRendererProps) {
   const isReady = useRef(false)
   const { width, height, measureRef } = useSize()
@@ -96,6 +99,7 @@ function CanvasRenderer({
       displayKeySignature: baseKeySignature ? keySignature : undefined,
       fingering,
       fingers,
+      practiceNotes,
       timeSignature: song.timeSignature,
       canvasRect,
       selectedRange,
@@ -112,6 +116,7 @@ function CanvasRenderer({
       hand={hand}
       isColored={fingering === 'colors'}
       getTime={getTime}
+      practiceFingers={getActivePracticeFingers(config.practiceFingers, hand)}
     />
   )
 
@@ -125,6 +130,7 @@ function CanvasRenderer({
             hands={hands}
             fingers={fingers}
             fingering={fingering}
+            practiceNotes={practiceNotes}
             transpose={transpose}
             keySignature={keySignature}
             getTime={getTime}

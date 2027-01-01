@@ -97,6 +97,8 @@ export class Player {
   range: PrimitiveAtom<null | [number, number]> = atom<null | [number, number]>(null)
   hand = 'both'
   wait = false
+  // When practicing certain fingers, only these notes are up to the user.
+  practiceNotes: Set<SongNote> | null = null
   songHands: { left?: number; right?: number } = {}
 
   hitNotes: Set<SongNote> = new Set()
@@ -202,16 +204,18 @@ export class Player {
   /* Return all notes that are valid to hit */
   getUpcomingNotes() {
     const song = this.getSong()
-    const firstUpcomingNote = song?.notes[this.currentIndex]
-    if (!firstUpcomingNote) return []
+    if (!song) return []
 
     const upcomingNotes: SongNote[] = []
-    for (
-      let i = this.currentIndex;
-      i < song.notes.length && song.notes[i].time === firstUpcomingNote.time;
-      i++
-    ) {
-      upcomingNotes.push(song.notes[i])
+    for (let i = this.currentIndex; i >= 0 && i < song.notes.length; i++) {
+      const note = song.notes[i]
+      if (upcomingNotes.length > 0 && note.time !== upcomingNotes[0].time) {
+        break
+      }
+      // The app plays the other fingers, so they must not hide the next note of the user.
+      if (!this.practiceNotes || this.isUserNote(note)) {
+        upcomingNotes.push(note)
+      }
     }
 
     return upcomingNotes
@@ -287,6 +291,21 @@ export class Player {
       (this.hand === 'left' && note.track === left) ||
       (this.hand === 'right' && note.track === right)
     )
+  }
+
+  /** Whether the user has to play this note. */
+  isUserNote(note: SongNote) {
+    return this.isActiveHand(note) && (!this.practiceNotes || this.practiceNotes.has(note))
+  }
+
+  /** Whether the app plays this note. When practicing fingers, their notes are left to the user. */
+  isAutoPlayed(note: SongNote) {
+    return !this.practiceNotes || !this.isUserNote(note)
+  }
+
+  setPracticeNotes(notes: Set<SongNote> | null) {
+    this.practiceNotes = notes
+    this.lateNotes.clear()
   }
 
   getTime() {
@@ -440,7 +459,7 @@ export class Player {
     this.lastIntervalFiredTime = performance.now()
     this.playInterval = setInterval(() => this.playLoop_(), 1)
     // continue playing everything we were in the middle of, but at a lower vol
-    this.playing.forEach((note) => this.playNote(note))
+    this.playing.filter((n) => this.isAutoPlayed(n)).forEach((note) => this.playNote(note))
   }
 
   playNote(note: SongNote) {
@@ -534,7 +553,7 @@ export class Player {
     while (song.notes[this.currentIndex]?.time < time) {
       const note = song.notes[this.currentIndex]
 
-      if (this.isActiveHand(note)) {
+      if (this.isUserNote(note)) {
         if (this.wait && !this.hitNotes.has(note)) {
           this.currentSongTime = note.time
           return
@@ -544,7 +563,8 @@ export class Player {
         }
       }
       this.playing.push(note)
-      if (!this.skipMissedNotes || !this.isActiveHand(note) || isHitNote(this, note)) {
+      const isSkipped = this.skipMissedNotes && this.isUserNote(note) && !isHitNote(this, note)
+      if (this.isAutoPlayed(note) && !isSkipped) {
         this.playNote(note)
       }
       this.currentIndex++

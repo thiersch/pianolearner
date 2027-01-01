@@ -9,6 +9,7 @@ A free and open-source webapp for learning to play Piano. Play music without nee
 Based on the last open-source version of Sightread (GPL-3.0). It adds:
 
 - **Fingering**: every note shows which finger plays it (1 = thumb … 5 = little finger), with a color for each finger. MIDI files contain no fingering, so it's a computed suggestion.
+- **Practice fingers**: pick any of the ten fingers, e.g. both index fingers. You play their notes and the app plays all others.
 - **Score**: engraved sheet music with a cursor, rendered by [Verovio](https://www.verovio.org) (LGPL-3.0). Click a note to correct its finger or to play from there.
 
 Choose the view and the fingering in the settings of a song, or press `Shift` + `'` to switch views.

@@ -2,7 +2,7 @@ import type { Hand, Song } from '@/types'
 import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 import { FINGER_COLORS, FINGER_NAMES, FINGERS, getFingerTextColor } from './colors'
-import type { FingerMap } from './types'
+import type { FingerMap, HandFinger } from './types'
 
 // From the thumb to the little finger.
 const FINGER_HEIGHTS = { 1: 30, 2: 50, 3: 56, 4: 51, 5: 39 }
@@ -13,10 +13,13 @@ type FingerLegendProps = {
   hand: Hand
   isColored: boolean
   getTime: () => number
+  /** If not empty, the other fingers are dimmed. */
+  practiceFingers?: HandFinger[]
 }
 
 /** Both hands with numbered fingers. The fingers which are playing right now light up. */
-export function FingerLegend({ song, fingers, hand, isColored, getTime }: FingerLegendProps) {
+export function FingerLegend(props: FingerLegendProps) {
+  const { song, fingers, hand, isColored, getTime, practiceFingers = [] } = props
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -58,7 +61,12 @@ export function FingerLegend({ song, fingers, hand, isColored, getTime }: Finger
                 key={finger}
                 data-finger={`${side}-${finger}`}
                 title={FINGER_NAMES[finger]}
-                className="flex w-5 origin-bottom justify-center rounded-t-full rounded-b-md pt-1 text-xs font-bold opacity-60 transition-transform duration-75 data-[active=true]:scale-110 data-[active=true]:opacity-100 data-[active=true]:ring-2 data-[active=true]:ring-white"
+                className={clsx(
+                  'flex w-5 origin-bottom justify-center rounded-t-full rounded-b-md pt-1 text-xs font-bold transition-transform duration-75',
+                  practiceFingers.length > 0 && !practiceFingers.includes(`${side}-${finger}`)
+                    ? 'opacity-15'
+                    : 'opacity-60 data-[active=true]:scale-110 data-[active=true]:opacity-100 data-[active=true]:ring-2 data-[active=true]:ring-white',
+                )}
                 style={{
                   height: FINGER_HEIGHTS[finger],
                   backgroundColor: isColored ? FINGER_COLORS[side][finger] : '#d4d4d8',

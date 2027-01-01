@@ -17,6 +17,7 @@ import { createScore } from './musicxml'
 type ScoreViewProps = {
   song: Song
   hand: Hand
+  practiceNotes: Set<SongNote> | null
   hands: HandSettings
   fingers: FingerMap
   fingering: FingeringMode
@@ -63,6 +64,7 @@ function getStops(content: HTMLElement, notesById: Map<string, SongNote>): Stop[
 
 export function ScoreView(props: ScoreViewProps) {
   const { song, hand, hands, fingers, fingering, transpose, keySignature } = props
+  const { practiceNotes } = props
   const { getTime, onSeek, onFingerChange } = props
   const { width, measureRef } = useSize()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -117,13 +119,16 @@ export function ScoreView(props: ScoreViewProps) {
       if (!note) continue
       const noteHand = hands[note.track]?.hand
       element.style.setProperty('--note-color', getColor(note) || 'currentColor')
-      element.style.opacity = hand === 'both' || hand === noteHand ? '' : '0.3'
+      const isActive =
+        (hand === 'both' || hand === noteHand) && (!practiceNotes || practiceNotes.has(note))
+      element.style.opacity = isActive ? '' : '0.3'
     }
     for (const element of content.querySelectorAll<SVGElement>('g.fing')) {
       const note = engraving.notesById.get((element.dataset.startid ?? '').replace('#', ''))
       element.style.fill = getColor(note)
+      element.style.opacity = practiceNotes && note && !practiceNotes.has(note) ? '0.3' : ''
     }
-  }, [engraving, fingers, fingering, hand, hands])
+  }, [engraving, fingers, fingering, hand, hands, practiceNotes])
 
   // Move the cursor.
   useEffect(() => {

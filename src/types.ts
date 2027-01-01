@@ -1,5 +1,5 @@
 import { InstrumentName } from '@/features/synth'
-import type { FingeringMode, FingerOverrides } from './features/fingering/types'
+import type { FingeringMode, FingerOverrides, HandFinger } from './features/fingering/types'
 import { KEY_SIGNATURE, NOTE_LABELS } from './features/theory'
 
 export type DifficultyLabel =
@@ -109,6 +109,7 @@ export type SongConfig = {
   coloredNotes: boolean
   fingering?: FingeringMode
   fingerOverrides?: FingerOverrides
+  practiceFingers?: HandFinger[]
   skipMissedNotes: boolean
   keySignature?: KEY_SIGNATURE
   tracks: {

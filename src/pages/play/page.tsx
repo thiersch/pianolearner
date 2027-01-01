@@ -1,7 +1,14 @@
 import Toast from '@/components/Toast'
 import { useSong } from '@/features/data'
 import { useSongMetadata } from '@/features/data/library'
-import { Finger, getFingerKey } from '@/features/fingering'
+import {
+  Finger,
+  getActivePracticeFingers,
+  getFingerKey,
+  getFingerMap,
+  getPracticeNotes,
+  HandFinger,
+} from '@/features/fingering'
 import midiState from '@/features/midi'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
 import { usePlayer } from '@/features/player'
@@ -20,7 +27,7 @@ import {
   useSongSettings,
   useWakeLock,
 } from '@/hooks'
-import { MidiStateEvent, SongNote, SongSource, VisualizationMode } from '@/types'
+import { MidiStateEvent, SongConfig, SongNote, SongSource, VisualizationMode } from '@/types'
 import { round } from '@/utils'
 import * as RadixToast from '@radix-ui/react-toast'
 import clsx from 'clsx'
@@ -161,6 +168,20 @@ export default function PlaySongPage() {
       player.setHand(left ? 'left' : 'right')
     }
   }, [waiting, left, right, player])
+
+  // Practice certain fingers: the user plays their notes and the app plays all others.
+  const practiceKey = getActivePracticeFingers(songConfig.practiceFingers, hand).join()
+  const { fingerOverrides, tracks } = songConfig
+  const practiceNotes = useMemo(() => {
+    if (!song || !practiceKey) return null
+    const hands = getHandSettings({ tracks } as SongConfig)
+    const fingers = getFingerMap(song, hands, songConfig.transpose ?? 0, fingerOverrides)
+    return getPracticeNotes(fingers, practiceKey.split(',') as HandFinger[])
+  }, [song, practiceKey, tracks, songConfig.transpose, fingerOverrides])
+  useEffect(() => {
+    player.setPracticeNotes(practiceNotes)
+    return () => player.setPracticeNotes(null)
+  }, [practiceNotes, player])
 
   const metronome = songConfig.metronome ?? getDefaultSongSettings(song ?? undefined).metronome
   const loopConfig = songConfig.loop ?? getDefaultSongSettings(song ?? undefined).loop
@@ -441,6 +462,7 @@ export default function PlaySongPage() {
             enableTouchscroll={songConfig.visualization === 'falling-notes'}
             showFingerLegend={!isRecording}
             onFingerChange={handleFingerChange}
+            practiceNotes={practiceNotes}
           />
           {playerState.countingDown && countdownTotal > 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

@@ -1,7 +1,14 @@
 import { Select, Tooltip } from '@/components'
 import { SelectItem } from '@/components/Select'
 import { PickInstrument } from '@/features/controls'
-import type { FingeringMode } from '@/features/fingering'
+import {
+  FINGER_COLORS,
+  FINGER_NAMES,
+  FINGERS,
+  getFingerTextColor,
+  type FingeringMode,
+  type HandFinger,
+} from '@/features/fingering'
 import { Player, usePlayer } from '@/features/player'
 import { HAND_COLORS } from '@/features/SongVisualization/handColors'
 import { getDefaultSongSettings } from '@/features/SongVisualization/utils'
@@ -58,6 +65,7 @@ export default function SettingsPanel(props: SidebarProps) {
     props.config
   const { onClose, onLoopToggled, isLooping } = props
   const fingering = props.config.fingering ?? 'colors'
+  const practiceFingers = props.config.practiceFingers ?? []
   const correctionCount = Object.keys(props.config.fingerOverrides ?? {}).length
   const player = usePlayer()
   const bpmModifier = useAtomValue(player.getBpmModifier())
@@ -123,6 +131,15 @@ export default function SettingsPanel(props: SidebarProps) {
     } else {
       props.onChange({ ...props.config, left: false, right: true })
     }
+  }
+
+  const togglePracticeFinger = (key: HandFinger) => {
+    props.onChange({
+      ...props.config,
+      practiceFingers: practiceFingers.includes(key)
+        ? practiceFingers.filter((other) => other !== key)
+        : [...practiceFingers, key],
+    })
   }
 
   const handleVisualization = (visualization: VisualizationMode) => {
@@ -383,6 +400,62 @@ export default function SettingsPanel(props: SidebarProps) {
               ]}
             />
           </SettingRow>
+
+          <div>
+            <SettingRow
+              icon={<Fingerprint className="h-4 w-4" />}
+              title="Practice fingers"
+              subtitle={
+                practiceFingers.length > 0
+                  ? 'The app plays all other notes'
+                  : 'Pick fingers to play only their notes'
+              }
+            >
+              {practiceFingers.length > 0 && (
+                <button
+                  type="button"
+                  className="rounded-md border border-[#3a3444] px-2 py-1 text-xs text-gray-300 hover:text-white"
+                  onClick={() => props.onChange({ ...props.config, practiceFingers: [] })}
+                >
+                  All
+                </button>
+              )}
+            </SettingRow>
+            <div className="mt-2 flex justify-between">
+              {(['left', 'right'] as const).map((side) => (
+                <div key={side} role="group" aria-label={`${side} hand`} className="flex gap-1">
+                  {(side === 'left' ? [...FINGERS].reverse() : FINGERS).map((finger) => {
+                    const key: HandFinger = `${side}-${finger}`
+                    const isSelected = practiceFingers.includes(key)
+                    const name = `${side === 'left' ? 'Left' : 'Right'} ${FINGER_NAMES[finger].toLowerCase()}`
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        title={name}
+                        aria-label={name}
+                        aria-pressed={isSelected}
+                        disabled={handsMode !== 'both' && handsMode !== side}
+                        onClick={() => togglePracticeFinger(key)}
+                        className={clsx(
+                          'size-7 rounded-full text-xs font-bold transition-opacity disabled:cursor-not-allowed disabled:opacity-15',
+                          isSelected
+                            ? 'ring-2 ring-white'
+                            : practiceFingers.length > 0 && 'opacity-40 hover:opacity-80',
+                        )}
+                        style={{
+                          backgroundColor: FINGER_COLORS[side][finger],
+                          color: getFingerTextColor(side),
+                        }}
+                      >
+                        {finger}
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
 
           <SettingRow
             icon={<Timer className="h-4 w-4" />}

@@ -19,6 +19,7 @@ import {
   getItemsInView,
   getOptimalFontSize,
   getSongRange,
+  isPlayedByApp,
   Viewport,
 } from './utils'
 
@@ -40,7 +41,11 @@ function getActiveNotes(state: State, inViewNotes: SongNote[]): Map<number, stri
   for (let note of inViewNotes) {
     if (isPlayingNote(state, note)) {
       const transposed = getTransposedMidi(state, note)
-      activeNotes.set(transposed, getNoteColor(state, note))
+      if (!isPlayedByApp(state, note)) {
+        activeNotes.set(transposed, getNoteColor(state, note))
+      } else if (!activeNotes.has(transposed)) {
+        activeNotes.set(transposed, 'grey')
+      }
     }
   }
   return activeNotes
@@ -185,7 +190,7 @@ function renderKeyboardFingers(state: State, items: CanvasItem[]) {
     const midiNote = getTransposedMidi(state, item)
     const lane = lanes[midiNote]
     const isOver = item.time + item.duration < state.time
-    if (!assignment || !lane || isOver || seen.has(midiNote)) {
+    if (!assignment || !lane || isOver || seen.has(midiNote) || isPlayedByApp(state, item)) {
       continue
     }
     seen.add(midiNote)
@@ -319,6 +324,7 @@ export function renderFallingNote(note: SongNote, state: State): void {
   const length = Math.floor(Math.max(actualLength, minLength))
 
   ctx.save()
+  ctx.globalAlpha = isPlayedByApp(state, note) ? 0.3 : 1
   ctx.fillStyle = color
   ctx.strokeStyle = 'rgb(40,40,40)'
   roundRect(ctx, posX, posY, width, length)

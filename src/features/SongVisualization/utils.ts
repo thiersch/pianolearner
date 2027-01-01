@@ -84,6 +84,7 @@ export function getDefaultSongSettings(song?: Song): SongConfig {
     coloredNotes: false,
     fingering: 'colors',
     fingerOverrides: {},
+    practiceFingers: [],
     skipMissedNotes: false,
     visualization: 'falling-notes',
     tracks: {},
@@ -136,6 +137,11 @@ function inferHands(song: Song): { left?: number; right?: number } {
 }
 
 export type CanvasItem = SongMeasure | SongNote
+
+/** When practicing certain fingers, the app plays the notes of all others. */
+export function isPlayedByApp(state: GivenState, note: SongNote): boolean {
+  return !!state.practiceNotes && !state.practiceNotes.has(note)
+}
 
 export function getItemsInView<T>(
   state: GivenState,

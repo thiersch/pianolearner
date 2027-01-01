@@ -1,6 +1,6 @@
-import type { HandSettings, Song, SongNote } from '../../types'
+import type { Hand, HandSettings, Song, SongNote } from '../../types'
 import { inferFingering } from './infer'
-import type { FingerMap, FingerOverrides } from './types'
+import type { FingerMap, FingerOverrides, HandFinger } from './types'
 
 export * from './colors'
 export { FingerLegend } from './FingerLegend'
@@ -27,4 +27,29 @@ export function getFingerMap(
     }
   }
   return map
+}
+
+/** The chosen fingers which belong to the active hands. None means that every finger plays. */
+export function getActivePracticeFingers(
+  practiceFingers: HandFinger[] | undefined,
+  hand: Hand,
+): HandFinger[] {
+  return (practiceFingers ?? []).filter((key) => hand === 'both' || key.startsWith(hand))
+}
+
+/** The notes to play when practicing certain fingers, or null if all notes are to be played. */
+export function getPracticeNotes(
+  fingers: FingerMap,
+  practiceFingers: HandFinger[],
+): Set<SongNote> | null {
+  if (practiceFingers.length === 0) {
+    return null
+  }
+  const notes = new Set<SongNote>()
+  for (const [note, { hand, finger }] of fingers) {
+    if (practiceFingers.includes(`${hand}-${finger}`)) {
+      notes.add(note)
+    }
+  }
+  return notes
 }

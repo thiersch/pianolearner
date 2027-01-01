@@ -30,7 +30,7 @@ import {
   transposeMidi,
 } from '../theory'
 import { GivenState } from './canvas-renderer'
-import { CanvasItem, getItemsInView, Viewport } from './utils'
+import { CanvasItem, getItemsInView, isPlayedByApp, Viewport } from './utils'
 
 const TEXT_FONT = 'Arial'
 const STAFF_START_X = 100
@@ -249,6 +249,7 @@ function renderLedgerLines(state: State, note: SongNote): void {
 function renderSheetNote(state: State, note: SongNote): void {
   const { ctx, pps, keySignature } = state
   ctx.save()
+  ctx.globalAlpha = isPlayedByApp(state, note) ? 0.3 : 1
   const length = Math.round(pps * note.duration)
   const posX = getItemStartEnd(state, note).start
   const color = sheetNoteColor(posX, length)
