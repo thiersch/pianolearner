@@ -5,39 +5,74 @@ import * as tonejs from '@tonejs/midi'
 import { atom, getDefaultStore } from 'jotai'
 import { useRef, useState } from 'react'
 
-export async function getMidiInputs(): Promise<MIDIInputMap> {
-  if (!isBrowser() || !window.navigator.requestMIDIAccess) {
-    return new Map()
-  }
-
-  try {
-    const midiAccess = await window.navigator.requestMIDIAccess()
-    return midiAccess.inputs
-  } catch (error) {
-    console.error('Error accessing MIDI devices: ' + error)
-    return new Map()
-  }
-}
-
-export async function getMidiOutputs(): Promise<MIDIOutputMap> {
-  if (!isBrowser() || !window.navigator.requestMIDIAccess) {
-    return new Map()
-  }
-
-  try {
-    const midiAccess = await window.navigator.requestMIDIAccess({ sysex: false })
-    return midiAccess.outputs
-  } catch (error) {
-    console.error('Error accessing MIDI devices: ' + error)
-    return new Map()
-  }
-}
-
 type JotaiStore = ReturnType<typeof getDefaultStore>
 const store: JotaiStore = getDefaultStore()
 
+/** 'connecting' lasts until the user has answered the browser's permission prompt. */
+export type MidiStatus = 'connecting' | 'ready' | 'blocked' | 'unsupported'
+export const midiStatusAtom = atom<MidiStatus>('connecting')
+
+/** All connected inputs. `failed` means the browser could not open the device. */
+export type MidiInputInfo = { id: string; name: string; failed: boolean }
+export const midiInputsAtom = atom<MidiInputInfo[]>([])
+
+/** What arrived from MIDI devices, as opposed to the computer keyboard or the mouse. */
+export type MidiMonitor = {
+  heldNotes: number[]
+  lastKey: { note: number; velocity: number } | null
+  keyCount: number
+  /** Something other than a piano key was used, e.g. a slider or the sustain pedal. */
+  otherSignal: boolean
+}
+const EMPTY_MONITOR: MidiMonitor = {
+  heldNotes: [],
+  lastKey: null,
+  keyCount: 0,
+  otherSignal: false,
+}
+export const midiMonitorAtom = atom<MidiMonitor>(EMPTY_MONITOR)
+
+let accessPromise: Promise<MIDIAccess | null> | null = null
+
+// One shared access object, so that every part of the app sees the same device objects.
+// Failures are not cached: the next call asks the browser again.
+function getMidiAccess(): Promise<MIDIAccess | null> {
+  if (!isBrowser() || !window.navigator.requestMIDIAccess) {
+    store.set(midiStatusAtom, 'unsupported')
+    return Promise.resolve(null)
+  }
+  if (!accessPromise) {
+    store.set(midiStatusAtom, 'connecting')
+    accessPromise = window.navigator.requestMIDIAccess({ sysex: false }).then(
+      (access) => {
+        access.onstatechange = () => syncInputDevices(access)
+        store.set(midiStatusAtom, 'ready')
+        return access
+      },
+      (error) => {
+        console.error('Error accessing MIDI devices: ' + error)
+        accessPromise = null
+        store.set(midiStatusAtom, 'blocked')
+        return null
+      },
+    )
+  }
+  return accessPromise
+}
+
+export async function getMidiInputs(): Promise<MIDIInputMap> {
+  return (await getMidiAccess())?.inputs ?? new Map()
+}
+
+export async function getMidiOutputs(): Promise<MIDIOutputMap> {
+  return (await getMidiAccess())?.outputs ?? new Map()
+}
+
 const enabledInputDevices: Map<string, MIDIInput> = new Map()
 const enabledOutputDevices: Map<string, MIDIOutput> = new Map()
+const failedInputIds = new Set<string>()
+// Devices the user switched off stay off, even when they are plugged in again.
+const switchedOffInputIds = new Set<string>()
 
 export const enabledInputIdsAtom = atom<Set<string>>(new Set<string>())
 export const enabledOutputIdsAtom = atom<Set<string>>(new Set<string>())
@@ -63,11 +98,24 @@ export function isOutputMidiDeviceEnabled(device: MIDIOutput) {
   return enabledOutputDevices.has(device.id)
 }
 
-export function enableInputMidiDevice(device: MIDIInput) {
-  device.open()
+export async function enableInputMidiDevice(device: MIDIInput) {
+  switchedOffInputIds.delete(device.id)
+  failedInputIds.delete(device.id)
+  if (enabledInputDevices.has(device.id)) {
+    return
+  }
   device.addEventListener('midimessage', onMidiMessage)
   enabledInputDevices.set(device.id, device)
   setEnabledIds(enabledInputIdsAtom, device.id, true)
+  try {
+    await device.open()
+  } catch (error) {
+    // E.g. on Windows when another program is using the device.
+    console.error(`Error opening MIDI device ${device.name}: ${error}`)
+    failedInputIds.add(device.id)
+    detachInputMidiDevice(device.id)
+  }
+  await refreshInputInfos()
 }
 export function enableOutputMidiDevice(device: MIDIOutput) {
   device.open()
@@ -76,14 +124,22 @@ export function enableOutputMidiDevice(device: MIDIOutput) {
 }
 
 export function disableInputMidiDevice(deviceParam: MIDIInput) {
-  const device = enabledInputDevices.get(deviceParam.id)
+  switchedOffInputIds.add(deviceParam.id)
+  detachInputMidiDevice(deviceParam.id)?.close()
+}
+
+function detachInputMidiDevice(id: string): MIDIInput | undefined {
+  const device = enabledInputDevices.get(id)
   if (!device) {
     return
   }
   device.removeEventListener('midimessage', onMidiMessage as any)
-  device.close()
-  enabledInputDevices.delete(device.id)
-  setEnabledIds(enabledInputIdsAtom, device.id, false)
+  enabledInputDevices.delete(id)
+  setEnabledIds(enabledInputIdsAtom, id, false)
+  // The device can no longer tell us when its keys are released.
+  store.get(midiMonitorAtom).heldNotes.forEach((note) => midiState.release(note))
+  store.set(midiMonitorAtom, EMPTY_MONITOR)
+  return device
 }
 
 export function disableOutputMidiDevice(deviceParam: MIDIOutput) {
@@ -97,18 +153,53 @@ export function disableOutputMidiDevice(deviceParam: MIDIOutput) {
   setEnabledIds(enabledOutputIdsAtom, device.id, false)
 }
 
-setupMidiDeviceListeners()
-
-// Sets up listeners for all non-virtual MIDI input devices.
+// Listens to all non-virtual MIDI input devices, including those plugged in later.
 // Skips "through" ports (often used for routing/echo) to avoid feedback loops.
 // Output devices are ignored by default and must be enabled manually.
-async function setupMidiDeviceListeners() {
-  const inputs = await getMidiInputs()
-  for (const device of inputs.values()) {
-    if (device.name?.toLowerCase().includes('through')) {
-      continue
+function syncInputDevices(access: MIDIAccess) {
+  const connected = Array.from(access.inputs.values()).filter((d) => d.state !== 'disconnected')
+  const connectedIds = new Set(connected.map((device) => device.id))
+  for (const id of [...enabledInputDevices.keys()]) {
+    if (!connectedIds.has(id)) {
+      detachInputMidiDevice(id)
     }
-    enableInputMidiDevice(device)
+  }
+  for (const id of [...failedInputIds]) {
+    if (!connectedIds.has(id)) {
+      failedInputIds.delete(id)
+    }
+  }
+  for (const device of connected) {
+    const isThrough = device.name?.toLowerCase().includes('through')
+    if (!isThrough && !failedInputIds.has(device.id) && !switchedOffInputIds.has(device.id)) {
+      enableInputMidiDevice(device)
+    }
+  }
+  setInputInfos(connected)
+}
+
+function setInputInfos(devices: MIDIInput[]) {
+  store.set(
+    midiInputsAtom,
+    devices.map((device) => ({
+      id: device.id,
+      name: device.name ?? 'Unknown device',
+      failed: failedInputIds.has(device.id),
+    })),
+  )
+}
+
+async function refreshInputInfos() {
+  const inputs = await getMidiInputs()
+  setInputInfos(Array.from(inputs.values()).filter((device) => device.state !== 'disconnected'))
+}
+
+/** Looks for devices, retrying after denied access and for devices that failed to open. */
+export async function connectMidi() {
+  const access = await getMidiAccess()
+  if (access) {
+    failedInputIds.clear()
+    syncInputDevices(access)
   }
 }
 
@@ -282,18 +373,33 @@ class MidiState {
 const midiState = new MidiState()
 
 function onMidiMessage(e: MIDIMessageEvent) {
+  const monitor = store.get(midiMonitorAtom)
   const msg: MidiEvent | null = parseMidiMessage(e)
   if (!msg) {
+    // 0xF8 and above are sent constantly by some devices (clock, active sensing).
+    if (!monitor.otherSignal && e.data && e.data[0] < 0xf8) {
+      store.set(midiMonitorAtom, { ...monitor, otherSignal: true })
+    }
     return
   }
 
   const { note, velocity } = msg
+  const otherHeldNotes = monitor.heldNotes.filter((held) => held !== note)
   if (msg.type === 'on' && msg.velocity > 0) {
+    store.set(midiMonitorAtom, {
+      ...monitor,
+      heldNotes: [...otherHeldNotes, note],
+      lastKey: { note, velocity },
+      keyCount: monitor.keyCount + 1,
+    })
     midiState.press(note, velocity)
   } else {
+    store.set(midiMonitorAtom, { ...monitor, heldNotes: otherHeldNotes })
     midiState.release(note)
   }
 }
+
+connectMidi()
 
 // This function doesn't yet handle notes left open when record was clicked. It
 // should close those notes.

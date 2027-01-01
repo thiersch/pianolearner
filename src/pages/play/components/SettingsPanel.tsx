@@ -27,6 +27,7 @@ import {
   Hand,
   Hourglass,
   Key,
+  KeyboardMusic,
   ListMusic,
   Monitor,
   Pause,
@@ -41,6 +42,7 @@ import {
 } from 'lucide-react'
 import { PropsWithChildren, useMemo, useState } from 'react'
 import { Switch as AriaSwitch, TooltipTrigger } from 'react-aria-components'
+import { MidiKeyTest } from './MidiKeyTest'
 import { getSpeedPresetOptions, SPEED_PRESETS } from './speedPresets'
 
 type SidebarProps = {
@@ -585,6 +587,10 @@ export default function SettingsPanel(props: SidebarProps) {
               {(item) => <SelectItem>{item.name}</SelectItem>}
             </Select>
           </SettingRow>
+        </Section>
+
+        <Section title="MIDI keyboard" icon={<KeyboardMusic className="h-4 w-4 text-violet-300" />}>
+          <MidiKeyTest />
         </Section>
 
         <Section

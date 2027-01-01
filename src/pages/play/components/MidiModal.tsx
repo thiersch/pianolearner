@@ -1,5 +1,6 @@
 import { Modal, Switch } from '@/components'
 import {
+  connectMidi,
   disableInputMidiDevice,
   disableOutputMidiDevice,
   enabledInputIdsAtom,
@@ -13,10 +14,11 @@ import {
   enableAudioContext,
 } from '@/features/synth/utils'
 import { useMidiInputs, useMidiOutputs } from '@/hooks'
-import { KeyboardMusic, RefreshCw, Speaker } from '@/icons'
+import { KeyboardMusic, Piano, RefreshCw, Speaker } from '@/icons'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import { useState, type ReactNode } from 'react'
+import { MidiKeyTest } from './MidiKeyTest'
 
 interface MidiModalProps {
   isOpen: boolean
@@ -30,6 +32,7 @@ export function MidiModal(props: MidiModalProps) {
   const { outputs, refreshOutput } = useMidiOutputs()
   const [refreshing, setRefreshing] = useState(false)
   const refreshMidiDevices = () => {
+    connectMidi()
     refreshInput()
     refreshOutput()
   }
@@ -82,6 +85,9 @@ export function MidiModal(props: MidiModalProps) {
                   : []
               }
             />
+          </MidiSection>
+          <MidiSection label="Key test" icon={<Piano className="h-4 w-4 text-white/40" />}>
+            <MidiKeyTest />
           </MidiSection>
           <MidiSection label="Outputs" icon={<Speaker className="h-4 w-4 text-white/40" />}>
             <DeviceList
