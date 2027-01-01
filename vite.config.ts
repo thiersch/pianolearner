@@ -6,4 +6,6 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 
 export default defineConfig({
   plugins: [devtoolsJson(), tailwindcss(), reactRouter(), tsconfigPaths()],
+  // Loaded on demand. Without this, the dev server reloads the page when the score first opens.
+  optimizeDeps: { entries: ['src/**/*.tsx'], include: ['verovio/wasm', 'verovio/esm'] },
 })

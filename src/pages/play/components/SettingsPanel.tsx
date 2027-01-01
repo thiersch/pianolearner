@@ -1,6 +1,7 @@
 import { Select, Tooltip } from '@/components'
 import { SelectItem } from '@/components/Select'
 import { PickInstrument } from '@/features/controls'
+import type { FingeringMode } from '@/features/fingering'
 import { Player, usePlayer } from '@/features/player'
 import { HAND_COLORS } from '@/features/SongVisualization/handColors'
 import { getDefaultSongSettings } from '@/features/SongVisualization/utils'
@@ -14,6 +15,7 @@ import { getDefaultStore, useAtomValue } from 'jotai'
 import {
   AudioWaveform,
   ChevronDown,
+  Fingerprint,
   Gauge,
   Hand,
   Hourglass,
@@ -55,6 +57,8 @@ export default function SettingsPanel(props: SidebarProps) {
   const { left, right, visualization, waiting, noteLabels, coloredNotes, keySignature, transpose } =
     props.config
   const { onClose, onLoopToggled, isLooping } = props
+  const fingering = props.config.fingering ?? 'colors'
+  const correctionCount = Object.keys(props.config.fingerOverrides ?? {}).length
   const player = usePlayer()
   const bpmModifier = useAtomValue(player.getBpmModifier())
   const bpm = useAtomValue(player.getBpm())
@@ -427,16 +431,19 @@ export default function SettingsPanel(props: SidebarProps) {
               items={[
                 { id: 'falling-notes', name: 'Falling notes' },
                 { id: 'sheet', name: 'Sheet hero (beta)' },
+                { id: 'score', name: 'Score' },
               ]}
             >
               {(item) => <SelectItem>{item.name}</SelectItem>}
             </Select>
           </SettingRow>
-          {visualization === 'sheet' && (
+          {visualization !== 'falling-notes' && (
             <div className="ml-2 flex flex-col gap-3 border-l border-[#2b2a33] pl-9">
-              <SettingRow title="Colored notes" subtitle="Identify notes easier">
-                <SidebarSwitch isSelected={coloredNotes} onChange={handleColoredNotes} />
-              </SettingRow>
+              {visualization === 'sheet' && fingering !== 'colors' && (
+                <SettingRow title="Colored notes" subtitle="Identify notes easier">
+                  <SidebarSwitch isSelected={coloredNotes} onChange={handleColoredNotes} />
+                </SettingRow>
+              )}
               <SettingRow title="Key signature" subtitle="Affects sharps/flats display">
                 <Select
                   aria-label="Key signature"
@@ -451,6 +458,41 @@ export default function SettingsPanel(props: SidebarProps) {
                 >
                   {(item) => <SelectItem>{item.name}</SelectItem>}
                 </Select>
+              </SettingRow>
+            </div>
+          )}
+          <SettingRow
+            icon={<Fingerprint className="h-4 w-4" />}
+            title="Fingering"
+            subtitle="Which finger plays a note"
+          >
+            <Select
+              aria-label="Fingering"
+              className="w-32"
+              size="md"
+              selectedKey={fingering}
+              onSelectionChange={(key) =>
+                props.onChange({ ...props.config, fingering: key as FingeringMode })
+              }
+              items={[
+                { id: 'colors', name: 'Colors + 1–5' },
+                { id: 'numbers', name: 'Numbers 1–5' },
+                { id: 'off', name: 'Off' },
+              ]}
+            >
+              {(item) => <SelectItem>{item.name}</SelectItem>}
+            </Select>
+          </SettingRow>
+          {correctionCount > 0 && (
+            <div className="ml-2 border-l border-[#2b2a33] pl-9">
+              <SettingRow title="Your corrections" subtitle={`${correctionCount} changed notes`}>
+                <button
+                  type="button"
+                  className="rounded-md border border-[#3a3444] px-2 py-1 text-xs text-gray-300 hover:text-white"
+                  onClick={() => props.onChange({ ...props.config, fingerOverrides: {} })}
+                >
+                  Reset
+                </button>
               </SettingRow>
             </div>
           )}

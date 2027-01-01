@@ -5,6 +5,7 @@ import {
   handlePianoRollMousePress,
   PianoRollMeasurements,
 } from '@/features/drawing/piano'
+import { FINGER_COLORS, getFingerTextColor } from '@/features/fingering'
 import { getFixedDoNoteFromKey, getKey, isBlack, transposeMidi } from '@/features/theory'
 import type { SongMeasure, SongNote } from '@/types'
 import { clamp } from '@/utils'
@@ -158,9 +159,64 @@ export function renderFallingVis(givenState: GivenState): void {
     state.pianoTopY,
     getActiveNotes(state, items.filter((i) => i.type === 'note') as any),
   )
+  renderKeyboardFingers(state, items)
+}
+
+// How long before a note the finger shows up on its key.
+const FINGER_PREVIEW_SECONDS = 0.75
+
+/** Shows on the keyboard which finger plays the current and the next keys. */
+function renderKeyboardFingers(state: State, items: CanvasItem[]) {
+  if (state.fingering === 'off') {
+    return
+  }
+  const { ctx, pianoMeasurements, pianoTopY } = state
+  const { lanes, whiteHeight, blackHeight } = pianoMeasurements
+  const seen = new Set<number>()
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  // Items are sorted by time, so the first note on a key is the one that matters.
+  for (const item of items) {
+    if (item.type !== 'note' || item.time - state.time > FINGER_PREVIEW_SECONDS) {
+      continue
+    }
+    const assignment = state.fingers.get(item)
+    const midiNote = getTransposedMidi(state, item)
+    const lane = lanes[midiNote]
+    const isOver = item.time + item.duration < state.time
+    if (!assignment || !lane || isOver || seen.has(midiNote)) {
+      continue
+    }
+    seen.add(midiNote)
+    const { hand, finger } = assignment
+    const isColored = state.fingering === 'colors'
+    const keyWidth = isBlack(midiNote)
+      ? lane.width
+      : lane.width - pianoMeasurements.whiteNoteSeparation
+    const radius = Math.min(isBlack(midiNote) ? keyWidth * 0.55 : keyWidth * 0.42, 18)
+    const x = lane.left + keyWidth / 2
+    const y = pianoTopY + (isBlack(midiNote) ? blackHeight * 0.78 : whiteHeight * 0.76)
+    ctx.globalAlpha = item.time <= state.time ? 1 : 0.75
+    ctx.beginPath()
+    ctx.arc(x, y, radius, 0, Math.PI * 2)
+    ctx.fillStyle = isColored ? FINGER_COLORS[hand][finger] : '#ffffff'
+    ctx.fill()
+    ctx.lineWidth = 1.5
+    ctx.strokeStyle = isColored ? '#ffffff' : '#111111'
+    ctx.stroke()
+    ctx.fillStyle = isColored ? getFingerTextColor(hand) : '#111111'
+    ctx.font = `bold ${Math.round(radius * 1.5)}px Arial`
+    ctx.fillText(String(finger), x, y + 1)
+  }
+  ctx.restore()
 }
 
 function getNoteColor(state: State, note: SongNote): string {
+  const assignment = state.fingers.get(note)
+  if (state.fingering === 'colors' && assignment) {
+    return FINGER_COLORS[assignment.hand][assignment.finger]
+  }
   const hand = state.hands[note.track]?.hand ?? 'both'
   const keyType = isBlack(getTransposedMidi(state, note)) ? 'black' : 'white'
 
@@ -255,15 +311,32 @@ export function renderFallingNote(note: SongNote, state: State): void {
   const actualLength = note.duration * pps
   // TODO: the renderingt height is wonky since it relies on browser canvas-only things.
   const minLengthToDisplayLetter = getFontSize(ctx, '', (width * 2) / 3).height + 15
-  const length = Math.floor(Math.max(actualLength, minLengthToDisplayLetter))
+  const assignment = state.fingering === 'off' ? undefined : state.fingers.get(note)
+  const textColor =
+    assignment && state.fingering === 'colors' ? getFingerTextColor(assignment.hand) : 'white'
+  const fingerPx = Math.min(Math.floor(width * 1.1), 20)
+  const minLength = Math.max(minLengthToDisplayLetter, assignment ? fingerPx + 4 : 0)
+  const length = Math.floor(Math.max(actualLength, minLength))
 
   ctx.save()
   ctx.fillStyle = color
   ctx.strokeStyle = 'rgb(40,40,40)'
   roundRect(ctx, posX, posY, width, length)
 
-  if (noteLabels !== 'none') {
-    ctx.fillStyle = 'white'
+  // The finger sits at the front end of the note. The label goes above it, if there is room.
+  let labelOffset = 4
+  if (assignment) {
+    ctx.fillStyle = textColor
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.font = `bold ${fingerPx}px Arial`
+    ctx.fillText(String(assignment.finger), posX + width / 2, posY + length - 4)
+    ctx.textAlign = 'start'
+    labelOffset += fingerPx
+  }
+
+  if (noteLabels !== 'none' && (!assignment || length >= labelOffset + width)) {
+    ctx.fillStyle = textColor
     ctx.strokeStyle = 'black'
     ctx.textBaseline = 'bottom'
     const key = getKey(transposed, state.keySignature)
@@ -277,7 +350,7 @@ export function renderFallingNote(note: SongNote, state: State): void {
       maxWidth,
     )
     ctx.font = `${fontPx}px ${TEXT_FONT}`
-    ctx.fillText(noteText, posX + width / 2 - textWidth / 2, posY + length - 4)
+    ctx.fillText(noteText, posX + width / 2 - textWidth / 2, posY + length - labelOffset)
   }
 
   ctx.restore()

@@ -82,6 +82,8 @@ export function getDefaultSongSettings(song?: Song): SongConfig {
     },
     noteLabels: 'none',
     coloredNotes: false,
+    fingering: 'colors',
+    fingerOverrides: {},
     skipMissedNotes: false,
     visualization: 'falling-notes',
     tracks: {},

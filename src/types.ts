@@ -1,4 +1,5 @@
 import { InstrumentName } from '@/features/synth'
+import type { FingeringMode, FingerOverrides } from './features/fingering/types'
 import { KEY_SIGNATURE, NOTE_LABELS } from './features/theory'
 
 export type DifficultyLabel =
@@ -85,7 +86,7 @@ export type Song = {
 }
 
 export type Clef = 'bass' | 'treble'
-export type VisualizationMode = 'falling-notes' | 'sheet'
+export type VisualizationMode = 'falling-notes' | 'sheet' | 'score'
 export type Hand = 'both' | 'left' | 'right' | 'none'
 export type SongConfig = {
   left: boolean
@@ -106,6 +107,8 @@ export type SongConfig = {
   visualization: VisualizationMode
   noteLabels: NOTE_LABELS
   coloredNotes: boolean
+  fingering?: FingeringMode
+  fingerOverrides?: FingerOverrides
   skipMissedNotes: boolean
   keySignature?: KEY_SIGNATURE
   tracks: {

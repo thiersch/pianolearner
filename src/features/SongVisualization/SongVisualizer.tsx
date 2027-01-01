@@ -1,8 +1,10 @@
 import { Canvas } from '@/components'
+import { Finger, FingerLegend, getFingerMap } from '@/features/fingering'
+import { ScoreView } from '@/features/score'
 import * as touchscroll from '@/features/SongVisualization/touchscroll'
 import { transposeKeySignature } from '@/features/theory'
 import { useSize } from '@/hooks'
-import { Hand, Song, SongConfig } from '@/types'
+import { Hand, Song, SongConfig, SongNote } from '@/types'
 import { LegacyRef, useEffect, useMemo, useRef } from 'react'
 import { usePlayer } from '../player'
 import { GivenState, render } from './canvas-renderer'
@@ -25,6 +27,8 @@ type CanvasRendererProps = {
   selectedRange?: { start: number; end: number }
   enableTouchscroll?: boolean
   game?: boolean
+  showFingerLegend?: boolean
+  onFingerChange?: (note: SongNote, finger: Finger | undefined) => void
 }
 
 function CanvasRenderer({
@@ -37,11 +41,28 @@ function CanvasRenderer({
   constrictView = true,
   enableTouchscroll = false,
   game = false,
+  showFingerLegend = false,
+  onFingerChange,
 }: CanvasRendererProps) {
   const isReady = useRef(false)
   const { width, height, measureRef } = useSize()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const player = usePlayer()
+
+  const fingering = config.fingering ?? 'colors'
+  const transpose = config.transpose ?? 0
+  const baseKeySignature = config.keySignature ?? song?.keySignature
+  const keySignature = transposeKeySignature(baseKeySignature ?? 'C', transpose)
+  // Callers create new settings objects on every render, so compare them by value.
+  const handsKey = JSON.stringify(handSettings)
+  const overridesKey = JSON.stringify(config.fingerOverrides ?? {})
+  const fingers = useMemo(() => {
+    if (!song || fingering === 'off') {
+      return new Map()
+    }
+    return getFingerMap(song, JSON.parse(handsKey), transpose, JSON.parse(overridesKey))
+  }, [song, fingering, handsKey, transpose, overridesKey])
+  const hands: HandSettings = useMemo(() => JSON.parse(handsKey), [handsKey])
 
   useEffect(() => {
     waitForImages().then(() => (isReady.current = true))
@@ -57,9 +78,6 @@ function CanvasRenderer({
       return
     }
 
-    const baseKeySignature = config.keySignature ?? song.keySignature
-    const transpose = config.transpose ?? 0
-    const effectiveKeySignature = baseKeySignature ?? 'C'
     const state: GivenState = {
       time: getTime(),
       visualization: config.visualization,
@@ -74,10 +92,10 @@ function CanvasRenderer({
       ctx,
       items: song.items,
       constrictView: !!constrictView,
-      keySignature: transposeKeySignature(effectiveKeySignature, transpose),
-      displayKeySignature: baseKeySignature
-        ? transposeKeySignature(baseKeySignature, transpose)
-        : undefined,
+      keySignature,
+      displayKeySignature: baseKeySignature ? keySignature : undefined,
+      fingering,
+      fingers,
       timeSignature: song.timeSignature,
       canvasRect,
       selectedRange,
@@ -87,16 +105,51 @@ function CanvasRenderer({
     render(state)
   }
 
+  const legend = showFingerLegend && fingering !== 'off' && song && (
+    <FingerLegend
+      song={song}
+      fingers={fingers}
+      hand={hand}
+      isColored={fingering === 'colors'}
+      getTime={getTime}
+    />
+  )
+
+  if (config.visualization === 'score') {
+    return (
+      <>
+        {song && (
+          <ScoreView
+            song={song}
+            hand={hand}
+            hands={hands}
+            fingers={fingers}
+            fingering={fingering}
+            transpose={transpose}
+            keySignature={keySignature}
+            getTime={getTime}
+            onSeek={(time) => player.seek(time)}
+            onFingerChange={onFingerChange}
+          />
+        )}
+        {legend}
+      </>
+    )
+  }
+
   return (
-    <div
-      className="absolute h-full w-full touch-none"
-      ref={measureRef}
-      onPointerMove={(e) => enableTouchscroll && touchscroll.handleMove(player, e.nativeEvent)}
-      onPointerDown={(e) => enableTouchscroll && touchscroll.handleDown(player, e.nativeEvent)}
-      onPointerUp={(e) => enableTouchscroll && touchscroll.handleUp(player, e.nativeEvent)}
-    >
-      <Canvas ref={canvasRef as LegacyRef<HTMLCanvasElement>} render={renderCanvas} />
-    </div>
+    <>
+      <div
+        className="absolute h-full w-full touch-none"
+        ref={measureRef}
+        onPointerMove={(e) => enableTouchscroll && touchscroll.handleMove(player, e.nativeEvent)}
+        onPointerDown={(e) => enableTouchscroll && touchscroll.handleDown(player, e.nativeEvent)}
+        onPointerUp={(e) => enableTouchscroll && touchscroll.handleUp(player, e.nativeEvent)}
+      >
+        <Canvas ref={canvasRef as LegacyRef<HTMLCanvasElement>} render={renderCanvas} />
+      </div>
+      {legend}
+    </>
   )
 }
 

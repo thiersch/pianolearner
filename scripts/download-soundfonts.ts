@@ -101,7 +101,12 @@ async function download(font: Font): Promise<void> {
 
     process.stdout.write(`  Extracting to public/soundfonts/...\n`)
     mkdirSync(DEST, { recursive: true })
-    const proc = Bun.spawnSync(['tar', '-xzf', tmpFile, '-C', DEST])
+    // Git Bash puts GNU tar first, which mistakes "D:" for a remote host. Windows' own tar doesn't.
+    const tar =
+      process.platform === 'win32'
+        ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+        : 'tar'
+    const proc = Bun.spawnSync([tar, '-xzf', tmpFile, '-C', DEST])
     if (!proc.success) {
       throw new Error(`tar failed: ${new TextDecoder().decode(proc.stderr)}`)
     }

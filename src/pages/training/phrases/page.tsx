@@ -98,6 +98,7 @@ export default function Phrases() {
     if (!song) return
     const config = getDefaultSongSettings(song)
     config.visualization = 'sheet'
+    config.fingering = 'off'
     config.skipMissedNotes = true
     setSongConfig(config)
     player.setSong(song, config)

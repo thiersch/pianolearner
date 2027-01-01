@@ -1,6 +1,7 @@
 import Toast from '@/components/Toast'
 import { useSong } from '@/features/data'
 import { useSongMetadata } from '@/features/data/library'
+import { Finger, getFingerKey } from '@/features/fingering'
 import midiState from '@/features/midi'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
 import { usePlayer } from '@/features/player'
@@ -19,7 +20,7 @@ import {
   useSongSettings,
   useWakeLock,
 } from '@/hooks'
-import { MidiStateEvent, SongSource } from '@/types'
+import { MidiStateEvent, SongNote, SongSource, VisualizationMode } from '@/types'
 import { round } from '@/utils'
 import * as RadixToast from '@radix-ui/react-toast'
 import clsx from 'clsx'
@@ -320,11 +321,9 @@ export default function PlaySongPage() {
     } else if (evt.code === 'BracketRight') {
       setSongConfig({ ...songConfig, right: !songConfig.right })
     } else if (evt.shiftKey && evt.code === 'Quote') {
-      if (songConfig.visualization === 'falling-notes') {
-        setSongConfig({ ...songConfig, visualization: 'sheet' })
-      } else {
-        setSongConfig({ ...songConfig, visualization: 'falling-notes' })
-      }
+      const modes: VisualizationMode[] = ['falling-notes', 'sheet', 'score']
+      const next = (modes.indexOf(songConfig.visualization) + 1) % modes.length
+      setSongConfig({ ...songConfig, visualization: modes[next] })
     } else if (evt.code === 'Digit0') {
       player.seek(0)
     }
@@ -356,6 +355,16 @@ export default function PlaySongPage() {
         range,
       },
     })
+  }
+
+  const handleFingerChange = (note: SongNote, finger: Finger | undefined) => {
+    const fingerOverrides = { ...songConfig.fingerOverrides }
+    if (finger) {
+      fingerOverrides[getFingerKey(note)] = finger
+    } else {
+      delete fingerOverrides[getFingerKey(note)]
+    }
+    setSongConfig({ ...songConfig, fingerOverrides })
   }
 
   const handleWaitingToggle = () => {
@@ -419,7 +428,7 @@ export default function PlaySongPage() {
         <div
           className={clsx(
             'relative h-full min-h-0 min-w-0',
-            songConfig.visualization === 'sheet' ? 'bg-white' : 'bg-[#0f1014]',
+            songConfig.visualization === 'falling-notes' ? 'bg-[#0f1014]' : 'bg-white',
           )}
         >
           <SongVisualizer
@@ -430,6 +439,8 @@ export default function PlaySongPage() {
             selectedRange={selectedRange}
             getTime={() => player.getTime()}
             enableTouchscroll={songConfig.visualization === 'falling-notes'}
+            showFingerLegend={!isRecording}
+            onFingerChange={handleFingerChange}
           />
           {playerState.countingDown && countdownTotal > 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

@@ -9,6 +9,7 @@ import {
   drawTimeSignature,
   STAFF_SPACE,
 } from '@/features/drawing'
+import { FINGER_COLORS, getFingerTextColor, hexToRgbTriplet } from '@/features/fingering'
 import { Clef, SongMeasure, SongNote } from '@/types'
 import { pickHex } from '@/utils'
 import {
@@ -33,6 +34,7 @@ import { CanvasItem, getItemsInView, Viewport } from './utils'
 
 const TEXT_FONT = 'Arial'
 const STAFF_START_X = 100
+const FINGER_OFFSET_X = 3 // from the anchor to the center of the notehead
 const STAFF_FIVE_LINES_HEIGHT = 80
 const PLAY_NOTES_LINE_OFFSET = STAFF_SPACE // offset above and below the staff lines
 
@@ -258,9 +260,16 @@ function renderSheetNote(state: State, note: SongNote): void {
   let canvasY = getNoteY(transposed, staff, staffTopY, keySignature)
 
   const key = getKey(transposed, state.keySignature)
-  const prefix = state.game
+  const assignment = state.fingering === 'off' ? undefined : state.fingers.get(note)
+  const hasFingerColor = !!assignment && state.fingering === 'colors'
+  const isMissed = state.game && isMissedNote(state.player, note)
+  const gamePrefix = state.game
     ? getGameColorPrefix(state, note, canvasX, state.coloredNotes, key[0])
     : getLearnSongColorPrefix(state, note, canvasX, state.coloredNotes, key[0])
+  const prefix =
+    hasFingerColor && !isMissed
+      ? hexToRgbTriplet(FINGER_COLORS[assignment.hand][assignment.finger])
+      : gamePrefix
 
   const trailLength = length - STAFF_SPACE
   const trailHeight = 10
@@ -290,7 +299,26 @@ function renderSheetNote(state: State, note: SongNote): void {
     const symbolX = canvasX - (STAFF_SPACE + 8)
     drawSymbol(ctx, symbol, symbolX, canvasY, STAFF_FIVE_LINES_HEIGHT * 0.8, noteGradient)
   }
-  if (state.noteLabels !== 'none') {
+  if (assignment) {
+    ctx.save()
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = `bold 15px ${TEXT_FONT}`
+    ctx.fillStyle = hasFingerColor && !isMissed ? getFingerTextColor(assignment.hand) : 'white'
+    ctx.fillText(String(assignment.finger), canvasX + FINGER_OFFSET_X, canvasY + 1)
+    if (state.noteLabels !== 'none') {
+      // The finger takes the place of the label, which moves next to the note.
+      const label = state.noteLabels === 'alphabetical' ? key : getFixedDoNoteFromKey(key)
+      ctx.textAlign = 'left'
+      ctx.font = `bold 11px ${TEXT_FONT}`
+      ctx.lineWidth = 3
+      ctx.strokeStyle = 'white'
+      ctx.strokeText(label, canvasX + 18, canvasY + 1)
+      ctx.fillStyle = 'black'
+      ctx.fillText(label, canvasX + 18, canvasY + 1)
+    }
+    ctx.restore()
+  } else if (state.noteLabels !== 'none') {
     ctx.font = `9px ${TEXT_FONT}`
     ctx.fillStyle = 'white'
     const step = key[0]
