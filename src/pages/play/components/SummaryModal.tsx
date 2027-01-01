@@ -1,5 +1,5 @@
 import Modal from '@/components/Modal'
-import { getExercisePath } from '@/features/exercises'
+import { getExercisePath, type Exercise } from '@/features/exercises'
 import {
   Finger,
   FINGER_COLORS,
@@ -8,16 +8,21 @@ import {
   HandFinger,
 } from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
-import type { PracticeSummary } from '@/features/summary'
+import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
+import { getAccuracy, type PracticeSummary } from '@/features/summary'
 import { useNavigate } from 'react-router'
 
 type SummaryModalProps = {
   summary: PracticeSummary
   exerciseId?: string
+  /** Only for complete runs through an exercise. */
+  advice?: Advice
   canSlowDown: boolean
   onClose: () => void
   onRepeat: () => void
   onRepeatSlower: () => void
+  onRepeatFaster: () => void
+  onRepeatWithoutWaiting: () => void
   onPracticePassage: (from: number, to: number) => void
 }
 
@@ -31,18 +36,27 @@ function getHeadline(accuracy: number) {
 export function SummaryModal({
   summary,
   exerciseId,
+  advice,
   canSlowDown,
   onClose,
   onRepeat,
   onRepeatSlower,
+  onRepeatFaster,
+  onRepeatWithoutWaiting,
   onPracticePassage,
 }: SummaryModalProps) {
   const navigate = useNavigate()
   const [hasRandomPart] = usePersistedState('exercises/random-part', false)
   const { total, correct, missed, wrongKeys, fingers, passage, recommendation } = summary
-  // Only perfect if nothing went wrong, so don't round up.
-  const accuracy = Math.floor((100 * correct) / total)
+  const accuracy = getAccuracy(summary)
   const isSameExercise = recommendation?.exercise.id === exerciseId
+  const openExercise = (exercise: Exercise) => {
+    const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
+    navigate(getExercisePath(exercise, seed))
+  }
+  const next = advice && 'next' in advice ? advice.next : undefined
+  // One button is enough if both lead to the same exercise.
+  const hasOwnTip = recommendation && !isSameExercise && recommendation.exercise !== next
 
   return (
     <Modal show onClose={onClose}>
@@ -68,8 +82,31 @@ export function SummaryModal({
         )}
 
         <div className="rounded-lg bg-violet-50 p-4 text-sm text-gray-800">
-          <h3 className="font-medium text-violet-900">Tip</h3>
-          {recommendation ? (
+          <h3 className="font-medium text-violet-900">{advice ? 'What next?' : 'Tip'}</h3>
+          {advice ? (
+            <>
+              <p className="mt-1">{describeAdvice(advice)}</p>
+              {next && <TipButton onClick={() => openExercise(next)}>Open {next.title}</TipButton>}
+              {advice.type === 'faster' && (
+                <TipButton onClick={onRepeatFaster}>Again, faster</TipButton>
+              )}
+              {advice.type === 'stop-waiting' && (
+                <TipButton onClick={onRepeatWithoutWaiting}>Again, without waiting</TipButton>
+              )}
+              {hasOwnTip && (
+                <p className="mt-3">
+                  For your mistakes:{' '}
+                  <button
+                    className="cursor-pointer font-medium text-violet-700 underline"
+                    onClick={() => openExercise(recommendation.exercise)}
+                  >
+                    {recommendation.exercise.title}
+                  </button>{' '}
+                  trains {recommendation.reason}.
+                </p>
+              )}
+            </>
+          ) : recommendation ? (
             <>
               <p className="mt-1">
                 {isSameExercise ? 'Repeat this exercise, a bit slower' : 'Practice '}
@@ -77,19 +114,18 @@ export function SummaryModal({
                 {recommendation.reason}.
               </p>
               {!isSameExercise && (
-                <button
-                  className="mt-3 cursor-pointer rounded-md bg-violet-600 px-4 py-2 font-medium text-white hover:bg-violet-700"
-                  onClick={() => {
-                    const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
-                    navigate(getExercisePath(recommendation.exercise, seed))
-                  }}
-                >
+                <TipButton onClick={() => openExercise(recommendation.exercise)}>
                   Open this exercise
-                </button>
+                </TipButton>
               )}
             </>
           ) : (
             <p className="mt-1">No mistakes. Try it a bit faster, or move on to something new.</p>
+          )}
+          {exerciseId && !advice && (
+            <p className="mt-3 text-gray-600">
+              This run doesn't count as progress, because you didn't play all notes of the exercise.
+            </p>
           )}
         </div>
 
@@ -108,6 +144,38 @@ export function SummaryModal({
         </div>
       </div>
     </Modal>
+  )
+}
+
+function describeAdvice(advice: Advice): string {
+  switch (advice.type) {
+    case 'move-on':
+      return advice.next
+        ? 'You have mastered this exercise and can move on.'
+        : 'You have mastered this exercise and all others. Time for a new song!'
+    case 'change':
+      return advice.next
+        ? 'This one is still too hard. Practice something else first and come back later.'
+        : 'This one is still hard. Play it much slower, or one hand at a time.'
+    case 'repeat':
+      return `Repeat this exercise, a bit slower, until at least ${CLEAN_ACCURACY}% of the notes are right.`
+    case 'stop-waiting':
+      return 'The notes are right. Now play in time, without the app waiting for you.'
+    case 'faster':
+      return 'That was clean. Now go up to the full speed step by step.'
+    case 'once-more':
+      return 'That was clean. Do it once more at full speed, then move on.'
+  }
+}
+
+function TipButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      className="mt-3 block cursor-pointer rounded-md bg-violet-600 px-4 py-2 font-medium text-white hover:bg-violet-700"
+      onClick={onClick}
+    >
+      {children}
+    </button>
   )
 }
 

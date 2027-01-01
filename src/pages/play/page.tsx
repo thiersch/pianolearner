@@ -12,14 +12,15 @@ import {
 } from '@/features/fingering'
 import midiState from '@/features/midi'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
-import { usePlayer } from '@/features/player'
+import { usePlayer, type Attempt } from '@/features/player'
+import { saveRun, type Advice } from '@/features/progress'
 import {
   getDefaultSongSettings,
   getHandSettings,
   getSongSettings,
   SongVisualizer,
 } from '@/features/SongVisualization'
-import { summarize } from '@/features/summary'
+import { getAccuracy, summarize } from '@/features/summary'
 import { getSynthStub } from '@/features/synth'
 import {
   useEventListener,
@@ -212,6 +213,19 @@ function PlaySong() {
     return summarize(finishedAttempt, fingers)
   }, [song, finishedAttempt, tracks, songConfig.transpose, fingerOverrides])
   const speed = useAtomValue(player.getBpmModifier())
+
+  // Progress only counts if all notes of both hands were played.
+  const savedAttempt = useRef<Attempt | null>(null)
+  const [advice, setAdvice] = useState<Advice>()
+  useEffect(() => {
+    if (!exercise || !song || !summary || !finishedAttempt) return
+    // Once per attempt, even if the settings change while the summary is open.
+    if (savedAttempt.current === finishedAttempt) return
+    savedAttempt.current = finishedAttempt
+    const isComplete = song.notes.every((note) => finishedAttempt.played.has(note))
+    const run = { accuracy: getAccuracy(summary), speed, waiting }
+    setAdvice(isComplete ? saveRun(exercise.id, run) : undefined)
+  }, [exercise, song, summary, finishedAttempt, speed, waiting])
 
   const metronome = songConfig.metronome ?? getDefaultSongSettings(song ?? undefined).metronome
   const loopConfig = songConfig.loop ?? getDefaultSongSettings(song ?? undefined).loop
@@ -416,6 +430,12 @@ function PlaySong() {
     player.play()
   }
 
+  const handleRepeatWithoutWaiting = () => {
+    player.setWait(false)
+    setSongConfig({ ...songConfig, waiting: false })
+    handleRepeat()
+  }
+
   const handlePracticePassage = (from: number, to: number) => {
     const first = song?.measures[from - 1]
     const last = song?.measures[to - 1]
@@ -572,10 +592,13 @@ function PlaySong() {
             <SummaryModal
               summary={summary}
               exerciseId={exercise?.id}
+              advice={advice}
               canSlowDown={speed > MIN_PRACTICE_SPEED}
               onClose={() => player.resetAttempt_()}
               onRepeat={() => handleRepeat()}
               onRepeatSlower={() => handleRepeat(Math.max(MIN_PRACTICE_SPEED, speed - 0.2))}
+              onRepeatFaster={() => handleRepeat(Math.min(1, speed + 0.2))}
+              onRepeatWithoutWaiting={handleRepeatWithoutWaiting}
               onPracticePassage={handlePracticePassage}
             />
           )}

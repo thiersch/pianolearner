@@ -13,6 +13,7 @@ Based on the last open-source version of Sightread (GPL-3.0). It adds:
 - **Practice fingers**: pick any of the ten fingers, e.g. both index fingers. You play their notes and the app plays all others.
 - **Finger exercises**: five-finger patterns, two-hand coordination, rhythms, scales, chords and more with their proper fingering. A switch adds a random part with the same fingers to the end of each. They are defined in `src/features/exercises`; run `npx bun scripts/generate-exercises.ts` after changing them.
 - **Summary**: at the end of a song or exercise you see which fingers and measures went wrong, and which exercise trains exactly that.
+- **Practice paths**: the exercises in a recommended order, with your progress saved in the browser. After each run the app tells you whether to repeat, play faster, move on or try something else, and it reminds you to refresh what you haven't played for a week. The paths are defined in `src/features/progress`.
 - **Score**: engraved sheet music with a cursor, rendered by [Verovio](https://www.verovio.org) (LGPL-3.0). Click a note to correct its finger or to play from there.
 
 Choose the view and the fingering in the settings of a song, or press `Shift` + `'` to switch views.

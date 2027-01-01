@@ -35,6 +35,11 @@ function getSpeed({ left, right, bpm }: Exercise): number {
   return bpm / 60 / shortest
 }
 
+/** In percent. Only 100 if nothing went wrong, so it's rounded down. */
+export function getAccuracy({ correct, total }: PracticeSummary): number {
+  return Math.floor((100 * correct) / total)
+}
+
 export function summarize(attempt: Attempt, fingers: FingerMap): PracticeSummary {
   const played = [...attempt.played]
   const mistakes = played.filter((note) => attempt.missed.has(note) || attempt.wrong.has(note))

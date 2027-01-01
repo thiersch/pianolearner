@@ -11,6 +11,20 @@ import {
 } from '@/features/exercises'
 import { FINGER_COLORS, getFingerTextColor } from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
+import {
+  CLEAN_ACCURACY,
+  CLEAN_RUNS_NEEDED,
+  getPathOf,
+  getReviews,
+  getStatus,
+  getSuggestion,
+  loadProgress,
+  PRACTICE_PATHS,
+  REVIEW_AFTER_DAYS,
+  type ExerciseStatus,
+  type PracticePath,
+  type Progress,
+} from '@/features/progress'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -20,12 +34,28 @@ const LEVEL_COLORS: Record<ExerciseLevel, string> = {
   Hard: 'bg-red-100 text-red-800',
 }
 
+const STATUS: Record<Exclude<ExerciseStatus, 'new'>, { label: string; color: string }> = {
+  practicing: { label: 'Practicing', color: 'text-violet-700' },
+  mastered: { label: '✓ Mastered', color: 'text-green-700' },
+  review: { label: '↻ Refresh', color: 'text-amber-700' },
+}
+const MAX_REVIEWS = 3
+const VIEWS = { paths: 'Practice paths', all: 'All exercises' }
+const PILL =
+  'rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm text-gray-700 transition-colors hover:border-violet-400 aria-pressed:border-violet-600 aria-pressed:bg-violet-600 aria-pressed:text-white'
+
 export default function ExercisesPage() {
   const [hasRandomPart, setHasRandomPart] = usePersistedState('exercises/random-part', false)
   const [level, setLevel] = usePersistedState<ExerciseLevel | 'All'>('exercises/level', 'All')
+  const [view, setView] = usePersistedState<keyof typeof VIEWS>('exercises/view', 'paths')
   const visible = exercises.filter((exercise) => level === 'All' || exercise.level === level)
   // A new random part with every visit, but the same one after reloading an exercise.
-  const [seed] = useState(() => Date.now() % 1_000_000)
+  const [now] = useState(() => Date.now())
+  const randomSeed = hasRandomPart ? now % 1_000_000 : undefined
+  // Exercises are played on another page, so this can't change while it's shown.
+  const [progress] = useState(loadProgress)
+  const suggestion = getSuggestion(progress)
+  const currentPath = suggestion && getPathOf(suggestion.exercise.id)
   return (
     <>
       <title>Finger exercises</title>
@@ -40,49 +70,87 @@ export default function ExercisesPage() {
           <Switch className="mt-4" size="md" isSelected={hasRandomPart} onChange={setHasRandomPart}>
             Add a random part with the same fingers at the end
           </Switch>
-          <div role="group" aria-label="Level" className="mt-4 flex flex-wrap gap-2">
-            {(['All', ...EXERCISE_LEVELS] as const).map((option) => (
+          <NextCard progress={progress} now={now} randomSeed={randomSeed} />
+          <div role="group" aria-label="View" className="mt-8 flex flex-wrap gap-2">
+            {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((option) => (
               <button
                 key={option}
                 type="button"
-                aria-pressed={level === option}
-                onClick={() => setLevel(option)}
-                className="rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm text-gray-700 transition-colors hover:border-violet-400 aria-pressed:border-violet-600 aria-pressed:bg-violet-600 aria-pressed:text-white"
+                aria-pressed={view === option}
+                onClick={() => setView(option)}
+                className={PILL}
               >
-                {option}
+                {VIEWS[option]}
               </button>
             ))}
           </div>
-          {EXERCISE_GROUPS.filter((group) => visible.some((e) => e.group === group)).map(
-            (group) => (
-              <section key={group} className="mt-8">
-                <h3 className="text-lg font-medium text-gray-900">{group}</h3>
-                {GROUP_VIDEOS[group] && (
-                  <p className="text-sm text-gray-600">
-                    Includes ideas from{' '}
-                    <a
-                      href={GROUP_VIDEOS[group]}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-violet-700 underline"
-                    >
-                      this video by Zach Evans
-                    </a>
-                  </p>
-                )}
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {visible
-                    .filter((exercise) => exercise.group === group)
-                    .map((exercise) => (
-                      <ExerciseCard
-                        key={exercise.id}
-                        exercise={exercise}
-                        randomSeed={hasRandomPart ? seed : undefined}
-                      />
-                    ))}
-                </div>
-              </section>
-            ),
+          {view === 'paths' && (
+            <>
+              <p className="mt-4 text-sm text-gray-600">
+                An exercise is mastered after {CLEAN_RUNS_NEEDED} runs in a row at full speed with
+                at least {CLEAN_ACCURACY}% of the notes right. Refresh it after {REVIEW_AFTER_DAYS}{' '}
+                days. Your progress is saved in this browser.
+              </p>
+              {PRACTICE_PATHS.map((path) => (
+                <PathSection
+                  key={path.id}
+                  path={path}
+                  isOpen={path === currentPath}
+                  progress={progress}
+                  now={now}
+                  randomSeed={randomSeed}
+                />
+              ))}
+            </>
+          )}
+          {view === 'all' && (
+            <>
+              <div role="group" aria-label="Level" className="mt-4 flex flex-wrap gap-2">
+                {(['All', ...EXERCISE_LEVELS] as const).map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={level === option}
+                    onClick={() => setLevel(option)}
+                    className={PILL}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+              {EXERCISE_GROUPS.filter((group) => visible.some((e) => e.group === group)).map(
+                (group) => (
+                  <section key={group} className="mt-8">
+                    <h3 className="text-lg font-medium text-gray-900">{group}</h3>
+                    {GROUP_VIDEOS[group] && (
+                      <p className="text-sm text-gray-600">
+                        Includes ideas from{' '}
+                        <a
+                          href={GROUP_VIDEOS[group]}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-violet-700 underline"
+                        >
+                          this video by Zach Evans
+                        </a>
+                      </p>
+                    )}
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {visible
+                        .filter((exercise) => exercise.group === group)
+                        .map((exercise) => (
+                          <ExerciseCard
+                            key={exercise.id}
+                            exercise={exercise}
+                            status={getStatus(progress, exercise.id, now)}
+                            randomSeed={randomSeed}
+                          />
+                        ))}
+                    </div>
+                  </section>
+                ),
+              )}
+            </>
           )}
         </div>
         <MarketingFooter />
@@ -91,7 +159,100 @@ export default function ExercisesPage() {
   )
 }
 
-function ExerciseCard({ exercise, randomSeed }: { exercise: Exercise; randomSeed?: number }) {
+type ProgressProps = { progress: Progress; now: number; randomSeed?: number }
+
+/** What to practice now, and what to refresh. */
+function NextCard({ progress, now, randomSeed }: ProgressProps) {
+  const suggestion = getSuggestion(progress)
+  const reviews = getReviews(progress, now).slice(0, MAX_REVIEWS)
+  const headline = { start: 'Start here', continue: 'Keep practicing', next: 'Next exercise' }
+  return (
+    <section className="mt-6 rounded-lg bg-violet-50 p-5">
+      {suggestion ? (
+        <>
+          <h3 className="text-sm font-medium text-violet-900">{headline[suggestion.kind]}</h3>
+          <p className="mt-1 text-lg font-semibold text-gray-900">{suggestion.exercise.title}</p>
+          <p className="text-sm text-gray-600">{suggestion.exercise.description}</p>
+          <Link
+            to={getExercisePath(suggestion.exercise, randomSeed)}
+            className="mt-3 inline-block rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700"
+          >
+            Practice
+          </Link>
+        </>
+      ) : (
+        <p className="font-medium text-violet-900">
+          You have mastered every exercise. Time for a new song!
+        </p>
+      )}
+      {reviews.length > 0 && (
+        <p className="mt-4 text-sm text-gray-700">
+          To refresh:{' '}
+          {reviews.map((exercise, i) => (
+            <span key={exercise.id}>
+              {i > 0 && ', '}
+              <Link
+                to={getExercisePath(exercise, randomSeed)}
+                className="text-violet-700 underline"
+              >
+                {exercise.title}
+              </Link>
+            </span>
+          ))}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function PathSection({
+  path,
+  isOpen,
+  progress,
+  now,
+  randomSeed,
+}: ProgressProps & { path: PracticePath; isOpen: boolean }) {
+  const total = path.exercises.length
+  const mastered = path.exercises.filter(({ id }) => progress[id]?.mastered).length
+  return (
+    <details open={isOpen} className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
+      <summary className="cursor-pointer">
+        <span className="text-lg font-medium text-gray-900">{path.title}</span>
+        <span className="ml-2 text-sm text-gray-600 tabular-nums">
+          {mastered} of {total}
+        </span>
+        <span className="mt-1 block text-sm text-gray-600">{path.description}</span>
+        <span aria-hidden className="mt-3 block h-1.5 overflow-hidden rounded-full bg-gray-200">
+          <span
+            className="block h-full rounded-full bg-violet-600"
+            style={{ width: `${(100 * mastered) / total}%` }}
+          />
+        </span>
+      </summary>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {path.exercises.map((exercise, i) => (
+          <li key={exercise.id} className="grid">
+            <ExerciseCard
+              exercise={exercise}
+              step={i + 1}
+              status={getStatus(progress, exercise.id, now)}
+              randomSeed={randomSeed}
+            />
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
+type ExerciseCardProps = {
+  exercise: Exercise
+  step?: number
+  status: ExerciseStatus
+  randomSeed?: number
+}
+
+function ExerciseCard({ exercise, step, status, randomSeed }: ExerciseCardProps) {
   const side = exercise.right.length > 0 ? 'right' : 'left'
   return (
     <Link
@@ -99,7 +260,10 @@ function ExerciseCard({ exercise, randomSeed }: { exercise: Exercise; randomSeed
       className="flex flex-col rounded-md border border-gray-200 bg-white p-4 shadow-sm transition-colors hover:border-violet-400"
     >
       <span className="flex items-start justify-between gap-2">
-        <span className="font-medium text-gray-900">{exercise.title}</span>
+        <span className="font-medium text-gray-900">
+          {step && `${step}. `}
+          {exercise.title}
+        </span>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${LEVEL_COLORS[exercise.level]}`}
         >
@@ -107,6 +271,11 @@ function ExerciseCard({ exercise, randomSeed }: { exercise: Exercise; randomSeed
         </span>
       </span>
       <span className="mt-1 mb-3 text-sm text-gray-600">{exercise.description}</span>
+      {status !== 'new' && (
+        <span className={`mb-2 text-xs font-medium ${STATUS[status].color}`}>
+          {STATUS[status].label}
+        </span>
+      )}
       <span aria-hidden className="mt-auto flex gap-1">
         {exercise[side].slice(0, 8).map(({ finger }, i) => (
           <span
