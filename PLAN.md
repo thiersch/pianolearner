@@ -19,6 +19,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 10. Offline nutzen
 - [x] 11. Übungen für die schwarzen Tasten
 - [x] 12. Notenlesen in der täglichen Einheit
+- [ ] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
 
 ## Ablauf pro Sitzung
 
@@ -208,6 +209,19 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 **Ziel:** Die tägliche Einheit enthält vor dem Lied ein bis zwei Runden Notenlesen, abschaltbar.
 
 **Fertig, wenn:** Die Einheit über das Notenlesen zum Lied führt und ohne den Schalter wie bisher aussieht.
+
+### 13. Lied der täglichen Einheit nach schwierigen Takten wählen
+
+**Ziel:** Am Ende der Einheit kommt bevorzugt ein Lied, in dem noch Takte schwerfallen, statt nur täglich ein anderes.
+
+- Auswahl in `pickSong` (`src/features/session/session.ts`), bisher nur nach Tag und Zahl der gemeisterten Übungen. Den Liederfortschritt als Parameter übergeben, damit die Funktion rein und testbar bleibt.
+- Schwierige Takte liefert `getSongStatus` (`src/features/song-progress`, Art `hard`). Der Fortschritt liegt unter der ID aus den Einstellungen (`getSettingsId`), nicht unter der ID des Lieds.
+- Vorschlag: Gibt es solche Lieder, unter ihnen täglich wechseln, sonst wie bisher. Damit nicht wochenlang dasselbe Lied kommt, bei nur einem schwierigen Lied an manchen Tagen ein anderes nehmen.
+- Entscheiden: nur Lieder aus `SONGS` oder alle, die der Nutzer schon gespielt hat, auch lokale. Ein fest gewähltes Lied hat immer Vorrang.
+- Auf der Karte den Grund nennen, z. B. „noch 3 schwierige Takte“. Den Text „Jeden Tag ein anderes“ anpassen.
+- Prüfen, ob der Hinweis auf schwierige Takte (`PracticeHint.tsx`) in der Einheit erscheint. Durchgänge in der Schleife zählen dort bisher nicht mit (Notiz zu Schritt 3).
+
+**Fertig, wenn:** Ein Lied mit schwierigen Takten in der nächsten Einheit bevorzugt wird, nach sauberen Durchgängen nicht mehr, und ohne Liederfortschritt alles bleibt wie bisher.
 
 ## Notizen
 
