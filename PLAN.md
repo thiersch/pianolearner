@@ -35,6 +35,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [ ] 21b. Übungen zum Pedalwechsel (pausiert, bis der Nutzer ein Pedal hat; überspringen)
 - [x] 22. Gehör in der täglichen Einheit
 - [x] 23. Zehn leichte und mittlere Lieder
+- [x] 24. Lieder nach Phrasen statt alle vier Takte lernen
+- [x] 25. Lieder des Nutzers: Klein Häschen, Heinrich der Vogler, Bella Ciao
 
 ## Ablauf pro Sitzung
 
@@ -493,7 +495,7 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Neue Routen kennt der Entwicklungsserver erst nach einem Neustart. Für Schritt 19 und 20: Runden dort ebenfalls mit `usePracticeTime` zählen.
 - **Schritt 17:** Ablauf als reine Funktionen in `src/features/song-progress/lesson.ts` (`getLessonStep`, `isLessonStepDone`), Anzeige in `PracticeHint.tsx`, `SummaryModal.tsx` und der Pause im Freihandmodus.
   - Nichts wird eigens gespeichert. Jede Art von Schritt hat ein höheres Zieltempo als die vorige (Abschnitt 80 %, zwei verbundene Abschnitte 90 %, ganzes Lied 100 %), deshalb reicht der Liederfortschritt, um den Stand zu erkennen. Wer die Tempi in `TEMPOS` ändert, muss diese Reihenfolge erhalten.
-  - Abschnitte haben etwa 4 Takte, ohne Rücksicht auf Phrasen oder Taktlänge. Nach jedem neuen Abschnitt wird er mit dem vorigen verbunden. Was schon klappt, wird übersprungen; gehen Takte später wieder schief, führt das Lied dorthin zurück.
+  - Abschnitte haben etwa 4 Takte (seit Schritt 24 nach Phrasen). Nach jedem neuen Abschnitt wird er mit dem vorigen verbunden. Was schon klappt, wird übersprungen; gehen Takte später wieder schief, führt das Lied dorthin zurück.
   - Das Angebot erscheint beim Öffnen eines Lieds, bis es ganz gelernt ist. Weggeklickt ist es nur bis zum nächsten Öffnen. Gibt es schwierige Takte, kommen außerhalb der Einheit diese zuerst, mit „Schritt für Schritt“ als zweitem Knopf.
   - Tägliche Einheit: Ein Lied, das noch nicht ganz klappt, beginnt beim nächsten Schritt statt mit einem Durchgang. Schleifen mit automatischem Tempo zählen jetzt als Übungstag und mit ihrer Zeit für den Teil (`loopSeconds`), auch bei Übungen.
   - `pickSong` bleibt bei den zwei zuletzt gespielten angefangenen Liedern (nicht mehr bei allen mit schwierigen Takten), sonst würde keines fertig. Angefangen heißt: schwierige Takte, nur einzelne Hände oder unter 100 % Tempo (`isInProgress`).
@@ -546,3 +548,13 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Mit Dateien von flutetunes.com verglichen, außer „Alle meine Entchen“ und dem Largo: dort gab es keine Vorlage. Vom Largo ist nur das Hauptthema enthalten.
   - Jingle Bells und Stille Nacht stehen nicht in `SONGS`, die Einheit schlägt sie also nicht von selbst vor.
   - `SONGS` hat jetzt 28 Lieder, deshalb kommt schon je 3 gemeisterte Übungen eines dazu.
+- **Schritt 24:** `getSections` in `src/features/song-progress/phrases.ts` bewertet jeden Taktstrich und sucht die günstigste Aufteilung. Dafür zählen lange Töne und Pausen der Melodie, Stellen, die wiederkehren, und die Nähe zu 4 Takten.
+  - Abschnitte bestehen weiter aus ganzen Takten, weil Schleife und Fortschritt taktweise arbeiten. Ein Auftakt gehört zum Abschnitt davor und führt in der Schleife zurück zum Anfang; der erste Abschnitt enthält den Auftakttakt zusätzlich.
+  - Gewichte an den mitgelieferten Liedern eingestellt. Nicht ideal: Aida (Phrasen von 6 Takten) und Hejo (Strophen von 6 Takten) werden weiter in Vierergruppen geteilt.
+  - Gespeicherter Fortschritt bleibt gültig, er hängt an den Takten.
+- **Schritt 25:** Vorlagen des Nutzers vom 02.01.2027 in `inputfiles/` (nicht im Repository). Melodien übernommen, Begleitung wie bei Schritt 23 selbst gesetzt.
+  - Klein Häschen: nach den Akkorden der Vorlage. Der Urheber ließ sich nicht klären, als traditionell eingetragen; der Text ist nicht enthalten.
+  - Heinrich der Vogler: nur die Oberstimme, zwei Strophen und der langsamere Schluss, aber alles im selben Tempo.
+  - Bella Ciao: aus der Datei mit 16 Spuren nur die Melodie, von c-Moll nach a-Moll versetzt. Den Schluss der Strophe singt jede Strophe der Datei anders; übernommen ist die übliche Fassung (flutetunes.com).
+  - `SONGS` hat jetzt 31 Lieder; damit alle frei werden, sind von Anfang an vier statt drei verfügbar (`EASY_SONGS`).
+  - `generate-songs.ts` meldet jetzt, wenn eine Hand mehr Takte hat als die andere.
