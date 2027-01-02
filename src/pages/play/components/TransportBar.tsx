@@ -18,8 +18,17 @@ import { round } from '@/utils'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import React from 'react'
-import { Button, Menu, MenuItem, MenuTrigger, TooltipTrigger } from 'react-aria-components'
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  ToggleButton,
+  TooltipTrigger,
+} from 'react-aria-components'
 import { getSpeedPresetOptions } from './speedPresets'
+
+type Hands = 'left' | 'both' | 'right'
 
 type TransportBarProps = {
   isPlaying: boolean
@@ -32,6 +41,8 @@ type TransportBarProps = {
   onToggleAutoTempo: () => void
   isWaiting: boolean
   onToggleWaiting: () => void
+  hands: Hands
+  onChangeHands: (hands: Hands) => void
   isMetronomeOn: boolean
   onToggleMetronome: () => void
 }
@@ -47,6 +58,8 @@ export default function TransportBar({
   onToggleAutoTempo,
   isWaiting,
   onToggleWaiting,
+  hands,
+  onChangeHands,
   isMetronomeOn,
   onToggleMetronome,
 }: TransportBarProps) {
@@ -126,6 +139,7 @@ export default function TransportBar({
             content={texts.wait}
             onPress={onToggleWaiting}
           />
+          <HandsToggle value={hands} onChange={onChangeHands} />
           <MenuTrigger>
             <TooltipTrigger>
               <Button
@@ -197,6 +211,41 @@ export default function TransportBar({
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+const HANDS: Hands[] = ['left', 'both', 'right']
+
+function HandsToggle({ value, onChange }: { value: Hands; onChange: (hands: Hands) => void }) {
+  const texts = useTexts()
+  return (
+    <div
+      role="group"
+      aria-label={texts.settings.handsHelp}
+      className="flex items-center rounded bg-[#1e2028]"
+    >
+      {HANDS.map((hands) => {
+        const label = texts.play.hands[hands]
+        return (
+          <ToggleButton
+            key={hands}
+            aria-label={label}
+            isSelected={hands === value}
+            onChange={() => onChange(hands)}
+            onMouseDown={(event) => event.preventDefault()}
+            className={clsx(
+              'rounded border px-2.5 py-1 text-xs font-medium transition',
+              hands === value
+                ? 'border-violet-500/30 bg-violet-500/10 text-violet-200'
+                : 'border-transparent text-gray-300 hover:bg-[#232633]',
+            )}
+          >
+            <span className="md:hidden">{label[0]}</span>
+            <span className="hidden md:inline">{label}</span>
+          </ToggleButton>
+        )
+      })}
     </div>
   )
 }

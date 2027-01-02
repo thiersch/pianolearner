@@ -293,6 +293,7 @@ export const de: Texts = {
     on: 'AN',
     off: 'AUS',
     waitMode: 'Wartemodus',
+    hands: { left: 'Links', both: 'Beide', right: 'Rechts' },
     wait: 'Warten',
     speed: 'Tempo',
     loop: 'Schleife',

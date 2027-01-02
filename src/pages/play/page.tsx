@@ -753,6 +753,14 @@ function PlaySong() {
               onToggleAutoTempo={handleAutoTempoToggle}
               isWaiting={waiting}
               onToggleWaiting={handleWaitingToggle}
+              hands={left && right ? 'both' : left ? 'left' : 'right'}
+              onChangeHands={(hands) =>
+                changeSongConfig({
+                  ...songConfig,
+                  left: hands !== 'right',
+                  right: hands !== 'left',
+                })
+              }
               isMetronomeOn={metronome.enabled}
               onToggleMetronome={handleMetronomeToggle}
             />

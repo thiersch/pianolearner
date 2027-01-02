@@ -302,6 +302,7 @@ export const en = {
     on: 'ON',
     off: 'OFF',
     waitMode: 'Wait mode',
+    hands: { left: 'Left', both: 'Both', right: 'Right' },
     wait: 'Wait',
     speed: 'Playback speed',
     loop: 'Loop',
