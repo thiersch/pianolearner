@@ -13,7 +13,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [ ] 6. Fortschritt für Lieder
 - [ ] 7. Noten lesen lernen
 - [ ] 8. Deutsche Oberfläche
-- [ ] 9. Offline nutzen
+- [ ] 9. Soundfonts als reine Daten
+- [ ] 10. Offline nutzen
 
 ## Ablauf pro Sitzung
 
@@ -128,7 +129,22 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 
 **Fertig, wenn:** Auf Übungs-, Spiel- und Liederseite im deutschen Modus kein englischer Text mehr steht.
 
-### 9. Offline nutzen
+### 9. Soundfonts als reine Daten
+
+**Ziel:** Die Klangdateien enthalten nur noch Audiodaten und keinen Code. Das vermeidet Fehlalarme von Virenscannern (siehe „Umgebung“ in den Notizen).
+
+- Die App führt die `.js`-Dateien nie aus: `loadInstrument.ts` lädt sie als Text, `parseMidiJsSoundfont` (`src/features/synth/utils.ts`) liest daraus JSON.
+- `scripts/download-soundfonts.ts`: beide Pakete im Arbeitsspeicher entpacken, damit keine `.js`-Datei auf der Platte landet, und je Instrument eine `.json` schreiben (Tonname → Base64).
+- Dabei jeden Eintrag prüfen: nur gültige Tonnamen mit MP3-Daten, sonst mit klarer Meldung abbrechen. `LICENSE.md` der Pakete behalten.
+- `.version` muss auch das Format kennen, sonst gilt der alte Stand als aktuell. Alte `.js`-Dateien der Soundfonts aus `public/soundfonts` entfernen.
+- `loadInstrument.ts` auf `.json` umstellen und prüfen, ob `scripts/render.ts` oder andere Stellen die alten Dateien brauchen.
+- Schlägt Defender beim Herunterladen an: abbrechen und den Nutzer fragen, keine Ausnahme anlegen und nichts aus der Quarantäne holen.
+
+**Fertig, wenn:** Klavier und ein weiteres Instrument im Browser klingen, `reverse_cymbal` wieder da ist und weder `public/soundfonts` noch ein frischer Build Soundfonts als `.js` enthält.
+
+### 10. Offline nutzen
+
+Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden.
 
 **Ziel:** Die App auf dem Tablet installieren und ohne Internet verwenden.
 
@@ -147,4 +163,4 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
   - Am Rand der Schleife: Zu früh gespielte erste Noten zählen zum nächsten Durchgang (`earlyKeys`, auch während des Countdowns). Letzte Noten, für die keine Zeit mehr blieb, werden nicht gewertet (`openNotes`). Für Schritt 4 beachten: Bei ihnen gibt es keine Abweichung.
   - Nebenbei behoben: Eine Schleife bis zum Ende des Songs blieb ohne Countdown stehen. `setRange` mit unverändertem Bereich springt nicht mehr.
   - Das Tempo gilt weiterhin für die ganze App und bleibt beim Wechsel des Songs erhalten. Für Schritt 3 bedenken: Eine Übung könnte langsamer beginnen als erwartet.
-- **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument.
+- **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.
