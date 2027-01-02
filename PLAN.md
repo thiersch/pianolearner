@@ -20,6 +20,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 11. Übungen für die schwarzen Tasten
 - [x] 12. Notenlesen in der täglichen Einheit
 - [ ] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
+- [ ] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
 
 ## Ablauf pro Sitzung
 
@@ -222,6 +223,23 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - Prüfen, ob der Hinweis auf schwierige Takte (`PracticeHint.tsx`) in der Einheit erscheint. Durchgänge in der Schleife zählen dort bisher nicht mit (Notiz zu Schritt 3).
 
 **Fertig, wenn:** Ein Lied mit schwierigen Takten in der nächsten Einheit bevorzugt wird, nach sauberen Durchgängen nicht mehr, und ohne Liederfortschritt alles bleibt wie bisher.
+
+### 14. Freihandmodus
+
+**Ziel:** Mehrere Übungen hintereinander spielen, ohne Maus, Touch oder Tastatur anzufassen. Nach einem Klick zum Start bleiben die Hände am Klavier, ein Timer führt weiter.
+
+- Auf der täglichen Einheit aufbauen: Sie hat schon Teile, geplante Durchgänge und den Weg zum nächsten Teil (`src/features/session`, `goToNextPart`). Vorschlag: Schalter „Freihand“ auf der Karte (`SessionCard.tsx`) statt einer zweiten Programmauswahl.
+- Nach jedem Durchgang die Zusammenfassung zeigen, dazu einen sichtbaren Countdown (Vorschlag: 10 Sekunden) und was als Nächstes kommt. Danach startet derselbe Teil neu oder der nächste beginnt, mit Vorzählen. `PAUSE_SECONDS` in `session.ts` an die echte Pause anpassen.
+- Was nach dem Durchgang passiert, als reine Funktion mit Tests: wiederholen, schneller, ohne Warten oder weiter. Grundlage sind `advice` und `isPartDone`, heute in `SummaryModal.tsx` berechnet; gemeinsam nutzen statt verdoppeln.
+- Timer: verbleibende Zeit der Einheit anzeigen. Entscheiden, ob bei abgelaufener Zeit der laufende Durchgang noch endet (Vorschlag: ja, danach zum Lied oder zum Abschluss).
+- Steuern am Klavier: In der Pause soll man sofort weitergehen, wiederholen oder anhalten können, z. B. mit der tiefsten und höchsten Taste. Nur in der Pause auswerten, damit nachklingendes Spiel nichts auslöst, und die Belegung im Countdown anzeigen. Kleine Keyboards (49 oder 61 Tasten) bedenken.
+- Nicht ins Leere laufen: Im Wartemodus bleibt die Wiedergabe ohne Eingabe stehen. Wird einen ganzen Durchgang lang nichts gespielt, anhalten statt weiterzählen. Solche Durchgänge dürfen weder Fortschritt noch Übungstag ergeben.
+- Notenlesen (`src/pages/notes/page.tsx`): nächste Runde und nächster Teil ebenfalls von selbst.
+- Bildschirm wach halten (Wake Lock API, nach einem Tabwechsel neu anfordern), sonst geht das Tablet beim Spielen aus. Ohne Unterstützung still weglassen.
+- Ton braucht im Browser einen Klick. Der Start der Einheit genügt, solange die Seite nicht neu lädt; nach einem Neuladen wieder einen Startknopf zeigen.
+- Ohne MIDI-Keyboard den Schalter erklären oder ausblenden. Zusammenfassung und Countdown müssen vom Klavier aus lesbar sein, also groß.
+
+**Fertig, wenn:** Eine ganze Einheit samt Notenlesen und Lied nach dem ersten Klick nur mit (simulierten) MIDI-Eingaben bis zum Abschluss läuft, sich vom Klavier aus anhalten lässt und ohne den Schalter alles bleibt wie bisher.
 
 ## Notizen
 
