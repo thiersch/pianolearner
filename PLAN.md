@@ -22,6 +22,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
 - [x] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
 - [x] 15. Notenzeile bei den fallenden Noten
+- [ ] 15b. Lied „When the Saints Go Marching In“
 - [ ] 16. Übungsverlauf
 - [ ] 17. Ein Lied Schritt für Schritt lernen
 - [ ] 18. Schwierigkeit der Lieder
@@ -259,6 +260,17 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - Auch in den Übungen und im Wartemodus, dort bleiben die aktuellen Noten stehen, bis sie gespielt sind.
 
 **Fertig, wenn:** Die Noten im System in einer Übung und in einem Lied mit Vorzeichen zu den fallenden Noten passen, nichts Wichtiges verdeckt ist (auch auf Tabletgröße) und ohne den Schalter alles aussieht wie bisher.
+
+### 15b. Lied „When the Saints Go Marching In“
+
+**Ziel:** „Oh, When the Saints Go Marching In“ steht in der Liederliste und lässt sich wie die anderen Lieder üben.
+
+- Wunsch des Nutzers vom 02.01.2027. Das Lied gibt es bisher nicht im Projekt. Die Melodie ist ein gemeinfreies Spiritual, ein fremdes Arrangement aber nicht unbedingt: am besten selbst setzen (Melodie rechts, einfache Begleitung links) und als MIDI erzeugen, sonst nur eine Datei mit passender Lizenz nehmen.
+- MIDI mit zwei Spuren, Taktart und Tonart, damit Hände und Vorzeichen stimmen, auch in der Notenzeile (Schritt 15). Die meisten Lieder haben keine Tonart in der Datei.
+- Datei nach `public/music/songs`, Eintrag in `src/manifest.json`. Wie die Liste entsteht, steht in `scripts/generate.ts` und `scripts/songdata.ts`; `url` und `license` passend setzen.
+- In `SONGS` (`src/features/session/session.ts`) nach Schwierigkeit einsortieren, also weit vorne. Deutscher Titel in `src/features/data/titles.ts` nur, falls er abweicht.
+
+**Fertig, wenn:** Das Lied in der Liste steht, beim Abspielen richtig klingt und Notenblatt, Notenzeile und Fingersatz dazu passen.
 
 ### 16. Übungsverlauf
 
