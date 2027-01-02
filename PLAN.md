@@ -24,7 +24,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 15. Notenzeile bei den fallenden Noten
 - [x] 15b. Lied „When the Saints Go Marching In“
 - [x] 15c. Lieder „Bruder Jakob“, „Hejo, spann den Wagen an“ und „Kuckuck, Kuckuck, ruft’s aus dem Wald“
-- [ ] 16. Übungsverlauf
+- [x] 16. Übungsverlauf
 - [ ] 17. Ein Lied Schritt für Schritt lernen
 - [ ] 18. Schwierigkeit der Lieder
 - [ ] 19. Vom Blatt spielen
@@ -454,3 +454,9 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Kanons: Nach einem Durchgang mit Begleitung beginnt die linke Hand, die rechte folgt zwei Takte später. Andersherum bräuchten bei „Bruder Jakob“ beide Hände gleichzeitig dasselbe G. Ein Test prüft das für alle eigenen Lieder.
   - `fingerings.ts` kennt jetzt mehrere Lagen je Spur, jeweils ab einem Takt.
   - „Hejo“ steht in e-Moll ohne Leitton, die Melodie folgt dem Liederbuch auf Wikibooks. Das Kuckuckslied ist jetzt das leichteste in `SONGS`; damit gehört „When the Saints“ nicht mehr zu den ersten drei (`EASY_SONGS`).
+- **Schritt 16:** Daten und Auswertung als reine Funktionen in `src/features/history/history.ts`, Seite `/history` (`src/pages/history`), Schlüssel `practice/history`, in der Sicherung.
+  - Abweichend vom Vorschlag werden nicht einzelne Durchgänge gespeichert, sondern gleich je Tag zusammengefasst: Übungszeit, je Übung und Lied die Zahl der Durchgänge und der beste vollständige, je Finger Töne und Fehler. Nach 400 Tagen bleibt nur die Zeit.
+  - Die Tage sind nach Gerät getrennt (`practice/device`, nicht in der Sicherung). Ein Gerät ergänzt nur seine eigenen Tage, deshalb zählt das Laden derselben Sicherung nichts doppelt.
+  - Gezählt werden auch Schleifen mit automatischem Tempo, einzelne Hände und ausgewählte Finger, in den Kurven stehen aber nur Durchgänge mit allen Noten. Im Wartemodus gibt es kein Tempo (gespeichert als 0).
+  - Die Zeit läuft beim Spielen und beim Notenlesen (`usePracticeTime`), ab der ersten Taste und bis 60 Sekunden nach der letzten. Freies Spiel zählt nicht.
+  - Neue Routen kennt der Entwicklungsserver erst nach einem Neustart. Für Schritt 19 und 20: Runden dort ebenfalls mit `usePracticeTime` zählen.

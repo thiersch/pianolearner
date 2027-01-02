@@ -32,7 +32,7 @@ describe('German texts', () => {
 
   it('are missing nowhere', () => {
     // Words that are the same in both languages
-    const SAME = ['Dialog', 'Hardware', 'Instrument', 'Auto', 'LH', 'RH', '127']
+    const SAME = ['Dialog', 'Hardware', 'Instrument', 'Auto', 'LH', 'RH', '127', 'Tempo']
     const collect = (value: unknown): string[] =>
       typeof value === 'string'
         ? [value]

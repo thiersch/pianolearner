@@ -1,3 +1,4 @@
+import { HISTORY_KEY, mergeHistory, parseHistory } from '@/features/history'
 import {
   getSettingsKey,
   getSongIds,
@@ -78,6 +79,7 @@ const SECTIONS = [
   songSettings,
   section(SONGS_PROGRESS_KEY, parseSongsProgress, mergeSongsProgress),
   section(READING_KEY, parseReadingProgress, mergeReadingProgress),
+  section(HISTORY_KEY, parseHistory, mergeHistory),
 ]
 
 export type Store = {

@@ -12,6 +12,8 @@ import {
   getPracticeNotes,
   HandFinger,
 } from '@/features/fingering'
+import { saveHistoryRun } from '@/features/history'
+import { usePracticeTime } from '@/features/history/usePracticeTime'
 import { useTexts } from '@/features/i18n'
 import midiState from '@/features/midi'
 import { getSettingsId, usePersistedState } from '@/features/persist'
@@ -236,12 +238,16 @@ function PlaySong() {
   }, [practiceNotes, player])
 
   const finishedAttempt = useAtomValue(player.finishedAttempt)
-  const summary = useMemo(() => {
-    if (!song || !finishedAttempt) return null
+  const finishedPass = useAtomValue(player.finishedPass)
+  const fingers = useMemo(() => {
+    if (!song || (!finishedAttempt && !finishedPass)) return null
     const hands = getHandSettings({ tracks } as SongConfig)
-    const fingers = getFingerMap(song, hands, songConfig.transpose ?? 0, fingerOverrides)
-    return summarize(finishedAttempt, fingers)
-  }, [song, finishedAttempt, tracks, songConfig.transpose, fingerOverrides])
+    return getFingerMap(song, hands, songConfig.transpose ?? 0, fingerOverrides)
+  }, [song, finishedAttempt, finishedPass, tracks, songConfig.transpose, fingerOverrides])
+  const summary = useMemo(
+    () => (finishedAttempt && fingers ? summarize(finishedAttempt, fingers) : null),
+    [finishedAttempt, fingers],
+  )
   const speed = useAtomValue(player.getBpmModifier())
 
   // Progress only counts if all notes of both hands were played.
@@ -262,7 +268,6 @@ function PlaySong() {
   const [songProgress, setSongProgress] = useState<SongProgress | undefined>(
     () => loadSongsProgress()[settingsId],
   )
-  const finishedPass = useAtomValue(player.finishedPass)
   const recordedPasses = useRef(new WeakSet<object>())
   useEffect(() => {
     // A complete run, or a pass through the loop which has its own tempo.
@@ -285,6 +290,36 @@ function PlaySong() {
     speed,
     waiting,
   ])
+
+  // The history of practicing has everything, also what the progress ignores.
+  const hasHistory = !!exercise || hasSongProgress
+  const historyRuns = useRef(new WeakSet<object>())
+  useEffect(() => {
+    const key = finishedAttempt ?? finishedPass
+    if (!hasHistory || !song || !fingers || !key || historyRuns.current.has(key)) return
+    historyRuns.current.add(key)
+    const played = new Set(key.played)
+    const { left, right } = getHands({ tracks } as SongConfig)
+    saveHistoryRun(exercise?.id ?? settingsId, key, fingers, {
+      isComplete: song.notes.every(
+        (note) => played.has(note) || (note.track !== left && note.track !== right),
+      ),
+      speed: finishedAttempt ? speed : (finishedPass?.speed ?? speed),
+      waiting,
+    })
+  }, [
+    hasHistory,
+    song,
+    fingers,
+    finishedAttempt,
+    finishedPass,
+    tracks,
+    exercise,
+    settingsId,
+    speed,
+    waiting,
+  ])
+  usePracticeTime(playerState.playing && !isRecording)
 
   const [startedStep, setStartedStep] = useState<PracticeStep>()
   const [isHintClosed, setHintClosed] = useState(false)

@@ -191,10 +191,51 @@ export const de: Texts = {
     toRefresh: 'Zum Auffrischen:',
   },
 
+  percent,
+  history: {
+    title: 'Übungsverlauf',
+    link: 'Übungsverlauf ansehen',
+    intro:
+      'So hat sich dein Üben entwickelt. Auch Schleifen und einzelne Hände zählen mit, in den Kurven stehen aber nur vollständige Durchgänge.',
+    empty:
+      'Hier siehst du bald, wie lange du übst und wie du besser wirst. Spiele zuerst eine Übung oder ein Lied.',
+    time: 'Übungszeit',
+    thisWeek: 'Diese Woche',
+    total: 'Insgesamt',
+    streak: 'In Folge geübt',
+    days: (days) => plural(days, 'Tag', 'Tage'),
+    duration: (seconds) => {
+      const minutes = Math.round(seconds / 60)
+      return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+    },
+    perWeek: 'Minuten je Woche',
+    weekOf: (day) => `Woche ab ${day}`,
+    practiceDays: (days) => plural(days, 'Übungstag', 'Übungstage'),
+    items: 'Übungen und Lieder',
+    itemsIntro:
+      'Der beste vollständige Durchgang an jedem Tag, mit allen Noten. Genauigkeit zählt dabei mehr als Tempo.',
+    noItems: 'Spiele eine Übung oder ein Lied vollständig durch, dann erscheint es hier.',
+    choose: 'Übung oder Lied wählen',
+    exercises: 'Übungen',
+    songs: 'Lieder',
+    accuracy: 'Genauigkeit',
+    tempo: 'Tempo',
+    noTempo: 'Hier hat die App immer auf dich gewartet, deshalb gibt es kein Tempo.',
+    table: 'Als Tabelle',
+    day: 'Tag',
+    runs: 'Durchgänge',
+    waited: 'gewartet',
+    fingers: 'Fehler je Finger',
+    fingersIntro: (weeks) =>
+      `Wie viele der Töne in den letzten ${weeks} Wochen falsch waren, und in den ${weeks} Wochen davor.`,
+    noFingers: 'Nach ein paar Durchgängen siehst du hier, welche Finger noch Übung brauchen.',
+    before: (share) => `vorher ${percent(share)}`,
+  },
+
   backup: {
     title: 'Daten sichern oder übertragen',
     intro:
-      'Speichere deinen Fortschritt und die Einstellungen deiner Lieder samt korrigierter Fingersätze als Datei und lade sie auf einem anderen Gerät. Auch die schwierigen Takte und die Noten, die du lesen kannst, sind dabei. Der neuere Stand gewinnt, korrigierte Finger bleiben von beiden Geräten erhalten. Lieder aus deinen eigenen Ordnern werden am Dateinamen erkannt, die Dateien selbst sind nicht enthalten.',
+      'Speichere deinen Fortschritt und die Einstellungen deiner Lieder samt korrigierter Fingersätze als Datei und lade sie auf einem anderen Gerät. Auch die schwierigen Takte und die Noten, die du lesen kannst, und dein Übungsverlauf sind dabei. Der neuere Stand gewinnt, korrigierte Finger bleiben von beiden Geräten erhalten. Lieder aus deinen eigenen Ordnern werden am Dateinamen erkannt, die Dateien selbst sind nicht enthalten.',
     save: 'Sicherung speichern',
     load: 'Sicherung laden',
     file: 'Sicherungsdatei',

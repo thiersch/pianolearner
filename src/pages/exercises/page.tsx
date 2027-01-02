@@ -35,6 +35,7 @@ import {
 } from '@/features/progress'
 import { loadSession, saveSession, type Session } from '@/features/session'
 import { Download, Upload } from '@/icons'
+import { ChartLine } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { SessionCard } from './SessionCard'
@@ -83,6 +84,13 @@ export default function ExercisesPage() {
         <div className="mx-auto w-full max-w-(--breakpoint-lg) flex-1 p-6">
           <h2 className="text-2xl font-semibold text-gray-900">{texts.exercises.title}</h2>
           <p className="mt-1 text-sm text-gray-600">{texts.exercises.intro}</p>
+          <Link
+            to="/history"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-violet-700 hover:underline"
+          >
+            <ChartLine aria-hidden className="size-4" />
+            {texts.history.link}
+          </Link>
           <Switch className="mt-4" size="md" isSelected={hasRandomPart} onChange={setHasRandomPart}>
             {texts.exercises.randomPart}
           </Switch>

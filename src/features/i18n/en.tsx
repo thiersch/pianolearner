@@ -16,6 +16,8 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const list = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join()
 
+const percent = (value: number) => `${value}%`
+
 const fingers: Record<Finger, string> = {
   1: 'Thumb',
   2: 'Index',
@@ -211,10 +213,51 @@ export const en = {
     toRefresh: 'To refresh:',
   },
 
+  percent,
+  history: {
+    title: 'Practice history',
+    link: 'See your practice history',
+    intro:
+      'How your practice has developed. Loops and single hands count, too, but only complete runs appear in the charts below.',
+    empty:
+      'Here you will soon see how long you practice and how you improve. Play an exercise or a song first.',
+    time: 'Practice time',
+    thisWeek: 'This week',
+    total: 'In total',
+    streak: 'Practiced in a row',
+    days: (days: number) => plural(days, 'day', 'days'),
+    duration: (seconds: number) => {
+      const minutes = Math.round(seconds / 60)
+      return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+    },
+    perWeek: 'Minutes per week',
+    weekOf: (day: string) => `Week of ${day}`,
+    practiceDays: (days: number) => plural(days, 'day of practice', 'days of practice'),
+    items: 'Exercises and songs',
+    itemsIntro:
+      'The best complete run on each day, with all notes. Accuracy counts more than tempo.',
+    noItems: 'Play an exercise or a song from start to end, then it appears here.',
+    choose: 'Choose an exercise or a song',
+    exercises: 'Exercises',
+    songs: 'Songs',
+    accuracy: 'Accuracy',
+    tempo: 'Tempo',
+    noTempo: 'The app always waited for you here, so there is no tempo.',
+    table: 'As a table',
+    day: 'Day',
+    runs: 'Runs',
+    waited: 'waited',
+    fingers: 'Mistakes per finger',
+    fingersIntro: (weeks: number) =>
+      `How many of the notes were wrong in the last ${weeks} weeks, and in the ${weeks} weeks before.`,
+    noFingers: 'After a few runs you see here which fingers need more practice.',
+    before: (share: number) => `before ${percent(share)}`,
+  },
+
   backup: {
     title: 'Back up or move your data',
     intro:
-      "Save your progress and the settings of your songs, including corrected fingers, as a file and load it on another device. This includes the hard measures of songs and the notes you can read. What is newer wins, and corrected fingers of both are kept. Songs from your own folders are recognized by their file name, but the files themselves aren't included.",
+      "Save your progress and the settings of your songs, including corrected fingers, as a file and load it on another device. This includes the hard measures of songs, the notes you can read and your practice history. What is newer wins, and corrected fingers of both are kept. Songs from your own folders are recognized by their file name, but the files themselves aren't included.",
     save: 'Save backup',
     load: 'Load backup',
     file: 'Backup file',

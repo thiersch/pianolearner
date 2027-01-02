@@ -1,4 +1,5 @@
 import { AppBar, MarketingFooter } from '@/components'
+import { usePracticeTime } from '@/features/history/usePracticeTime'
 import { useLanguage, useTexts } from '@/features/i18n'
 import midiState from '@/features/midi'
 import { usePersistedState } from '@/features/persist'
@@ -139,6 +140,7 @@ export default function NotesPage() {
   }, [synth])
 
   const isPlaying = round !== undefined && !round.isFinished
+  usePracticeTime(isPlaying)
   const secondsLeft = useSessionClock(part && session, isPlaying)
   useEventListener<KeyboardEvent>('keydown', (e) => {
     if (isPlaying) midiState.handleKeyDown(e)
