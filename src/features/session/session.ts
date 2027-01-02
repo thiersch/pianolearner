@@ -71,11 +71,14 @@ const SONGS = [
   'hejo-spann-den-wagen-an.mid',
   'la-cucaracha.mid',
   'oh-susanna.mid',
+  'klein-haeschen.mid',
   'glory-glory-hallelujah.mid',
   'coming-round-the-mountain.mid',
   'amazing-grace.mid',
   'brahms-lullaby.mid',
   'auld-lang-syne.mid',
+  'bella-ciao.mid',
+  'heinrich-der-vogler.mid',
   'aida-triumphal-march.mid',
   'greensleeves.mid',
   'toreador.mid',
@@ -88,7 +91,7 @@ const SONGS = [
   'fur-elise.mid',
   'the-entertainer.mid',
 ]
-const EASY_SONGS = 3
+const EASY_SONGS = 4
 /** So many mastered exercises make the next song available. */
 const EXERCISES_PER_SONG = 3
 

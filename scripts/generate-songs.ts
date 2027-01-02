@@ -20,6 +20,7 @@ const KEYS: Record<string, number> = {
   B2: 47,
   C3: 48,
   D3: 50,
+  Eb3: 51,
   E3: 52,
   F3: 53,
   'F#3': 54,
@@ -30,6 +31,7 @@ const KEYS: Record<string, number> = {
   B3: 59,
   C4: 60,
   D4: 62,
+  Eb4: 63,
   E4: 64,
   F4: 65,
   'F#4': 66,
@@ -517,9 +519,104 @@ const LULLABY: Arrangement = {
   left: accompany(LULLABY_CHORDS, 'C C C C G7 G7 G7 C F C G7 C F C G7 C', `${FINAL_C}:3`, '-:3'),
 }
 
+const BUNNY_PICKUP = 'A4:0.5 Bb4:0.5'
+/** Without the last measure, which leads to the next verse or ends the song. */
+const BUNNY_MELODY = `
+  C5:1 F4:1 F4:1 F4:0.5 G4:0.5 | F4:1 E4:1 E4:1 G4:0.5 A4:0.5 |
+  Bb4:1 D5:1 D5:1 D5:0.5 E5:0.5 | D5:2 C5:1 ${BUNNY_PICKUP} |
+  C5:1 F4:1 F4:1 Eb4:1 | Eb4:0.5 D4:0.5 F4:0.5 A4:0.5 D5:1.5 Bb4:0.5 |
+  A4:1.5 C5:0.5 G4:1.5 C5:0.5`
+const BUNNY_CHORDS: Chords = {
+  ...AULD_CHORDS,
+  F7: ['Eb3+A3:4', march('C3', 'Eb3+A3')],
+  'F-C7': ['F3+A3:2 E3+Bb3:2', 'C3:1 F3+A3:1 C3:1 E3+Bb3:1'],
+}
+
+/** Klein Häschen wollt spazieren gehn, a nursery rhyme from Germany. */
+const BUNNY: Arrangement = {
+  bpm: 100,
+  beatsPerMeasure: 4,
+  keySignature: 'F',
+  right: `-:3 ${BUNNY_PICKUP} |
+    ${BUNNY_MELODY} | F4:3 ${BUNNY_PICKUP} | ${BUNNY_MELODY} | F4:3 -:1`,
+  left: accompany(BUNNY_CHORDS, 'F C7 C7 F F7 Bb F-C7 F', 'C3+F3+A3:4', '-:4'),
+}
+
+const HENRY_PICKUP = 'A4:0.25 Bb4:0.25'
+const HENRY_START = `
+  C5:0.5 C5:0.5 C5:0.5 C5:0.25 Bb4:0.25 | A4:0.5 A4:0.5 A4:0.5 A4:0.5`
+const HENRY_CALL = `${HENRY_START} | G4:0.5 F4:0.5 G4:0.5 A4:0.5`
+const HENRY_BIRDS = `
+  Bb4:0.5 Bb4:0.5 C5:0.25 Bb4:0.25 A4:0.25 G4:0.25 |
+  A4:0.5 A4:0.5 Bb4:0.25 A4:0.25 G4:0.25 F4:0.25`
+const HENRY_TO_C = 'C5:1 -:0.5 G4:0.25 A4:0.25'
+/** Without the last measure. */
+const HENRY_MELODY = `
+  ${HENRY_CALL} | F4:1 -:0.5 ${HENRY_PICKUP} |
+  ${HENRY_START} | G4:0.5 C5:0.5 C5:0.5 B4:0.5 | ${HENRY_TO_C} |
+  ${HENRY_BIRDS} |
+  C5:0.25 D5:0.25 E5:0.25 C5:0.25 F5:0.25 C5:0.25 A4:0.25 F4:0.25 | ${HENRY_TO_C} |
+  ${HENRY_BIRDS} |
+  D5:0.25 F5:0.25 E5:0.25 D5:0.25 C5:0.25 Bb4:0.25 A4:0.25 G4:0.25`
+const HENRY_CHORDS: Chords = {
+  F: ['F3+A3:2', 'C3:1 F3+A3:1'],
+  C7: ['E3+Bb3:2', 'C3:1 E3+Bb3:1'],
+  C: ['E3+G3:2', 'C3:1 E3+G3:1'],
+  'C-G7': ['E3+G3:1 F3+G3:1', 'C3:0.5 E3+G3:0.5 D3:0.5 F3+G3:0.5'],
+  'C-F': ['E3+G3:1 F3+A3:1', 'C3:0.5 E3+G3:0.5 C3:0.5 F3+A3:0.5'],
+  'Bb-C7': ['F3+Bb3:1 E3+Bb3:1', 'D3:0.5 F3+Bb3:0.5 C3:0.5 E3+Bb3:0.5'],
+}
+const HENRY_VERSE = 'F F C7 F F F C-G7 C C7 F C-F C C7 F Bb-C7 F'
+/** The held chords return in the slower part at the end. */
+const HENRY_END = 'F F C7 F Bb-C7 F Bb-C7'.split(' ').map((name) => HENRY_CHORDS[name][0])
+
+/** Heinrich der Vogler by Carl Loewe, 1836, in a shorter version from a songbook. */
+const HENRY: Arrangement = {
+  bpm: 66,
+  beatsPerMeasure: 2,
+  keySignature: 'F',
+  right: `-:1.5 ${HENRY_PICKUP} |
+    ${HENRY_MELODY} | F4:1 -:0.5 ${HENRY_PICKUP} |
+    ${HENRY_MELODY} | F4:1 -:0.5 ${HENRY_PICKUP} |
+    ${HENRY_CALL} | F4:1 -:0.5 A4:0.5 |
+    Bb4:0.5 C5:0.5 D5:0.5 E5:0.5 | F5:0.5 E5:0.25 D5:0.25 C5:0.5 F4:0.5 |
+    D5:0.5 -:0.25 D5:0.25 C5:0.25 Bb4:0.25 A4:0.25 G4:0.25 | F4:1 -:1`,
+  left: [
+    accompany(HENRY_CHORDS, HENRY_VERSE, HENRY_CHORDS.F[1], '-:2'),
+    ...HENRY_END,
+    'C3+F3+A3:2',
+  ].join(' | '),
+}
+
+const CIAO_START = '-:0.5 E4:0.5 A4:0.5 B4:0.5'
+const CIAO_MELODY = `
+  ${CIAO_START} C5:0.5 A4:1.5 | ${CIAO_START} C5:0.5 A4:1.5 |
+  ${CIAO_START} C5:1 B4:0.5 A4:0.5 | C5:1 B4:0.5 A4:0.5 E5:1 E5:1 |
+  E5:0.5 E5:0.5 D5:0.5 E5:0.5 F5:0.5 F5:1.5 | -:0.5 F5:0.5 E5:0.5 D5:0.5 F5:0.5 E5:1.5 |
+  -:0.5 E5:0.5 D5:0.5 C5:0.5 B4:1 E5:1 | C5:1 B4:1 A4:2`
+const CIAO_CHORDS: Chords = {
+  Am: ['A3+C4:4', march('E3', 'A3+C4')],
+  'Am-Dm': ['A3+C4:2 A3+D4:2', 'E3:1 A3+C4:1 F3:1 A3+D4:1'],
+  'Dm-Am': ['A3+D4:2 A3+C4:2', 'F3:1 A3+D4:1 E3:1 A3+C4:1'],
+  'Am-E7': ['A3+C4:2 G#3+D4:2', 'E3:1 A3+C4:1 E3:1 G#3+D4:1'],
+  'E7-Am': ['G#3+D4:2 A3+C4:2', 'E3:1 G#3+D4:1 E3:1 A3+C4:1'],
+}
+
+/** A traditional melody from Italy. The left hand stays on the keys from E to D. */
+const CIAO: Arrangement = {
+  bpm: 112,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `${CIAO_MELODY} | ${CIAO_MELODY}`,
+  left: accompany(CIAO_CHORDS, 'Am Am Am Am Am-Dm Dm-Am Am-E7 E7-Am', 'E3:1 G#3+D4:1 E3+A3+C4:2'),
+}
+
 function createMidi(arrangement: Arrangement): Uint8Array {
   const { bpm, beatsPerMeasure, keySignature, right, left } = arrangement
   const ticksPerSecond = (PPQ * bpm) / 60
+  if (right.split('|').length !== left.split('|').length) {
+    throw new Error('One hand has more measures than the other')
+  }
   const song: Song = {
     notes: [...parsePart(right, 0, 100, arrangement), ...parsePart(left, 1, 68, arrangement)],
     tracks: { 0: { name: 'Right', program: 0 }, 1: { name: 'Left', program: 0 } },
@@ -555,6 +652,9 @@ export const ARRANGED_SONGS: Record<string, () => Uint8Array> = {
   'auld-lang-syne.mid': () => createMidi(AULD),
   'silent-night.mid': () => createMidi(SILENT),
   'brahms-lullaby.mid': () => createMidi(LULLABY),
+  'klein-haeschen.mid': () => createMidi(BUNNY),
+  'heinrich-der-vogler.mid': () => createMidi(HENRY),
+  'bella-ciao.mid': () => createMidi(CIAO),
 }
 
 if (import.meta.main) {

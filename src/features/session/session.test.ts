@@ -213,7 +213,7 @@ describe('session', () => {
       new Set(
         Array.from({ length: 60 }, (_, i) => pickSong(songs, progress, {}, NOW + i * DAY)?.id),
       )
-    expect(pick({}).size).toBe(3)
+    expect(pick({}).size).toBe(4)
     expect(pick(allMastered(1)).size).toBeGreaterThan(8)
     expect([...pick(allMastered(1))].some((id) => !id || getExercise(id))).toBe(false)
     expect(pickSong([], {}, {}, NOW)).toBeUndefined()
@@ -261,7 +261,7 @@ describe('session', () => {
       for (const id of ['greensleeves.mid', 'ode-to-joy.mid']) {
         const ids = pickDays({ [id]: withMistakes(0.5) })
         expect(count(ids, id)).toBe(40)
-        expect(new Set(ids).size).toBe(id === 'ode-to-joy.mid' ? 3 : 4)
+        expect(new Set(ids).size).toBe(id === 'ode-to-joy.mid' ? 4 : 5)
       }
       expect(new Set(pickDays({ 'local/my song.mid': withMistakes(1) }, [local])).size).toBe(1)
     })

@@ -348,5 +348,35 @@
     "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
     "license": "https://creativecommons.org/publicdomain/zero/1.0/",
     "difficulty": 2.5
+  },
+  {
+    "file": "music/songs/klein-haeschen.mid",
+    "title": "Little Bunny Went for a Walk (Klein Häschen) - Traditional",
+    "source": "builtin",
+    "id": "klein-haeschen.mid",
+    "duration": 41,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.6
+  },
+  {
+    "file": "music/songs/heinrich-der-vogler.mid",
+    "title": "Henry the Fowler (Heinrich der Vogler) - Carl Loewe",
+    "source": "builtin",
+    "id": "heinrich-der-vogler.mid",
+    "duration": 75,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 4
+  },
+  {
+    "file": "music/songs/bella-ciao.mid",
+    "title": "Bella Ciao - Traditional",
+    "source": "builtin",
+    "id": "bella-ciao.mid",
+    "duration": 34,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.8
   }
 ]

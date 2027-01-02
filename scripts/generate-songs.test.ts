@@ -123,6 +123,9 @@ describe('arranged songs', () => {
       'auld-lang-syne',
       'silent-night',
       'brahms-lullaby',
+      'klein-haeschen',
+      'heinrich-der-vogler',
+      'bella-ciao',
     ]) {
       const song = parseMidi(ARRANGED_SONGS[`${id}.mid`]())
       const left = song.notes.filter(({ track }) => track === 1)

@@ -101,6 +101,9 @@ const POSITIONS: Record<string, Positions[]> = {
   'auld-lang-syne.mid': [{}, { 1: { 48: 5, 50: 4, 52: 3, 53: 2, 57: 1, 58: 1 } }],
   'silent-night.mid': [{}, { 1: LEFT_C }],
   'brahms-lullaby.mid': [{}, { 1: LEFT_C }],
+  'klein-haeschen.mid': [{}, { 1: { 48: 5, 50: 4, 51: 3, 52: 3, 53: 2, 57: 1, 58: 1 } }],
+  'heinrich-der-vogler.mid': [{}, { 1: { ...LEFT_C, 58: 1 } }],
+  'bella-ciao.mid': [{}, { 1: { 52: 5, 53: 5, 56: 3, 57: 2, 60: 1, 62: 1 } }],
 }
 
 /** The fingering of a built-in song, if it's known. Otherwise it is computed. */
