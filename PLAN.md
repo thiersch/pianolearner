@@ -21,6 +21,13 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 12. Notenlesen in der täglichen Einheit
 - [x] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
 - [x] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
+- [ ] 15. Notenzeile bei den fallenden Noten
+- [ ] 16. Übungsverlauf
+- [ ] 17. Ein Lied Schritt für Schritt lernen
+- [ ] 18. Schwierigkeit der Lieder
+- [ ] 19. Vom Blatt spielen
+- [ ] 20. Gehör
+- [ ] 21. Haltepedal
 
 ## Ablauf pro Sitzung
 
@@ -240,6 +247,78 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - Ohne MIDI-Keyboard den Schalter erklären oder ausblenden. Zusammenfassung und Countdown müssen vom Klavier aus lesbar sein, also groß.
 
 **Fertig, wenn:** Eine ganze Einheit samt Notenlesen und Lied nach dem ersten Klick nur mit (simulierten) MIDI-Eingaben bis zum Abschluss läuft, sich vom Klavier aus anhalten lässt und ohne den Schalter alles bleibt wie bisher.
+
+### 15. Notenzeile bei den fallenden Noten
+
+**Ziel:** In der Ansicht mit den fallenden Noten zeigt ein kleines Notensystem an einer freien Stelle dieselben Noten. So übt man Tasten und Notenlesen zugleich.
+
+- Wunsch des Nutzers vom 02.01.2027. Abschaltbar in den Einstellungen der Spielseite, nur bei `falling-notes` sichtbar. Neues Feld in `SongConfig` auch in `CHECKS` eintragen (Notiz zu Schritt 2b) oder wie die Fingerzählung für die ganze App speichern.
+- Zeichnen in `falling-notes.ts` mit den Funktionen aus `src/features/drawing/sheet.ts`, Vorbild ist `src/pages/notes/Staff.tsx`. Die Farben müssen zum dunklen Hintergrund passen; prüfen, ob sich alle Funktionen verkleinert und hell zeichnen lassen.
+- Inhalt (Vorschlag): Violin- und Bassschlüssel mit Vorzeichnung, die gerade zu spielenden Noten hervorgehoben, dazu die nächsten. Farben wie bei den fallenden Noten, damit man sie zuordnen kann. Vorzeichen und Transponierung wie in `sheet.ts` (`SongVisualization`).
+- Freie Stelle: einmal je Lied aus dem benutzten Tastenbereich bestimmen (links, rechts oder Mitte), damit das Feld beim Spielen nicht springt. Gibt es keine, halb durchsichtig oben. Fallende Noten, Pfeile und Taktnummern bleiben lesbar. Auf schmalen Bildschirmen prüfen, ob es überhaupt passt.
+- Auch in den Übungen und im Wartemodus, dort bleiben die aktuellen Noten stehen, bis sie gespielt sind.
+
+**Fertig, wenn:** Die Noten im System in einer Übung und in einem Lied mit Vorzeichen zu den fallenden Noten passen, nichts Wichtiges verdeckt ist (auch auf Tabletgröße) und ohne den Schalter alles aussieht wie bisher.
+
+### 16. Übungsverlauf
+
+**Ziel:** Sehen, wie man über Wochen besser wird.
+
+- Bisher speichert `src/features/progress` je Übung nur den letzten Stand. Jeden gewerteten Durchgang mit Zeitpunkt, Tempo und Genauigkeit festhalten, auch bei Liedern, dazu Übungszeit je Tag und Fehler je Finger.
+- Platz im localStorage begrenzen: kompakt speichern, alte Durchgänge je Tag zusammenfassen. In die Sicherung aufnehmen und ohne Doppelte zusammenführen.
+- Eigene Seite: Übungszeit je Woche, Tempo und Genauigkeit je Übung, Entwicklung der Finger. Die Kopfzeile hat kaum Platz (Notiz zu Schritt 8), deshalb von der Übungsseite verlinken. Neue Route auch in `deploy.yml`.
+
+**Fertig, wenn:** Simulierte Durchgänge über mehrere Wochen richtig erscheinen und Sichern und Laden den Verlauf erhält.
+
+### 17. Ein Lied Schritt für Schritt lernen
+
+**Ziel:** Die App führt durch ein neues Lied, statt erst nach Fehlern Takte vorzuschlagen.
+
+- Das Lied in Abschnitte von wenigen Takten teilen. Je Abschnitt erst rechts, dann links, dann zusammen, mit automatischem Tempo; danach Abschnitte verbinden, am Ende das ganze Lied.
+- Auf `src/features/song-progress` aufbauen. Den Stand möglichst daraus ableiten statt getrennt speichern. Nächster Schritt als reine Funktion mit Tests.
+- Die tägliche Einheit macht beim Lied dort weiter. Dafür müssen Schleifen in der Einheit und für die Übungstage zählen (Notizen zu Schritt 3 und 13), auch im Freihandmodus (Notiz zu Schritt 14).
+
+**Fertig, wenn:** Ein kurzes Lied sich mit simulierten Noten vom ersten Abschnitt bis zum ganzen Lied lernen lässt, auch über mehrere Einheiten.
+
+### 18. Schwierigkeit der Lieder
+
+**Ziel:** Die Liederliste zeigt, wie schwer ein Lied ist, und die tägliche Einheit schlägt keine viel zu schweren vor.
+
+- Berechnen aus Tempo, Notendichte, Sprüngen, Akkorden, schwarzen Tasten und Zusammenspiel der Hände. Die Stufen an der von Hand sortierten Liste `SONGS` prüfen.
+- `difficulty` in `SongMetadata` gibt es schon, ist aber immer 0. Mitgelieferte Lieder beim Erzeugen der Daten berechnen, lokale beim Einlesen.
+- In `pickSong` mit dem Fortschritt verbinden (offener Punkt aus Schritt 13).
+
+**Fertig, wenn:** Die Liste sich nach Schwierigkeit sortieren lässt und ein einmal versuchtes, viel zu schweres Lied nicht mehr vorgeschlagen wird.
+
+### 19. Vom Blatt spielen
+
+**Ziel:** Kurze, immer neue Melodien nach Noten spielen, ohne fallende Noten. Fortsetzung des Notenlesens (Schritt 7).
+
+- Zuerst `src/pages/training/phrases` und `src/features/theory/procedural.ts` ansehen und entscheiden, was sich übernehmen lässt. Der alte Ansatz ist unverlinkt und nur englisch.
+- Stufen passend zu `src/features/reading`: nur Noten, die man schon kennt, erst eine Hand in Fünf-Finger-Lage, dann größerer Umfang, Rhythmen und beide Hände.
+- Wertung wie in der Zusammenfassung, später auch in die tägliche Einheit.
+
+**Fertig, wenn:** Eine Runde auf jeder Stufe spielbar ist und die Melodien nur Noten der Stufe enthalten.
+
+### 20. Gehör
+
+**Ziel:** Die App spielt etwas vor, und man spielt es nach.
+
+- Stufen: einzelner Ton aus wenigen Tasten, Intervalle, kurze Melodien, Dur und Moll. Der erste Ton wird gezeigt, sonst bräuchte man ein absolutes Gehör.
+- Gewichtung nach Fehlern wie in `reading.ts`. Noch einmal anhören jederzeit möglich, auch vom Klavier aus.
+
+**Fertig, wenn:** Eine Runde mit Keyboard und Maus funktioniert und schwierige Intervalle öfter kommen.
+
+### 21. Haltepedal
+
+**Ziel:** Das Pedal klingt beim Spielen, danach Übungen zum Pedalwechsel.
+
+- Bisher erkennt `src/features/midi` das Pedal nur als „etwas anderes als eine Taste“. Controller 64 auswerten und losgelassene Töne weiterklingen lassen, bis das Pedal oben ist.
+- Die Wertung richtet sich weiter nach den Tasten. Klingt das Keyboard selbst, darf nichts doppelt klingen.
+- Prüfen, ob Pedaldaten aus MIDI-Dateien gelesen und bei der Wiedergabe benutzt werden sollen.
+- Übungen erst, wenn der Klang stimmt: Akkorde mit Pedalwechsel verbinden. Ohne Pedal ausblenden.
+
+**Fertig, wenn:** Simuliertes Pedal Töne hält und löst, kein Ton hängen bleibt (auch beim Verlassen der Seite) und ohne Pedal alles bleibt wie bisher.
 
 ## Notizen
 
