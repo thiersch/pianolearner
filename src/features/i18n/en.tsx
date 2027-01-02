@@ -367,6 +367,43 @@ export const en = {
     piano: 'Piano',
   },
 
+  sight: {
+    title: 'Play at sight',
+    intro: (melodies: number, accuracy: number) =>
+      `A new short melody every time, only with notes and without sound until you play it. You have mastered a level once ${melodies} melodies in a row go well: at least ${accuracy}% right, at full tempo, without wait mode. Only the first time through a melody counts.`,
+    level: 'Level',
+    levels: {
+      right: { title: 'Right hand', description: 'Five notes from middle C' },
+      left: { title: 'Left hand', description: 'Five notes from the C below' },
+      positions: {
+        title: 'New positions',
+        description: 'Five notes anywhere on the staff, first right, then left, with eighth notes',
+      },
+      range: {
+        title: 'A whole octave',
+        description: 'Your hand has to move, and there are dotted notes',
+      },
+      together: {
+        title: 'Hands together',
+        description: 'A melody on the right, long notes on the left',
+      },
+      keys: {
+        title: 'Other keys',
+        description: 'Both hands with one or two sharps or flats',
+      },
+    },
+    play: 'Play a melody',
+    newMelody: 'New melody',
+    nextLevel: (title: string) => `Next level: ${title}`,
+    streak: (streak: number, total: number) => `${streak} of ${total} good melodies in a row`,
+    mastered: 'You have mastered this level.',
+    masteredMark: '✓ Mastered',
+    unknownNotes: (count: number) =>
+      `${plural(count, 'note', 'notes')} of this level you don't know well yet. Practicing them above first makes it easier.`,
+    incomplete: "This run doesn't count, because you didn't play all notes.",
+    noMistakes: 'No mistakes. Go on with a new melody.',
+  },
+
   fingers,
   /** E.g. 'Left ring' */
   fingerButton: ({ hand, finger }: FingerOfHand) =>

@@ -355,6 +355,44 @@ export const de: Texts = {
     piano: 'Klavier',
   },
 
+  sight: {
+    title: 'Vom Blatt spielen',
+    intro: (melodies, accuracy) =>
+      `Jedes Mal eine neue kurze Melodie, nur als Noten und ohne Ton, bis du sie spielst. Eine Stufe beherrschst du, wenn ${melodies} Melodien hintereinander gelingen: mindestens ${accuracy} % richtig, in vollem Tempo und ohne Wartemodus. Bei jeder Melodie zählt nur das erste Mal.`,
+    level: 'Stufe',
+    levels: {
+      right: { title: 'Rechte Hand', description: 'Fünf Töne ab dem mittleren C' },
+      left: { title: 'Linke Hand', description: 'Fünf Töne ab dem C darunter' },
+      positions: {
+        title: 'Neue Lagen',
+        description:
+          'Fünf Töne irgendwo im Notensystem, erst rechts, dann links, auch mit Achtelnoten',
+      },
+      range: {
+        title: 'Eine ganze Oktave',
+        description: 'Die Hand muss sich bewegen, und es gibt punktierte Noten',
+      },
+      together: {
+        title: 'Beide Hände',
+        description: 'Rechts eine Melodie, links lange Töne',
+      },
+      keys: {
+        title: 'Andere Tonarten',
+        description: 'Beide Hände, mit einem oder zwei Vorzeichen',
+      },
+    },
+    play: 'Melodie spielen',
+    newMelody: 'Neue Melodie',
+    nextLevel: (title) => `Nächste Stufe: ${title}`,
+    streak: (streak, total) => `${streak} von ${total} guten Melodien hintereinander`,
+    mastered: 'Du beherrschst diese Stufe.',
+    masteredMark: '✓ Beherrscht',
+    unknownNotes: (count) =>
+      `${count === 1 ? 'Eine Note' : `${count} Noten`} dieser Stufe kennst du noch nicht sicher. Leichter wird es, wenn du sie zuerst oben übst.`,
+    incomplete: 'Dieser Durchgang zählt nicht, weil du nicht alle Noten gespielt hast.',
+    noMistakes: 'Keine Fehler. Weiter mit einer neuen Melodie.',
+  },
+
   fingers,
   fingerButton: ({ hand, finger }) => {
     const name = fingerOf({ hand, finger })

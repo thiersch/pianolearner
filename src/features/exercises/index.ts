@@ -9,6 +9,7 @@ export {
   GROUP_VIDEOS,
   type Exercise,
   type ExerciseLevel,
+  type ExerciseNote,
 } from './exercises'
 export { createExerciseMidi } from './midi'
 export { withRandomPart } from './random'

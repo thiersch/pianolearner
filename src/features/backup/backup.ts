@@ -9,6 +9,7 @@ import {
 import { mergeProgress, parseProgress, PROGRESS_KEY } from '@/features/progress'
 import { mergeReadingProgress, parseReadingProgress, READING_KEY } from '@/features/reading'
 import { DAYS_KEY, mergeDays, parseDays } from '@/features/session'
+import { mergeSightProgress, parseSightProgress, SIGHT_KEY } from '@/features/sight'
 import {
   mergeSongsProgress,
   parseSongsProgress,
@@ -79,6 +80,7 @@ const SECTIONS = [
   songSettings,
   section(SONGS_PROGRESS_KEY, parseSongsProgress, mergeSongsProgress),
   section(READING_KEY, parseReadingProgress, mergeReadingProgress),
+  section(SIGHT_KEY, parseSightProgress, mergeSightProgress),
   section(HISTORY_KEY, parseHistory, mergeHistory),
 ]
 

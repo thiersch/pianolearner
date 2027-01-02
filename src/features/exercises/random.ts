@@ -3,7 +3,7 @@ import type { Exercise, ExerciseNote } from './exercises'
 
 type Hand = 'left' | 'right'
 type Hands = Record<Hand, ExerciseNote[]>
-type Random = () => number
+export type Random = () => number
 /** What is pressed at the same time by one hand, or by both if they move together. */
 type Moment = { beat: number; notes: Partial<Hands> }
 
@@ -29,7 +29,7 @@ export function withRandomPart(exercise: Exercise, seed: number): Exercise {
 }
 
 /** Mulberry32 */
-function createRandom(seed: number): Random {
+export function createRandom(seed: number): Random {
   let state = seed | 0
   return () => {
     state = (state + 0x6d2b79f5) | 0
@@ -39,7 +39,7 @@ function createRandom(seed: number): Random {
   }
 }
 
-const pick = <T>(items: T[], random: Random): T => items[Math.floor(random() * items.length)]
+export const pick = <T>(items: T[], random: Random): T => items[Math.floor(random() * items.length)]
 const shift = (notes: ExerciseNote[], beats: number) =>
   notes.map((note) => ({ ...note, beat: note.beat + beats }))
 

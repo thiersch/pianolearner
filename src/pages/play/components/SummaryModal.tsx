@@ -11,6 +11,7 @@ import {
 import { useTexts, type Texts } from '@/features/i18n'
 import { usePersistedState } from '@/features/persist'
 import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
+import { GOOD_MELODIES, type LevelProgress, type SightLevel } from '@/features/sight'
 import { isLessonStep, type PracticeStep } from '@/features/song-progress'
 import { getAccuracy, type PracticeSummary } from '@/features/summary'
 import clsx from 'clsx'
@@ -26,11 +27,21 @@ type SessionStep = {
   onNext: () => void
 }
 
+type SightResult = {
+  level: SightLevel
+  /** Missing if the melody wasn't played completely. */
+  progress?: LevelProgress
+  nextLevel?: SightLevel
+  onPlay: (level: SightLevel) => void
+}
+
 type SummaryModalProps = {
   summary: PracticeSummary
   exerciseId?: string
   /** Only for complete runs through an exercise. */
   advice?: Advice
+  /** Only for a melody to play at sight. */
+  sight?: SightResult
   /** Only if this is the current part of the daily session. */
   session?: SessionStep
   /** Only hands-free: what comes next, above everything else. */
@@ -53,6 +64,7 @@ export function SummaryModal({
   summary,
   exerciseId,
   advice,
+  sight,
   session,
   handsFreeBreak,
   canSlowDown,
@@ -126,6 +138,8 @@ export function SummaryModal({
         <Findings title={texts.rhythm} texts={rhythm.map(allTexts.rhythm)} />
         <Findings title={texts.touch} texts={touch.map(allTexts.touch)} />
 
+        {sight && <SightNext {...sight} />}
+
         <div className="rounded-lg bg-violet-50 p-4 text-sm text-gray-800">
           <h3 className="font-medium text-violet-900">{advice ? texts.whatNext : texts.tip}</h3>
           {advice ? (
@@ -173,7 +187,13 @@ export function SummaryModal({
               )}
             </>
           ) : (
-            <p className="mt-1">{session ? texts.noMistakesInSession : texts.noMistakes}</p>
+            <p className="mt-1">
+              {sight
+                ? allTexts.sight.noMistakes
+                : session
+                  ? texts.noMistakesInSession
+                  : texts.noMistakes}
+            </p>
           )}
           {exerciseId && !advice && <p className="mt-3 text-gray-600">{texts.incomplete}</p>}
         </div>
@@ -235,6 +255,32 @@ export function SummaryModal({
         </div>
       </div>
     </Modal>
+  )
+}
+
+/** Playing the same melody again is no longer playing at sight, so a new one comes first. */
+function SightNext({ level, progress, nextLevel, onPlay }: SightResult) {
+  const texts = useTexts().sight
+  const next = progress?.mastered ? nextLevel : undefined
+  return (
+    <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
+      <h3 className="font-medium text-violet-900">{texts.levels[level.id].title}</h3>
+      <p className="mt-1">
+        {!progress
+          ? texts.incomplete
+          : progress.mastered
+            ? texts.mastered
+            : texts.streak(progress.streak, GOOD_MELODIES)}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4">
+        {next && (
+          <TipButton onClick={() => onPlay(next)}>
+            {texts.nextLevel(texts.levels[next.id].title)}
+          </TipButton>
+        )}
+        <TipButton onClick={() => onPlay(level)}>{texts.newMelody}</TipButton>
+      </div>
+    </div>
   )
 }
 

@@ -28,7 +28,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 17. Ein Lied Schritt für Schritt lernen
 - [x] 18. Schwierigkeit der Lieder
 - [x] 18b. Vier Melodien aus dem Fußballstadion
-- [ ] 19. Vom Blatt spielen
+- [x] 19. Vom Blatt spielen
+- [ ] 19b. Vom Blatt spielen in der täglichen Einheit
 - [ ] 20. Gehör
 - [ ] 21. Haltepedal
 
@@ -325,6 +326,15 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 
 **Fertig, wenn:** Eine Runde auf jeder Stufe spielbar ist und die Melodien nur Noten der Stufe enthalten.
 
+### 19b. Vom Blatt spielen in der täglichen Einheit
+
+**Ziel:** Ein bis zwei neue Melodien als Teil der Einheit, im Wechsel mit dem Notenlesen oder danach.
+
+- Neue Art in `session.ts` mit der Stufe aus `getSuggestedSightLevel`, aber erst, wenn ihre Noten bekannt sind (`countUnknownNotes`).
+- Jeder Durchgang braucht eine neue Melodie, auch im Freihandmodus: „noch einmal“ muss dort eine neue Adresse öffnen statt neu zu starten.
+
+**Fertig, wenn:** Eine Einheit mit und ohne Freihandmodus durchläuft und jede Melodie neu ist.
+
 ### 20. Gehör
 
 **Ziel:** Die App spielt etwas vor, und man spielt es nach.
@@ -480,3 +490,12 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Unter 640 px Breite fehlt in der Liederliste die Spalte mit der Länge, und die Stufe steht dort nur als Balken.
 - **Schritt 18b:** Wunsch des Nutzers vom 02.01.2027: Glory Glory Hallelujah, Von den blauen Bergen, Triumphmarsch aus Aida, Auf in den Kampf. Nur gemeinfreie Melodien; „Seven Nation Army“, „Yellow Submarine“, „Go West“, „You’ll Never Walk Alone“ und „Olé, Olé, Olé“ sind noch geschützt.
   - Melodien mit Dateien von flutetunes.com verglichen, Begleitung selbst gesetzt. In `generate-songs.ts` bedeutet die Länge `t` einen Ton einer Triole.
+- **Schritt 19:** `src/features/sight`: `melody.ts` erzeugt die Melodien aus Stufe und Startwert, `progress.ts` den Fortschritt (Schlüssel `sight/progress`, in der Sicherung). Auswahl unten auf `/notes` (`SightReading.tsx`), gespielt wird auf der Spielseite: `/play?source=generated&id=sight/<Stufe>&random=<Startwert>`.
+  - Aus `training/phrases` und `procedural.ts` wurde nichts übernommen: Sie setzen fertige Takte aus Dateien zusammen und kennen keine Stufen. Beide bleiben unverlinkt.
+  - Aufbau: zweimal vier Takte mit gleichem Anfangsrhythmus, Akkordtöne auf den betonten Schlägen, am Ende der Grundton. Sechs Stufen: rechts, links, neue Lagen, ganze Oktave, beide Hände, andere Tonarten (G, F, D, B).
+  - Die Stufen enthalten nur Noten aus `reading`, aber nicht nur solche, die der Nutzer schon kennt. Stattdessen nennt die Auswahl die Zahl der unsicheren Noten.
+  - Gewertet wird nur das erste Mal je Melodie. Beherrscht: drei hintereinander ab 90 %, in vollem Tempo und ohne Wartemodus.
+  - Jede Melodie beginnt mit Notenblatt, ohne Fingersatz und stumm; von den Einstellungen bleiben nur Metronom, Countdown und Wartemodus (`getMelodySettings`). Die App spielt sonst alle Noten mit, das würde die Melodie verraten.
+  - Übungstag und Übungszeit zählen, im Verlauf stehen die Melodien nicht einzeln.
+  - Nur mit simulierten Noten in Chromium geprüft. Ob das Grundtempo (50 bis 60) für Anfänger passt, muss sich zeigen.
+- **Schneller prüfen:** `bun test` in vier Teilen gleichzeitig starten; im Browser alle Stufen in parallelen Tabs mit `setBpmModifier(3)`.

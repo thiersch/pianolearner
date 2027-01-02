@@ -37,6 +37,13 @@ import { applyStep, isLoopOver, planStep, type HandsFreeStep } from '@/features/
 import { HandsFreeBreak } from '@/features/session/HandsFreeBreak'
 import { useHandsFree } from '@/features/session/useHandsFree'
 import {
+  getLevelOfSong,
+  getMelodyPath,
+  saveMelody,
+  SIGHT_LEVELS,
+  type SightProgress,
+} from '@/features/sight'
+import {
   getLessonStep,
   getNextStep,
   getPracticeStep,
@@ -67,7 +74,7 @@ import {
   useWakeLock,
 } from '@/hooks'
 import { MidiStateEvent, Song, SongConfig, SongNote, SongSource, VisualizationMode } from '@/types'
-import { getHands, round } from '@/utils'
+import { getHands, mapValues, round } from '@/utils'
 import * as RadixToast from '@radix-ui/react-toast'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
@@ -149,6 +156,21 @@ function SongNotFound({ songTitle, onGoBack }: { songTitle?: string; onGoBack: (
   )
 }
 
+/** Every melody is new, so only what doesn't depend on its notes is kept from the one before. */
+function getMelodySettings(saved: SongConfig, song: Song): SongConfig {
+  const defaults = getDefaultSongSettings(song)
+  return {
+    ...defaults,
+    waiting: saved.waiting,
+    countdownEnabled: saved.countdownEnabled,
+    metronome: saved.metronome,
+    visualization: 'score',
+    fingering: 'off',
+    // Hearing the melody would give it away.
+    tracks: mapValues(defaults.tracks, (track) => ({ ...track, sound: false })),
+  }
+}
+
 export default function PlaySongPage() {
   const [searchParams] = useSearchParams()
   // Start afresh when going from one song to another.
@@ -186,11 +208,14 @@ function PlaySong() {
   const exercise = source === 'builtin' ? getExercise(id) : undefined
   const texts = useTexts()
   const getText = useExerciseTexts()
-  const randomSeed = exercise && random ? Number(random) : undefined
+  // A melody to play at sight, which depends on the level and the seed.
+  const sightLevel = source === 'generated' ? getLevelOfSong(id) : undefined
+  const randomSeed = (exercise || sightLevel) && random ? Number(random) : undefined
   let { data: song, error, isLoading, mutate } = useSong(id, source, randomSeed)
   let songMeta = useSongMetadata(id, source)
   // Separate settings, because the loop range depends on the length.
-  const settingsId = randomSeed === undefined ? getSettingsId(id, source) : `${id}/random`
+  const settingsId =
+    exercise && randomSeed !== undefined ? `${id}/random` : getSettingsId(id, source)
   const range = useAtomValue(player.getRange())
   const selectedRange = useMemo(
     () => (range ? { start: range[0], end: range[1] } : undefined),
@@ -268,6 +293,17 @@ function PlaySong() {
     const run = { accuracy: getAccuracy(summary), speed, waiting }
     setAdvice(isComplete ? saveRun(exercise.id, run) : undefined)
   }, [exercise, song, summary, finishedAttempt, speed, waiting])
+
+  const savedMelody = useRef<Attempt | null>(null)
+  const [sightProgress, setSightProgress] = useState<SightProgress>()
+  useEffect(() => {
+    if (!sightLevel || !song || !summary || !finishedAttempt) return
+    if (savedMelody.current === finishedAttempt) return
+    savedMelody.current = finishedAttempt
+    if (!song.notes.every((note) => finishedAttempt.played.has(note))) return
+    const run = { seed: randomSeed ?? 0, accuracy: getAccuracy(summary), speed, waiting }
+    setSightProgress(saveMelody(sightLevel, run))
+  }, [sightLevel, song, summary, finishedAttempt, randomSeed, speed, waiting])
 
   // Remembers which measures of a song are hard. Exercises have their own progress.
   const hasSongProgress = !exercise && !isRecording && (source === 'builtin' || source === 'local')
@@ -569,10 +605,11 @@ function PlaySong() {
   useEffect(() => {
     if (!song) return
     // TODO: handle invalid song. Pipe up not-found midi for 400s etc.
-    const config = getSongSettings(settingsId, song)
+    const saved = getSongSettings(settingsId, song)
+    const config = sightLevel ? getMelodySettings(saved, song) : saved
     setSongConfig(config)
     player.setSong(song, config)
-  }, [song, setSongConfig, settingsId, player])
+  }, [song, setSongConfig, settingsId, sightLevel, player])
 
   /** For changes by the user. The time decides which settings win when loading a backup. */
   const changeSongConfig = (config: SongConfig) =>
@@ -860,10 +897,16 @@ function PlaySong() {
       >
         {!isRecording && (
           <TopBar
-            title={exercise ? getText(exercise).title : songMeta?.title}
+            title={
+              exercise
+                ? getText(exercise).title
+                : sightLevel
+                  ? texts.sight.levels[sightLevel.id].title
+                  : songMeta?.title
+            }
             onClickBack={() => {
               player.stop()
-              navigate(exercise || part ? '/exercises' : '/')
+              navigate(sightLevel ? '/notes' : exercise || part ? '/exercises' : '/')
             }}
             onClickMidi={(e) => {
               e.stopPropagation()
@@ -1004,6 +1047,17 @@ function PlaySong() {
               summary={summary}
               exerciseId={exercise?.id}
               advice={advice}
+              sight={
+                sightLevel && {
+                  level: sightLevel,
+                  progress: sightProgress?.[sightLevel.id],
+                  nextLevel: SIGHT_LEVELS[SIGHT_LEVELS.indexOf(sightLevel) + 1],
+                  onPlay: (level) => {
+                    player.stop()
+                    navigate(getMelodyPath(level))
+                  },
+                }
+              }
               session={
                 session &&
                 part && {

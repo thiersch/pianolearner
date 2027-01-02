@@ -38,6 +38,7 @@ import type { MidiStateEvent } from '@/types'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Piano } from './Piano'
+import { SightReading } from './SightReading'
 import { Staff } from './Staff'
 
 const BUTTON =
@@ -188,6 +189,7 @@ export default function NotesPage() {
                 {texts.start}
               </button>
               <p className="mt-6 text-sm text-gray-600">{texts.explanation}</p>
+              <SightReading reading={progress} />
             </>
           )}
         </div>

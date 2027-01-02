@@ -5,6 +5,7 @@ import {
   withRandomPart,
 } from '@/features/exercises'
 import { parseMidi } from '@/features/parsers'
+import { createMelodySong, getLevelOfSong } from '@/features/sight'
 import { Song, SongSource } from '@/types'
 import { base64ToBytes, peek } from '@/utils'
 import { assetUrl } from '@/utils/assetUrl'
@@ -41,6 +42,9 @@ async function fetchSong(id: string, source: SongSource, randomSeed?: number): P
     const url = getBuiltinSongUrl(id)
     const song = await fetch(url).then(handleSong)
     return { ...song, fingering: getSongFingering(id, song) }
+  } else if (source === 'generated') {
+    const level = getLevelOfSong(id)
+    if (level) return createMelodySong(level, randomSeed ?? 0)
   } else if (source === 'base64') {
     return getBase64Song(id)
   } else if (source === 'local') {
@@ -63,7 +67,7 @@ async function fetchSong(id: string, source: SongSource, randomSeed?: number): P
   return Promise.reject(new Error(`Could not get song for ${id}, ${source}`))
 }
 
-/** With a seed, exercises get a random part at the end. */
+/** With a seed, exercises get a random part at the end. Melodies to play at sight depend on it. */
 export function useSong(
   id: string,
   source: SongSource,

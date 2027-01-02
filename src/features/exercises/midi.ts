@@ -1,8 +1,14 @@
 import * as tonejs from '@tonejs/midi'
-import type { Exercise } from './exercises'
+import type { Exercise, ExerciseNote } from './exercises'
+
+type Notes = Omit<ExerciseNote, 'finger'>[]
+type Playable = Pick<Exercise, 'bpm' | 'beatsPerMeasure' | 'keySignature'> & {
+  left: Notes
+  right: Notes
+}
 
 /** The app loads the generated files, except for exercises with a random part. */
-export function createExerciseMidi(exercise: Exercise): Uint8Array {
+export function createExerciseMidi(exercise: Playable): Uint8Array {
   const midi = new tonejs.Midi()
   const { ppq } = midi.header
   midi.header.setTempo(exercise.bpm)
