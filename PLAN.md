@@ -17,6 +17,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 8. Deutsche Oberfläche
 - [ ] 9. Soundfonts als reine Daten
 - [ ] 10. Offline nutzen
+- [ ] 11. Übungen für die schwarzen Tasten
 
 ## Ablauf pro Sitzung
 
@@ -182,6 +183,24 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - Mit dem fertigen Build und `BASE_PATH` prüfen, nicht mit dem Entwicklungsserver.
 
 **Fertig, wenn:** Der Build nach einem Besuch ohne Netz lädt, eine Übung mit Ton spielt und ein neuer Build übernommen wird.
+
+### 11. Übungen für die schwarzen Tasten
+
+**Ziel:** Sicher auf schwarzen Tasten spielen, vom ersten Anschlag bis zu Tonleitern mit vielen Vorzeichen.
+
+- Ausgangslage: Schwarze Tasten kommen bisher fast nur in den Tonleitern G, D, F, a, e und d, in „Dur und Moll“ und in der chromatischen Tonleiter vor. Leichte Übungen dafür fehlen.
+- Vorschlag für eine eigene Gruppe „Schwarze Tasten“ (Englisch „Black keys“) mit eigenem Übungspfad, von leicht nach schwer:
+  - Zweier- und Dreiergruppen finden: 2-3 auf Cis/Dis, 2-3-4 auf Fis/Gis/Ais, in mehreren Oktaven, mit Versetzen der Hand.
+  - Wechsel zwischen weißer und schwarzer Nachbartaste mit jedem Fingerpaar.
+  - Fünf-Finger-Lagen mit schwarzen Tasten: D-, A- und E-Dur, c-Moll, dann H-Dur.
+  - Kleine Melodie nur auf schwarzen Tasten (Pentatonik), erst einzeln, dann mit liegender Quinte links.
+  - Akkorde mit schwarzen Tasten: D, A, E, dann Es, As, B.
+  - Daumenuntersatz nach einer schwarzen Taste als Vorübung, danach Tonleitern in B-, Es-, A-, E- und H-Dur. H-Dur liegt besonders bequem in der Hand.
+- Fingersätze einzeln prüfen: Der Daumen gehört in Tonleitern nicht auf schwarze Tasten, Ausnahmen nur bei Akkorden und reinen Schwarztasten-Lagen. Die Tonleitern in B- und Es-Dur beginnen rechts nicht mit dem Daumen.
+- Auch prüfen: Notation der Vorzeichen im Notenblatt, Zufallsteil (`random.ts`) in der jeweiligen Tonart, Empfehlungen in `summary`, Einbau in die tägliche Einheit.
+- Texte in beiden Sprachen (`en.tsx`, `de.tsx`, `texts.de.ts`), danach `npx bun scripts/generate-exercises.ts`.
+
+**Fertig, wenn:** Die Gruppe und der Pfad auf der Übungsseite stehen, die Fingersätze durch Tests abgesichert sind und die Übungen im Browser in allen drei Ansichten richtig aussehen.
 
 ## Notizen
 
