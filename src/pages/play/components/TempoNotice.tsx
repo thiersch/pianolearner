@@ -1,3 +1,4 @@
+import { useTexts, type Texts } from '@/features/i18n'
 import { usePlayer } from '@/features/player'
 import { isClean, type TempoChange } from '@/features/player/auto-tempo'
 import clsx from 'clsx'
@@ -5,17 +6,17 @@ import { useAtomValue } from 'jotai'
 import { useEffect, useState } from 'react'
 
 const VISIBLE_MS = 4000
-const percent = (speed: number) => `${Math.round(speed * 100)}%`
+const percent = (speed: number) => Math.round(speed * 100)
 
-function describe({ accuracy, from, to }: TempoChange): string {
-  if (to > from) return `Faster: ${percent(from)} → ${percent(to)}`
-  if (to < from) return `Slower: ${percent(from)} → ${percent(to)}`
-  if (!isClean(accuracy)) return `Once more at ${percent(to)}`
-  return to === 1 ? 'Clean at full tempo!' : `Clean at ${percent(to)}!`
+function describe({ accuracy, from, to }: TempoChange, { tempo }: Texts): string {
+  if (to > from) return tempo.faster(percent(from), percent(to))
+  if (to < from) return tempo.slower(percent(from), percent(to))
+  return isClean(accuracy) ? tempo.clean(percent(to)) : tempo.onceMore(percent(to))
 }
 
 /** Tells what the automatic tempo did after a pass through the loop. */
 export function TempoNotice() {
+  const texts = useTexts()
   const change = useAtomValue(usePlayer().tempoChange)
   const [hidden, setHidden] = useState<TempoChange | null>(null)
   useEffect(() => {
@@ -38,8 +39,10 @@ export function TempoNotice() {
             change.to >= 1 && isClean(change.accuracy) ? 'bg-green-700' : 'bg-violet-700',
           )}
         >
-          {describe(change)}
-          <span className="ml-2 font-normal text-white/80">{change.accuracy}% right</span>
+          {describe(change, texts)}
+          <span className="ml-2 font-normal text-white/80">
+            {texts.tempo.accuracy(change.accuracy)}
+          </span>
         </div>
       )}
     </div>

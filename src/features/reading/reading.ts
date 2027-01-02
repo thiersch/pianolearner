@@ -1,12 +1,11 @@
-import { getNote, isBlack, type Note } from '@/features/theory'
+import type { Language } from '@/features/i18n/language'
+import { getGermanName, getKey, getNote, getOctave, isBlack, type Note } from '@/features/theory'
 import type { Clef } from '@/types'
 
 /** A note as it is written: F♯ and G♭ are the same key, but have to be learned separately. */
 export type ReadingNote = {
   /** E.g. 'treble/F#4' */
   id: string
-  /** E.g. 'F♯4' */
-  name: string
   clef: Clef
   midi: number
   /** The note without its accidental, which decides the position on the staff. */
@@ -42,9 +41,9 @@ export const CLEF_RANGE: Record<Clef, { low: number; high: number }> = {
 
 const STEPS: Note[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const ACCIDENTALS = [
-  { type: undefined, id: '', sign: '', offset: 0 },
-  { type: 'sharp', id: '#', sign: '♯', offset: 1 },
-  { type: 'flat', id: 'b', sign: '♭', offset: -1 },
+  { type: undefined, id: '', offset: 0 },
+  { type: 'sharp', id: '#', offset: 1 },
+  { type: 'flat', id: 'b', offset: -1 },
 ] as const
 
 function getNotes(clef: Clef, hasAccidentals: boolean): ReadingNote[] {
@@ -53,14 +52,13 @@ function getNotes(clef: Clef, hasAccidentals: boolean): ReadingNote[] {
   for (let octave = 2; octave <= 5; octave++) {
     for (const step of STEPS) {
       const natural = getNote(step + octave)
-      for (const { type, id, sign, offset } of ACCIDENTALS) {
+      for (const { type, id, offset } of ACCIDENTALS) {
         const midi = natural + offset
         if (midi < low || midi > high) continue
         // Without E♯, F♭ and the like, which are rare.
         if (type && (!hasAccidentals || !isBlack(midi))) continue
         notes.push({
           id: `${clef}/${step}${id}${octave}`,
-          name: `${step}${sign}${octave}`,
           clef,
           midi,
           natural,
@@ -72,39 +70,38 @@ function getNotes(clef: Clef, hasAccidentals: boolean): ReadingNote[] {
   return notes
 }
 
+/** E.g. 'F♯4', or 'Fis4' in German */
+export function getReadingNoteName(
+  { natural, accidental }: Pick<ReadingNote, 'natural' | 'accidental'>,
+  language: Language,
+): string {
+  const step = getKey(natural)
+  const octave = getOctave(natural)
+  if (language === 'de') {
+    return getGermanName(step, accidental === 'sharp' ? 1 : accidental === 'flat' ? -1 : 0) + octave
+  }
+  return step + (accidental === 'sharp' ? '♯' : accidental === 'flat' ? '♭' : '') + octave
+}
+
+/** Titles and descriptions are in the texts of the interface. */
+export type ReadingLevelId = 'treble' | 'bass' | 'both' | 'accidentals'
 export type ReadingLevel = {
-  id: string
-  title: string
-  description: string
+  id: ReadingLevelId
   clefs: Clef[]
   notes: ReadingNote[]
 }
 
-const createLevel = (
-  id: string,
-  title: string,
-  description: string,
-  clefs: Clef[],
-  hasAccidentals = false,
-): ReadingLevel => ({
+const createLevel = (id: ReadingLevelId, clefs: Clef[], hasAccidentals = false): ReadingLevel => ({
   id,
-  title,
-  description,
   clefs,
   notes: clefs.flatMap((clef) => getNotes(clef, hasAccidentals)),
 })
 
 export const READING_LEVELS: ReadingLevel[] = [
-  createLevel('treble', 'Treble clef', 'Mostly for the right hand', ['treble']),
-  createLevel('bass', 'Bass clef', 'Mostly for the left hand', ['bass']),
-  createLevel('both', 'Both clefs', 'The two staves of piano music', ['treble', 'bass']),
-  createLevel(
-    'accidentals',
-    'Sharps and flats',
-    'Both clefs with the black keys',
-    ['treble', 'bass'],
-    true,
-  ),
+  createLevel('treble', ['treble']),
+  createLevel('bass', ['bass']),
+  createLevel('both', ['treble', 'bass']),
+  createLevel('accidentals', ['treble', 'bass'], true),
 ]
 
 export function isKnown(progress: ReadingProgress, { id }: ReadingNote): boolean {

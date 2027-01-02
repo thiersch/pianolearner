@@ -1,4 +1,5 @@
 import type { Finger, FingeringMode, FingerMap, HandShift } from '@/features/fingering'
+import type { Language } from '@/features/i18n/language'
 import { KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
 import { Hand, HandSettings, SongNote, VisualizationMode } from '@/types'
 import { Player } from '../player'
@@ -9,6 +10,8 @@ import { CanvasItem } from './utils'
 export type GivenState = {
   time: number
   noteLabels: NOTE_LABELS
+  /** For the names of the notes. */
+  language: Language
   coloredNotes: boolean
   visualization: VisualizationMode
   fingering: FingeringMode

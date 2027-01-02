@@ -1,3 +1,4 @@
+import { useTexts } from '@/features/i18n'
 import midiState, { useRecordMidi } from '@/features/midi'
 import { SongVisualizer } from '@/features/SongVisualization'
 import { InstrumentName, useSynth } from '@/features/synth'
@@ -11,6 +12,7 @@ import TopBar from './components/TopBar'
 import FreePlayer from './utils/free-player'
 
 export default function FreePlay() {
+  const texts = useTexts()
   const [instrumentName, setInstrumentName] = useState<InstrumentName>('acoustic_grand_piano')
   const synthState = useSynth(instrumentName)
   const freePlayer = useLazyStableRef(() => new FreePlayer())
@@ -50,7 +52,7 @@ export default function FreePlay() {
 
   return (
     <>
-      <title>Free Play</title>
+      <title>{texts.freeplay.title}</title>
       <div
         className="flex h-dvh w-screen flex-col outline-none"
         {...midiState.getListenerProps()}

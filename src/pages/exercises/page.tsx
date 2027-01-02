@@ -10,12 +10,14 @@ import {
   type Exercise,
   type ExerciseLevel,
 } from '@/features/exercises'
+import { useExerciseTexts } from '@/features/exercises/texts'
 import {
   FINGER_COLORS,
   getFingerTextColor,
   useCountFromZero,
   useFingerNumbers,
 } from '@/features/fingering'
+import { useTexts } from '@/features/i18n'
 import { usePersistedState } from '@/features/persist'
 import {
   CLEAN_ACCURACY,
@@ -43,21 +45,23 @@ const LEVEL_COLORS: Record<ExerciseLevel, string> = {
   Hard: 'bg-red-100 text-red-800',
 }
 
-const STATUS: Record<Exclude<ExerciseStatus, 'new'>, { label: string; color: string }> = {
-  practicing: { label: 'Practicing', color: 'text-violet-700' },
-  mastered: { label: '✓ Mastered', color: 'text-green-700' },
-  review: { label: '↻ Refresh', color: 'text-amber-700' },
+const STATUS_COLORS: Record<Exclude<ExerciseStatus, 'new'>, string> = {
+  practicing: 'text-violet-700',
+  mastered: 'text-green-700',
+  review: 'text-amber-700',
 }
 const MAX_REVIEWS = 3
-const VIEWS = { paths: 'Practice paths', all: 'All exercises' }
+const VIEWS = ['paths', 'all'] as const
+type View = (typeof VIEWS)[number]
 const PILL =
   'rounded-full border border-gray-300 bg-white px-4 py-1.5 text-sm text-gray-700 transition-colors hover:border-violet-400 aria-pressed:border-violet-600 aria-pressed:bg-violet-600 aria-pressed:text-white'
 
 export default function ExercisesPage() {
+  const texts = useTexts()
   const [hasRandomPart, setHasRandomPart] = usePersistedState('exercises/random-part', false)
   const [countFromZero, setCountFromZero] = useCountFromZero()
   const [level, setLevel] = usePersistedState<ExerciseLevel | 'All'>('exercises/level', 'All')
-  const [view, setView] = usePersistedState<keyof typeof VIEWS>('exercises/view', 'paths')
+  const [view, setView] = usePersistedState<View>('exercises/view', 'paths')
   const visible = exercises.filter((exercise) => level === 'All' || exercise.level === level)
   // A new random part with every visit, but the same one after reloading an exercise.
   const [now] = useState(() => Date.now())
@@ -73,20 +77,17 @@ export default function ExercisesPage() {
   const currentPath = suggestion && getPathOf(suggestion.exercise.id)
   return (
     <>
-      <title>Finger exercises</title>
+      <title>{texts.exercises.title}</title>
       <div className="flex min-h-screen w-full flex-col bg-gray-50">
         <AppBar />
         <div className="mx-auto w-full max-w-(--breakpoint-lg) flex-1 p-6">
-          <h2 className="text-2xl font-semibold text-gray-900">Finger exercises</h2>
-          <p className="mt-1 text-sm text-gray-600">
-            Every exercise comes with its proper fingering. Start slowly, change the speed in the
-            settings, and take a break if your hand gets tired.
-          </p>
+          <h2 className="text-2xl font-semibold text-gray-900">{texts.exercises.title}</h2>
+          <p className="mt-1 text-sm text-gray-600">{texts.exercises.intro}</p>
           <Switch className="mt-4" size="md" isSelected={hasRandomPart} onChange={setHasRandomPart}>
-            Add a random part with the same fingers at the end
+            {texts.exercises.randomPart}
           </Switch>
           <Switch className="mt-3" size="md" isSelected={countFromZero} onChange={setCountFromZero}>
-            Count the fingers from 0 (thumb) to 4 (little finger)
+            {texts.exercises.countFromZero}
           </Switch>
           <SessionCard
             session={session}
@@ -99,8 +100,8 @@ export default function ExercisesPage() {
           {(!session || session.finishedAt) && (
             <NextCard progress={progress} now={now} randomSeed={randomSeed} />
           )}
-          <div role="group" aria-label="View" className="mt-8 flex flex-wrap gap-2">
-            {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((option) => (
+          <div role="group" aria-label={texts.exercises.view} className="mt-8 flex flex-wrap gap-2">
+            {VIEWS.map((option) => (
               <button
                 key={option}
                 type="button"
@@ -108,16 +109,14 @@ export default function ExercisesPage() {
                 onClick={() => setView(option)}
                 className={PILL}
               >
-                {VIEWS[option]}
+                {texts.exercises.views[option]}
               </button>
             ))}
           </div>
           {view === 'paths' && (
             <>
               <p className="mt-4 text-sm text-gray-600">
-                An exercise is mastered after {CLEAN_RUNS_NEEDED} runs in a row at full speed with
-                at least {CLEAN_ACCURACY}% of the notes right. Refresh it after {REVIEW_AFTER_DAYS}{' '}
-                days. Your progress is saved in this browser.
+                {texts.exercises.pathsIntro(CLEAN_RUNS_NEEDED, CLEAN_ACCURACY, REVIEW_AFTER_DAYS)}
               </p>
               {PRACTICE_PATHS.map((path) => (
                 <PathSection
@@ -134,7 +133,11 @@ export default function ExercisesPage() {
           )}
           {view === 'all' && (
             <>
-              <div role="group" aria-label="Level" className="mt-4 flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-label={texts.exercises.level}
+                className="mt-4 flex flex-wrap gap-2"
+              >
                 {(['All', ...EXERCISE_LEVELS] as const).map((option) => (
                   <button
                     key={option}
@@ -143,25 +146,28 @@ export default function ExercisesPage() {
                     onClick={() => setLevel(option)}
                     className={PILL}
                   >
-                    {option}
+                    {texts.exercises.levels[option]}
                   </button>
                 ))}
               </div>
               {EXERCISE_GROUPS.filter((group) => visible.some((e) => e.group === group)).map(
                 (group) => (
                   <section key={group} className="mt-8">
-                    <h3 className="text-lg font-medium text-gray-900">{group}</h3>
+                    <h3 className="text-lg font-medium text-gray-900">
+                      {texts.exercises.groups[group]}
+                    </h3>
                     {GROUP_VIDEOS[group] && (
                       <p className="text-sm text-gray-600">
-                        Includes ideas from{' '}
-                        <a
-                          href={GROUP_VIDEOS[group]}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-violet-700 underline"
-                        >
-                          this video by Zach Evans
-                        </a>
+                        {texts.exercises.video((text) => (
+                          <a
+                            href={GROUP_VIDEOS[group]}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-violet-700 underline"
+                          >
+                            {text}
+                          </a>
+                        ))}
                       </p>
                     )}
                     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -192,34 +198,33 @@ type ProgressProps = { progress: Progress; now: number; randomSeed?: number }
 
 /** What to practice now, and what to refresh. */
 function NextCard({ progress, now, randomSeed }: ProgressProps) {
-  const { formatText } = useFingerNumbers()
+  const texts = useTexts()
+  const getText = useExerciseTexts()
   const suggestion = getSuggestion(progress)
   const reviews = getReviews(progress, now).slice(0, MAX_REVIEWS)
-  const headline = { start: 'Start here', continue: 'Keep practicing', next: 'Next exercise' }
+  const suggested = suggestion && getText(suggestion.exercise)
   return (
     <section className="mt-6 rounded-lg bg-violet-50 p-5">
-      {suggestion ? (
+      {suggestion && suggested ? (
         <>
-          <h3 className="text-sm font-medium text-violet-900">{headline[suggestion.kind]}</h3>
-          <p className="mt-1 text-lg font-semibold text-gray-900">
-            {formatText(suggestion.exercise.title)}
-          </p>
-          <p className="text-sm text-gray-600">{formatText(suggestion.exercise.description)}</p>
+          <h3 className="text-sm font-medium text-violet-900">
+            {texts.exercises.suggestion[suggestion.kind]}
+          </h3>
+          <p className="mt-1 text-lg font-semibold text-gray-900">{suggested.title}</p>
+          <p className="text-sm text-gray-600">{suggested.description}</p>
           <Link
             to={getExercisePath(suggestion.exercise, randomSeed)}
             className="mt-3 inline-block rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700"
           >
-            Practice
+            {texts.exercises.practice}
           </Link>
         </>
       ) : (
-        <p className="font-medium text-violet-900">
-          You have mastered every exercise. Time for a new song!
-        </p>
+        <p className="font-medium text-violet-900">{texts.exercises.allMastered}</p>
       )}
       {reviews.length > 0 && (
         <p className="mt-4 text-sm text-gray-700">
-          To refresh:{' '}
+          {texts.exercises.toRefresh}{' '}
           {reviews.map((exercise, i) => (
             <span key={exercise.id}>
               {i > 0 && ', '}
@@ -227,7 +232,7 @@ function NextCard({ progress, now, randomSeed }: ProgressProps) {
                 to={getExercisePath(exercise, randomSeed)}
                 className="text-violet-700 underline"
               >
-                {formatText(exercise.title)}
+                {getText(exercise).title}
               </Link>
             </span>
           ))}
@@ -237,15 +242,8 @@ function NextCard({ progress, now, randomSeed }: ProgressProps) {
   )
 }
 
-const BACKUP_MESSAGES: Record<RestoreResult, string> = {
-  restored: 'The file was loaded and merged with what was saved in this browser.',
-  unchanged: 'Nothing to add: this browser already has everything from this file.',
-  invalid: 'This file is damaged or not a backup of this app. Nothing was changed.',
-  'too-new':
-    'This file comes from a newer version of the app. Reload this page and try again. Nothing was changed.',
-}
-
 function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
+  const texts = useTexts()
   const inputRef = useRef<HTMLInputElement>(null)
   const [result, setResult] = useState<RestoreResult>()
   const isError = result === 'invalid' || result === 'too-new'
@@ -263,13 +261,8 @@ function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
 
   return (
     <section className="mt-8">
-      <h3 className="text-lg font-medium text-gray-900">Back up or move your data</h3>
-      <p className="mt-1 text-sm text-gray-600">
-        Save your progress and the settings of your songs, including corrected fingers, as a file
-        and load it on another device. This includes the hard measures of songs and the notes you
-        can read. What is newer wins, and corrected fingers of both are kept. Songs from your own
-        folders are recognized by their file name, but the files themselves aren't included.
-      </p>
+      <h3 className="text-lg font-medium text-gray-900">{texts.backup.title}</h3>
+      <p className="mt-1 text-sm text-gray-600">{texts.backup.intro}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
@@ -277,7 +270,7 @@ function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
           className={`${PILL} inline-flex items-center gap-2`}
         >
           <Download aria-hidden className="size-4" />
-          Save backup
+          {texts.backup.save}
         </button>
         <button
           type="button"
@@ -285,19 +278,19 @@ function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
           className={`${PILL} inline-flex items-center gap-2`}
         >
           <Upload aria-hidden className="size-4" />
-          Load backup
+          {texts.backup.load}
         </button>
         <input
           ref={inputRef}
           type="file"
           accept=".json,application/json"
-          aria-label="Backup file"
+          aria-label={texts.backup.file}
           className="hidden"
           onChange={(e) => handleFile(e.currentTarget)}
         />
       </div>
       <p role="status" className={`mt-3 text-sm ${isError ? 'text-red-700' : 'text-green-700'}`}>
-        {result && BACKUP_MESSAGES[result]}
+        {result && texts.backup.results[result]}
       </p>
     </section>
   )
@@ -310,16 +303,18 @@ function PathSection({
   now,
   randomSeed,
 }: ProgressProps & { path: PracticePath; isOpen: boolean }) {
+  const texts = useTexts()
+  const { title, description } = texts.exercises.paths[path.id]
   const total = path.exercises.length
   const mastered = path.exercises.filter(({ id }) => progress[id]?.mastered).length
   return (
     <details open={isOpen} className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
       <summary className="cursor-pointer">
-        <span className="text-lg font-medium text-gray-900">{path.title}</span>
+        <span className="text-lg font-medium text-gray-900">{title}</span>
         <span className="ml-2 text-sm text-gray-600 tabular-nums">
-          {mastered} of {total}
+          {texts.exercises.mastered(mastered, total)}
         </span>
-        <span className="mt-1 block text-sm text-gray-600">{path.description}</span>
+        <span className="mt-1 block text-sm text-gray-600">{description}</span>
         <span aria-hidden className="mt-3 block h-1.5 overflow-hidden rounded-full bg-gray-200">
           <span
             className="block h-full rounded-full bg-violet-600"
@@ -351,7 +346,9 @@ type ExerciseCardProps = {
 }
 
 function ExerciseCard({ exercise, step, status, randomSeed }: ExerciseCardProps) {
-  const { getNumber, formatText } = useFingerNumbers()
+  const texts = useTexts()
+  const { getNumber } = useFingerNumbers()
+  const { title, description } = useExerciseTexts()(exercise)
   const side = exercise.right.length > 0 ? 'right' : 'left'
   return (
     <Link
@@ -361,18 +358,18 @@ function ExerciseCard({ exercise, step, status, randomSeed }: ExerciseCardProps)
       <span className="flex items-start justify-between gap-2">
         <span className="font-medium text-gray-900">
           {step && `${step}. `}
-          {formatText(exercise.title)}
+          {title}
         </span>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${LEVEL_COLORS[exercise.level]}`}
         >
-          {exercise.level}
+          {texts.exercises.levels[exercise.level]}
         </span>
       </span>
-      <span className="mt-1 mb-3 text-sm text-gray-600">{formatText(exercise.description)}</span>
+      <span className="mt-1 mb-3 text-sm text-gray-600">{description}</span>
       {status !== 'new' && (
-        <span className={`mb-2 text-xs font-medium ${STATUS[status].color}`}>
-          {STATUS[status].label}
+        <span className={`mb-2 text-xs font-medium ${STATUS_COLORS[status]}`}>
+          {texts.exercises.status[status]}
         </span>
       )}
       <span aria-hidden className="mt-auto flex gap-1">

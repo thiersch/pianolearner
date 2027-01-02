@@ -1,5 +1,6 @@
 import { Popover, Slider, Tooltip } from '@/components'
 import { useSongScrubTimes } from '@/features/controls'
+import { useTexts } from '@/features/i18n'
 import { usePlayer } from '@/features/player'
 import {
   Check,
@@ -49,6 +50,8 @@ export default function TransportBar({
   isMetronomeOn,
   onToggleMetronome,
 }: TransportBarProps) {
+  const texts = useTexts().play
+  const { percent } = useTexts().common
   const player = usePlayer()
   const { currentTime, duration } = useSongScrubTimes()
   const bpmModifier = useAtomValue(player.getBpmModifier())
@@ -63,6 +66,7 @@ export default function TransportBar({
       <div className="flex items-center gap-3">
         <Button
           className="text-gray-400 transition hover:text-white"
+          aria-label={texts.restart}
           onPress={onClickRestart}
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -70,6 +74,7 @@ export default function TransportBar({
         </Button>
         <Button
           className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-600 text-white shadow-[0_0_12px_rgba(139,92,246,0.35)] transition hover:bg-violet-500 active:scale-95"
+          aria-label={isPlaying ? texts.pause : texts.play}
           onPress={onTogglePlaying}
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -103,22 +108,22 @@ export default function TransportBar({
             <span className="text-[11px] text-gray-500 select-none">/ {duration}</span>
           </div>
           <span className="text-[10px] font-semibold tracking-wider text-violet-400 uppercase select-none">
-            Measure {measure}
+            {texts.measure(measure)}
           </span>
         </div>
         <div className="hidden h-6 w-px bg-[#2a2b32] md:block" />
         <div className="flex items-center gap-2">
           <TogglePill
             isActive={isMetronomeOn}
-            label="Metronome"
+            label={texts.metronome}
             icon={<Metronome />}
             onPress={onToggleMetronome}
           />
           <TogglePill
             isActive={isWaiting}
-            label="Wait mode"
+            label={texts.waitMode}
             icon={<Hourglass />}
-            content="Wait"
+            content={texts.wait}
             onPress={onToggleWaiting}
           />
           <MenuTrigger>
@@ -136,9 +141,9 @@ export default function TransportBar({
                     isBpmModified ? 'h-3.5 w-3.5 text-violet-200' : 'h-3.5 w-3.5 text-gray-400'
                   }
                 />
-                {round(bpmModifier * 100)}%
+                {percent(round(bpmModifier * 100))}
               </Button>
-              <Tooltip>Playback speed</Tooltip>
+              <Tooltip>{texts.speed}</Tooltip>
             </TooltipTrigger>
             <Popover placement="bottom" className="min-w-[96px] p-0.5 text-sm">
               <Menu
@@ -176,17 +181,17 @@ export default function TransportBar({
         <div className="flex items-center gap-2">
           <TogglePill
             isActive={isLooping}
-            label="Loop"
+            label={texts.loop}
             icon={<Repeat />}
-            content="Loop"
+            content={texts.loop}
             onPress={onToggleLoop}
           />
           {isLooping && (
             <TogglePill
               isActive={isAutoTempo}
-              label="Automatic tempo: faster after a clean pass, slower after mistakes"
+              label={texts.autoTempoHelp}
               icon={<TrendingUp />}
-              content="Auto tempo"
+              content={texts.autoTempo}
               onPress={onToggleAutoTempo}
             />
           )}
@@ -213,6 +218,7 @@ function TogglePill({
   onPress,
   showStateText = true,
 }: TogglePillProps) {
+  const texts = useTexts()
   const iconClasses = isActive ? 'h-3.5 w-3.5 text-violet-200' : 'h-3.5 w-3.5 text-gray-400'
   const styledIcon = React.cloneElement(icon, { className: iconClasses })
   const showContent = content !== undefined || showStateText
@@ -233,14 +239,14 @@ function TogglePill({
             <span className="min-w-7 text-center">{content}</span>
           ) : (
             <span className="relative inline-flex min-w-7 justify-center">
-              <span className="invisible">OFF</span>
+              <span className="invisible">{texts.play.off}</span>
               <span
                 className={clsx(
                   'absolute inset-0 flex items-center justify-center transition-opacity',
                   isActive ? 'opacity-100' : 'opacity-0',
                 )}
               >
-                ON
+                {texts.play.on}
               </span>
               <span
                 className={clsx(
@@ -248,7 +254,7 @@ function TogglePill({
                   isActive ? 'opacity-0' : 'opacity-100',
                 )}
               >
-                OFF
+                {texts.play.off}
               </span>
             </span>
           ))}

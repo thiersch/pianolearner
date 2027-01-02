@@ -1,5 +1,6 @@
 import { AppBar, MarketingFooter, Modal, Sizer } from '@/components'
 import { useSongManifest } from '@/features/data/library'
+import { useTexts } from '@/features/i18n'
 import { isInitializedAtom } from '@/features/persist/persistence'
 import { SongPreviewModal } from '@/features/SongPreview'
 import { useEventListener } from '@/hooks'
@@ -16,6 +17,7 @@ import { TableSkeleton } from './components/Table/Table'
 
 // TODO: after an upload, scroll to the newly uploaded song / make it focused.
 export default function SelectSongPage() {
+  const texts = useTexts().songs
   let songs: SongMetadata[] = useSongManifest()
   const isInitialized = useAtomValue(isInitializedAtom)
   const [isUploadFormOpen, setUploadForm] = useState<boolean>(false)
@@ -40,7 +42,7 @@ export default function SelectSongPage() {
 
   return (
     <>
-      <title>Select a song</title>
+      <title>{texts.pageTitle}</title>
       <SongPreviewModal
         show={!!selectedSongId}
         songMeta={selectedSongMeta}
@@ -56,15 +58,13 @@ export default function SelectSongPage() {
           <AppBar />
         </div>
         <div className="mx-auto flex min-h-0 w-full max-w-(--breakpoint-lg) flex-1 flex-col p-6">
-          <h2 className="text-2xl font-semibold text-gray-900">Learn a song</h2>
+          <h2 className="text-2xl font-semibold text-gray-900">{texts.title}</h2>
           <Sizer height={4} />
-          <h3 className="text-sm text-gray-600">
-            Select a song, choose your settings, and begin learning
-          </h3>
+          <h3 className="text-sm text-gray-600">{texts.intro}</h3>
           <Sizer height={16} />
           <div className="flex items-center gap-4">
             <div className="flex-1">
-              <SearchBox placeholder={'Search Titles'} onSearch={setSearch} autoFocus={true} />
+              <SearchBox placeholder={texts.search} onSearch={setSearch} autoFocus={true} />
             </div>
             <button
               className={clsx(
@@ -75,7 +75,7 @@ export default function SelectSongPage() {
               onClick={handleAddNew}
             >
               <FolderOpen width={16} height={16} />
-              Folders
+              {texts.folders}
               <ChevronDown width={16} height={16} />
             </button>
           </div>

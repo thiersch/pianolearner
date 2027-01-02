@@ -18,6 +18,7 @@ Based on the last open-source version of Sightread (GPL-3.0). It adds:
 - **Practice paths**: the exercises in a recommended order, with your progress saved in the browser. After each run the app tells you whether to repeat, play faster, move on or try something else, and it reminds you to refresh what you haven't played for a week. The paths are defined in `src/features/progress`. Save your progress and the settings of your songs (including corrected fingers) as a file at the end of the exercises page to keep them or to load them on another device.
 - **Daily session**: choose 10, 15 or 20 minutes on the exercises page, and the app puts together what to refresh, what to practice, something new and a song at the end. It leads from part to part and counts your days of practice in a row. See `src/features/session`.
 - **Read notes**: a note appears and you play its key, on your keyboard or on the screen. Four levels lead from the treble clef to sharps and flats in both clefs. Notes that go wrong or take long come up more often. See `src/features/reading`.
+- **English and German**: the app follows the language of your browser, and the button in the header switches it. In German the notes are called H and B. The texts are in `src/features/i18n`.
 - **Score**: engraved sheet music with a cursor, rendered by [Verovio](https://www.verovio.org) (LGPL-3.0). Click a note to correct its finger or to play from there.
 
 Choose the view and the fingering in the settings of a song, or press `Shift` + `'` to switch views.

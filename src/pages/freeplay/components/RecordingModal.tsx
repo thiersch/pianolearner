@@ -1,14 +1,16 @@
 import { Modal } from '@/components'
 import { renderMidiToMp3 } from '@/features/audio/render-midi'
 import { SongScrubBar, useSongScrubTimes } from '@/features/controls'
+import { getLocale, useLanguage, useTexts } from '@/features/i18n'
 import { usePlayer } from '@/features/player'
 import { SongPreview } from '@/features/SongPreview/SongPreview'
+import { useInstrumentLabels } from '@/features/synth/instrument-names'
 import { loadInstrument, soundfonts } from '@/features/synth/loadInstrument'
 import { InstrumentName } from '@/features/synth/types'
 import { useEventListener, usePlayerState } from '@/hooks'
 import { Download, Loader, Share } from '@/icons'
 import { SongSource } from '@/types'
-import { base64ToBytes, formatInstrumentName } from '@/utils'
+import { base64ToBytes } from '@/utils'
 import { assetUrl } from '@/utils/assetUrl'
 import { useAtomValue } from 'jotai'
 import { Pause, Play } from 'lucide-react'
@@ -47,6 +49,9 @@ export default function SongPreviewModal({
   instrument,
 }: ModalProps) {
   const { id, source } = songMeta ?? {}
+  const texts = useTexts()
+  const language = useLanguage()
+  const getInstrumentLabel = useInstrumentLabels()
   const player = usePlayer()
   const playerState = usePlayerState()
   const { currentTime, duration } = useSongScrubTimes()
@@ -56,8 +61,9 @@ export default function SongPreviewModal({
   const [isSoundfontReady, setIsSoundfontReady] = useState(false)
   const noteCount = song?.notes.length
   const previewInstrument = player.synths?.[0]?.getInstrument?.()
-  const instrumentLabel = previewInstrument ? formatInstrumentName(previewInstrument) : '--'
-  const noteCountLabel = noteCount === undefined ? '--' : noteCount.toLocaleString()
+  const instrumentLabel = previewInstrument ? getInstrumentLabel(previewInstrument) : '--'
+  const noteCountLabel =
+    noteCount === undefined ? '--' : noteCount.toLocaleString(getLocale(language))
 
   useEffect(() => {
     if (!show || !instrument) {
@@ -125,7 +131,9 @@ export default function SongPreviewModal({
         </div>
         <div className="flex w-[420px] flex-col border-l border-gray-200 bg-white">
           <div className="px-6 pt-6 pb-3">
-            <span className="text-xl font-semibold text-gray-900">Preview your recording</span>
+            <span className="text-xl font-semibold text-gray-900">
+              {texts.freeplay.previewTitle}
+            </span>
           </div>
           <div className="px-6 pb-6">
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
@@ -134,7 +142,7 @@ export default function SongPreviewModal({
                 <Button
                   className="col-start-1 row-start-2 flex h-8 w-8 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-200/60 hover:text-violet-600"
                   onPress={() => player.toggle()}
-                  aria-label={playerState.playing ? 'Pause preview' : 'Play preview'}
+                  aria-label={playerState.playing ? texts.preview.pause : texts.preview.play}
                 >
                   {playerState.playing ? (
                     <Pause className="h-4 w-4" />
@@ -156,13 +164,13 @@ export default function SongPreviewModal({
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-1.5 shadow-sm">
                 <span className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
-                  Total Notes
+                  {texts.freeplay.notes}
                 </span>
                 <span className="text-sm font-semibold text-gray-900">{noteCountLabel}</span>
               </div>
               <div className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-1.5 shadow-sm">
                 <span className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
-                  Instrument
+                  {texts.freeplay.instrument}
                 </span>
                 <span className="text-sm font-semibold text-gray-900">{instrumentLabel}</span>
               </div>
@@ -179,14 +187,14 @@ export default function SongPreviewModal({
                 }}
               >
                 <Share />
-                Copy Share URL
+                {texts.freeplay.copyUrl}
               </Button>
               <Button
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-violet-600 text-sm font-semibold text-white shadow-md transition hover:bg-violet-500 active:bg-violet-700"
                 onPress={() => downloadBase64Midi(id)}
               >
                 <Download />
-                Download MIDI
+                {texts.freeplay.downloadMidi}
               </Button>
             </div>
             <div className="mt-3 flex w-full">
@@ -215,10 +223,10 @@ export default function SongPreviewModal({
                   <Download />
                 )}
                 {isSoundfontLoading
-                  ? 'Loading Soundfont'
+                  ? texts.freeplay.loadingSounds
                   : isMp3Rendering
-                    ? 'Rendering MP3'
-                    : 'Download MP3'}
+                    ? texts.freeplay.rendering
+                    : texts.freeplay.downloadMp3}
               </Button>
             </div>
           </div>

@@ -7,6 +7,7 @@ import {
   getHandShifts,
   useFingerNumbers,
 } from '@/features/fingering'
+import { useLanguage } from '@/features/i18n'
 import { ScoreView } from '@/features/score'
 import * as touchscroll from '@/features/SongVisualization/touchscroll'
 import { transposeKeySignature } from '@/features/theory'
@@ -59,6 +60,7 @@ function CanvasRenderer({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const player = usePlayer()
   const { getNumber } = useFingerNumbers()
+  const language = useLanguage()
 
   const fingering = config.fingering ?? 'colors'
   const transpose = config.transpose ?? 0
@@ -98,6 +100,7 @@ function CanvasRenderer({
       time: getTime(),
       visualization: config.visualization,
       noteLabels: config.noteLabels,
+      language,
       coloredNotes: config.coloredNotes,
       transpose,
       windowWidth: width,

@@ -1,8 +1,10 @@
+import { languageAtom } from '@/features/i18n/language'
 import builtinSongManifest from '@/manifest.json'
 import { SongMetadata, SongSource } from '@/types'
 import { getKey } from '@/utils'
 import { atom, useAtomValue } from 'jotai'
 import { localSongsAtom } from '../persist'
+import { translateTitle } from './titles'
 
 const builtinMetadata: Array<[string, SongMetadata]> = Object.values(builtinSongManifest).map(
   (metadata) => {
@@ -11,7 +13,10 @@ const builtinMetadata: Array<[string, SongMetadata]> = Object.values(builtinSong
   },
 )
 
-const builtinMetadataAtom = atom(builtinMetadata)
+const builtinMetadataAtom = atom((get) => {
+  const language = get(languageAtom)
+  return builtinMetadata.map(([key, song]) => [key, translateTitle(song, language)] as const)
+})
 const storageMetadataAtom = atom((get) => {
   const songs = Array.from(get(localSongsAtom).values()).flatMap((x) => x)
   return songs.map((x) => [getKey(x.id, x.source), x]) as [string, SongMetadata][]

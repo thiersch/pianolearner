@@ -1,17 +1,15 @@
 import { getExercise, type Exercise } from '@/features/exercises'
 
+/** Titles and descriptions are in the texts of the interface. */
+export type PathId = 'basics' | 'rhythm' | 'chords' | 'scales' | 'independence' | 'strength'
 export type PracticePath = {
-  id: string
-  title: string
-  description: string
+  id: PathId
   exercises: Exercise[]
 }
 
-const definitions: (Omit<PracticePath, 'exercises'> & { steps: string[] })[] = [
+const definitions: { id: PathId; steps: string[] }[] = [
   {
     id: 'basics',
-    title: 'First steps',
-    description: 'Start here: find the keys, read note values and use both hands.',
     steps: [
       'five-fingers-right',
       'five-fingers-left',
@@ -25,8 +23,6 @@ const definitions: (Omit<PracticePath, 'exercises'> & { steps: string[] })[] = [
   },
   {
     id: 'rhythm',
-    title: 'Steady rhythm',
-    description: 'Keep the beat in one hand while the other plays its own rhythm.',
     steps: [
       'rhythm-1',
       'rhythm-2',
@@ -46,8 +42,6 @@ const definitions: (Omit<PracticePath, 'exercises'> & { steps: string[] })[] = [
   },
   {
     id: 'chords',
-    title: 'Chords and accompaniment',
-    description: 'From two keys at once to the left-hand patterns of many songs.',
     steps: [
       'thirds',
       'broken-chords',
@@ -66,8 +60,6 @@ const definitions: (Omit<PracticePath, 'exercises'> & { steps: string[] })[] = [
   },
   {
     id: 'scales',
-    title: 'Scales',
-    description: 'Pass the thumb under, then add black keys one by one.',
     steps: [
       'thumb-under',
       'scale-c-major',
@@ -84,8 +76,6 @@ const definitions: (Omit<PracticePath, 'exercises'> & { steps: string[] })[] = [
   },
   {
     id: 'independence',
-    title: 'Independent hands',
-    description: 'Each hand does something different, up to three notes against two.',
     steps: [
       'hands-held-thumbs',
       'hands-held-pinkies',
@@ -102,8 +92,6 @@ const definitions: (Omit<PracticePath, 'exercises'> & { steps: string[] })[] = [
   },
   {
     id: 'strength',
-    title: 'Strong fingers',
-    description: 'Even and independent fingers. A few minutes a day are enough.',
     steps: [
       'finger-pairs',
       'finger-pairs-wide',
@@ -116,11 +104,11 @@ const definitions: (Omit<PracticePath, 'exercises'> & { steps: string[] })[] = [
 ]
 
 /** In the recommended order. Every exercise belongs to exactly one path. */
-export const PRACTICE_PATHS: PracticePath[] = definitions.map(({ steps, ...path }) => ({
-  ...path,
+export const PRACTICE_PATHS: PracticePath[] = definitions.map(({ id, steps }) => ({
+  id,
   exercises: steps.map((step) => {
     const exercise = getExercise(`${step}.mid`)
-    if (!exercise) throw new Error(`Unknown exercise in path ${path.id}: ${step}`)
+    if (!exercise) throw new Error(`Unknown exercise in path ${id}: ${step}`)
     return exercise
   }),
 }))

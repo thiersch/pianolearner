@@ -1,3 +1,4 @@
+import { useTexts } from '@/features/i18n'
 import { X as XMark } from '@/icons'
 import { PropsWithChildren, useEffect, useRef } from 'react'
 import { Button, ModalOverlay, Modal as RACModal } from 'react-aria-components'
@@ -45,6 +46,7 @@ export default function Modal({
   modalClassName,
   overlayClassName,
 }: PropsWithChildren<ModalProps>) {
+  const texts = useTexts()
   return (
     <ModalOverlay
       className={(renderProps) => overlayStyles({ ...renderProps, className: overlayClassName })}
@@ -60,9 +62,13 @@ export default function Modal({
         className={(renderProps) => modalStyles({ ...renderProps, className: modalClassName })}
         isDismissable
       >
-        <Dialog className={twMerge('relative rounded-md bg-white', className)} aria-label="Modal">
+        <Dialog
+          className={twMerge('relative rounded-md bg-white', className)}
+          aria-label={texts.common.dialog}
+        >
           <Button
             className="absolute top-6 right-5 z-10 cursor-pointer text-gray-400 hover:text-gray-600 active:text-gray-700"
+            aria-label={texts.common.close}
             onPress={onClose}
           >
             <XMark height={24} width={24} />

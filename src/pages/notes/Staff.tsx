@@ -11,6 +11,7 @@ import {
   STAFF_FIVE_LINES_HEIGHT,
   STAFF_SPACE,
 } from '@/features/drawing'
+import { useTexts } from '@/features/i18n'
 import { CLEF_RANGE, type ReadingNote, type Round } from '@/features/reading'
 import { glyphs, isBlack } from '@/features/theory'
 import type { Clef } from '@/types'
@@ -26,11 +27,12 @@ const getHeight = (clefs: Clef[]) =>
 
 /** Shows the note to play and, after a mistake, the one that was played instead. */
 export function Staff({ round }: { round: Round }) {
+  const texts = useTexts()
   const { clefs } = round.level
   return (
     <div
       role="img"
-      aria-label="The note to play"
+      aria-label={texts.notes.staff}
       className="mx-auto w-full"
       style={{ height: getHeight(clefs), maxWidth: MAX_WIDTH }}
     >

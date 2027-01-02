@@ -1,8 +1,10 @@
 import { AppBar, MarketingFooter } from '@/components'
+import { useLanguage, useTexts } from '@/features/i18n'
 import midiState from '@/features/midi'
 import { usePersistedState } from '@/features/persist'
 import {
   countKnown,
+  getReadingNoteName,
   loadReadingProgress,
   playKey,
   READING_LEVELS,
@@ -14,7 +16,7 @@ import {
   type Round,
 } from '@/features/reading'
 import { useSynth } from '@/features/synth'
-import { getKey, getOctave } from '@/features/theory'
+import { getNoteNameWithOctave } from '@/features/theory'
 import { useEventListener } from '@/hooks'
 import type { MidiStateEvent } from '@/types'
 import { useEffect, useRef, useState } from 'react'
@@ -24,9 +26,8 @@ import { Staff } from './Staff'
 const BUTTON =
   'rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700'
 
-const getKeyName = (key: number) => getKey(key).replace('#', '♯') + getOctave(key)
-
 export default function NotesPage() {
+  const texts = useTexts().notes
   const { synth } = useSynth('acoustic_grand_piano')
   const [levelId, setLevelId] = usePersistedState('reading/level', READING_LEVELS[0].id)
   const level = READING_LEVELS.find(({ id }) => id === levelId) ?? READING_LEVELS[0]
@@ -72,21 +73,18 @@ export default function NotesPage() {
 
   return (
     <>
-      <title>Read notes</title>
+      <title>{texts.title}</title>
       <div className="flex min-h-screen w-full flex-col bg-gray-50">
         <AppBar />
         <div className="mx-auto w-full max-w-(--breakpoint-lg) flex-1 p-4 sm:p-6">
-          <h2 className="text-2xl font-semibold text-gray-900">Read notes</h2>
+          <h2 className="text-2xl font-semibold text-gray-900">{texts.title}</h2>
           {isPlaying ? (
             <RoundView round={round} onStop={() => setRound(undefined)} />
           ) : (
             <>
               {round && <Result round={round} isKnown={isComplete(round.level)} onStart={start} />}
-              <p className="mt-1 text-sm text-gray-600">
-                A note appears, and you play its key on your keyboard or on the screen. Notes that
-                are hard for you come up more often. A round has {ROUND_LENGTH} notes.
-              </p>
-              <div role="group" aria-label="Level" className="mt-6 grid gap-3 sm:grid-cols-2">
+              <p className="mt-1 text-sm text-gray-600">{texts.intro(ROUND_LENGTH)}</p>
+              <div role="group" aria-label={texts.level} className="mt-6 grid gap-3 sm:grid-cols-2">
                 {READING_LEVELS.map((option) => (
                   <LevelButton
                     key={option.id}
@@ -98,13 +96,9 @@ export default function NotesPage() {
                 ))}
               </div>
               <button type="button" onClick={() => start(level)} className={`mt-6 ${BUTTON}`}>
-                Start
+                {texts.start}
               </button>
-              <p className="mt-6 text-sm text-gray-600">
-                You know a note once you find it several times in a row without a mistake and within
-                a few seconds. Your progress is saved in this browser. The backup on the exercises
-                page includes it.
-              </p>
+              <p className="mt-6 text-sm text-gray-600">{texts.explanation}</p>
             </>
           )}
         </div>
@@ -126,6 +120,8 @@ type LevelButtonProps = {
 }
 
 function LevelButton({ level, known, isSelected, onClick }: LevelButtonProps) {
+  const texts = useTexts().notes
+  const { title, description } = texts.levels[level.id]
   const total = level.notes.length
   return (
     <button
@@ -134,11 +130,9 @@ function LevelButton({ level, known, isSelected, onClick }: LevelButtonProps) {
       onClick={onClick}
       className="rounded-lg border border-gray-200 bg-white p-4 text-left transition-colors hover:border-violet-400 aria-pressed:border-violet-600 aria-pressed:bg-violet-50"
     >
-      <span className="font-medium text-gray-900">{level.title}</span>
-      <span className="ml-2 text-sm text-gray-600 tabular-nums">
-        {known} of {total} known
-      </span>
-      <span className="mt-1 block text-sm text-gray-600">{level.description}</span>
+      <span className="font-medium text-gray-900">{title}</span>
+      <span className="ml-2 text-sm text-gray-600 tabular-nums">{texts.known(known, total)}</span>
+      <span className="mt-1 block text-sm text-gray-600">{description}</span>
       <span aria-hidden className="mt-3 block h-1.5 overflow-hidden rounded-full bg-gray-200">
         <span
           className="block h-full rounded-full bg-violet-600"
@@ -150,6 +144,8 @@ function LevelButton({ level, known, isSelected, onClick }: LevelButtonProps) {
 }
 
 function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
+  const texts = useTexts().notes
+  const language = useLanguage()
   const { level, note, wrongKey, answers } = round
   const isWrong = wrongKey !== undefined
   const last = answers.at(-1)
@@ -157,10 +153,14 @@ function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
     <>
       <div className="mt-2 flex items-center justify-between text-sm text-gray-600">
         <span className="tabular-nums">
-          {level.title}: note {answers.length + (isWrong ? 0 : 1)} of {ROUND_LENGTH}
+          {texts.progress(
+            texts.levels[level.id].title,
+            answers.length + (isWrong ? 0 : 1),
+            ROUND_LENGTH,
+          )}
         </span>
         <button type="button" onClick={onStop} className="text-violet-700 underline">
-          Stop
+          {texts.stop}
         </button>
       </div>
       <div className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
@@ -170,8 +170,11 @@ function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
           className={`mt-2 min-h-10 text-center text-sm ${isWrong ? 'text-red-700' : 'text-green-700'}`}
         >
           {isWrong
-            ? `You played ${getKeyName(wrongKey)}, but this is ${note.name}. Play it to go on.`
-            : last && `✓ ${last.note.name}`}
+            ? texts.wrong(
+                getNoteNameWithOctave(wrongKey, language),
+                getReadingNoteName(note, language),
+              )
+            : last && `✓ ${getReadingNoteName(last.note, language)}`}
         </p>
       </div>
       <div className="mt-4">
@@ -182,9 +185,7 @@ function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
           wrongKey={wrongKey}
         />
       </div>
-      <p className="mt-4 text-sm text-gray-600">
-        On a computer keyboard, play with the letters, and change the octaves with ↑ and ↓.
-      </p>
+      <p className="mt-4 text-sm text-gray-600">{texts.computerKeyboard}</p>
     </>
   )
 }
@@ -192,33 +193,31 @@ function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
 type ResultProps = { round: Round; isKnown: boolean; onStart: (level: ReadingLevel) => void }
 
 function Result({ round, isKnown, onStart }: ResultProps) {
+  const texts = useTexts().notes
+  const { playAgain } = useTexts().common
+  const language = useLanguage()
   const { level } = round
   const { right, total, time, missed } = summarizeRound(round)
   const nextLevel = isKnown ? READING_LEVELS[READING_LEVELS.indexOf(level) + 1] : undefined
   return (
     <section className="my-6 rounded-lg bg-violet-50 p-5">
-      <h3 className="text-lg font-semibold text-gray-900">
-        {right} of {total} right
-      </h3>
-      {time !== undefined && (
-        <p className="text-sm text-gray-700">{(time / 1000).toFixed(1)} seconds per note</p>
-      )}
+      <h3 className="text-lg font-semibold text-gray-900">{texts.result(right, total)}</h3>
+      {time !== undefined && <p className="text-sm text-gray-700">{texts.time(time / 1000)}</p>}
       {missed.length > 0 && (
         <p className="mt-2 text-sm text-gray-700">
-          To practice:{' '}
+          {texts.toPractice}{' '}
           {missed
-            .map(({ name, clef }) => (level.clefs.length > 1 ? `${name} (${clef})` : name))
+            .map((note) => {
+              const name = getReadingNoteName(note, language)
+              return level.clefs.length > 1 ? texts.noteInClef(name, note.clef) : name
+            })
             .join(', ')}
         </p>
       )}
-      {isKnown && (
-        <p className="mt-2 text-sm font-medium text-violet-900">
-          You know all notes of this level.
-        </p>
-      )}
+      {isKnown && <p className="mt-2 text-sm font-medium text-violet-900">{texts.allKnown}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <button type="button" onClick={() => onStart(nextLevel ?? level)} className={BUTTON}>
-          {nextLevel ? `Next level: ${nextLevel.title}` : 'Play again'}
+          {nextLevel ? texts.nextLevel(texts.levels[nextLevel.id].title) : playAgain}
         </button>
         {nextLevel && (
           <button
@@ -226,7 +225,7 @@ function Result({ round, isKnown, onStart }: ResultProps) {
             onClick={() => onStart(level)}
             className="text-sm text-violet-700 underline"
           >
-            Play again
+            {playAgain}
           </button>
         )}
       </div>

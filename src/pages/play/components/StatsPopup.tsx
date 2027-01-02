@@ -1,9 +1,11 @@
 import MovablePopup from '@/components/MovablePopup'
+import { useTexts } from '@/features/i18n'
 import { usePlayer } from '@/features/player'
 import { BarChart2 } from '@/icons'
 import { useAtomValue } from 'jotai'
 
 export function StatsPopup({}) {
+  const { common, stats } = useTexts()
   const player = usePlayer()
 
   const accuracy = useAtomValue(player.score.accuracy)
@@ -20,32 +22,34 @@ export function StatsPopup({}) {
         <div className="flex h-10 w-full cursor-grab items-center gap-2">
           <div className="flex items-center gap-1">
             <BarChart2 className="h-5 w-5 text-white" />
-            <span className="font-semibold text-white">Session Stats</span>
+            <span className="font-semibold text-white">{stats.title}</span>
           </div>
-          <span className="ml-auto w-16 text-right font-semibold text-white">{accuracy}%</span>
+          <span className="ml-auto w-16 text-right font-semibold text-white">
+            {common.percent(accuracy)}
+          </span>
         </div>
       }
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-center rounded-lg bg-slate-500/40 px-4 py-2">
-          <span className="mr-2 text-sm font-bold text-white">STREAK</span>
+          <span className="mr-2 text-sm font-bold text-white uppercase">{stats.streak}</span>
           <span className="text-2xl font-bold text-white">{streak}</span>
         </div>
         <div className="grid grid-cols-4 gap-3">
           <div className="flex flex-col items-center rounded-lg bg-black/40 px-4 py-3">
-            <span className="text-sm font-bold text-green-400">PERFECT</span>
+            <span className="text-sm font-bold text-green-400 uppercase">{stats.perfect}</span>
             <span className="text-2xl font-bold text-green-400">{perfect}</span>
           </div>
           <div className="flex flex-col items-center rounded-lg bg-black/40 px-4 py-3">
-            <span className="text-sm font-bold text-blue-400">GOOD</span>
+            <span className="text-sm font-bold text-blue-400 uppercase">{stats.good}</span>
             <span className="text-2xl font-bold text-blue-400">{good}</span>
           </div>
           <div className="flex flex-col items-center rounded-lg bg-black/40 px-4 py-3">
-            <span className="text-sm font-bold text-red-400">MISSED</span>
+            <span className="text-sm font-bold text-red-400 uppercase">{stats.missed}</span>
             <span className="text-2xl font-bold text-red-400">{missed}</span>
           </div>
           <div className="flex flex-col items-center rounded-lg bg-black/40 px-4 py-3">
-            <span className="text-sm font-bold text-yellow-400">ERROR</span>
+            <span className="text-sm font-bold text-yellow-400 uppercase">{stats.error}</span>
             <span className="text-2xl font-bold text-yellow-400">{error}</span>
           </div>
         </div>

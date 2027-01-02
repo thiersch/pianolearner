@@ -1,0 +1,30 @@
+import { getNoteLabel, getNoteName, getNoteNameWithOctave } from '.'
+
+describe('note names', () => {
+  it('are H and B in German', () => {
+    expect(getNoteName(71, 'en')).toBe('B')
+    expect(getNoteName(71, 'de')).toBe('H')
+    expect(getNoteName(70, 'de', 'Bb')).toBe('B')
+    expect(getNoteNameWithOctave(66, 'en')).toBe('F♯4')
+    expect(getNoteNameWithOctave(66, 'de')).toBe('Fis4')
+  })
+
+  it('tell B from H in F major, where the English name omits the accidental', () => {
+    expect(getNoteName(70, 'de', 'F')).toBe('B')
+    expect(getNoteName(71, 'de', 'F')).toBe('H')
+  })
+
+  it('are right for all keys with flats and sharps', () => {
+    const getNames = (key: Parameters<typeof getNoteName>[2]) =>
+      Array.from({ length: 12 }, (_, i) => getNoteName(60 + i, 'de', key)).join(' ')
+    expect(getNames('Eb')).toBe('C Des D Es E F Ges G As A B H')
+    expect(getNames('C#')).toBe('His Cis D Dis E Eis Fis G Gis A Ais H')
+  })
+
+  it('keep the English and solfège labels', () => {
+    expect(getNoteLabel(61, 'alphabetical', 'en', 'C')).toBe('C#')
+    expect(getNoteLabel(61, 'alphabetical', 'en', 'C', true)).toBe('C')
+    expect(getNoteLabel(61, 'fixed-do', 'de', 'C')).toBe('Do#')
+    expect(getNoteLabel(70, 'alphabetical', 'de', 'F', true)).toBe('B')
+  })
+})

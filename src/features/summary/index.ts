@@ -1,16 +1,18 @@
 import { exercises, type Exercise } from '@/features/exercises'
-import type { FingerMap, HandFinger } from '@/features/fingering'
+import type { Finger, FingerMap, HandFinger } from '@/features/fingering'
 import type { Attempt } from '@/features/player'
 import { isBlack } from '@/features/theory'
 import type { SongNote } from '@/types'
 import { getRhythm, getTouch, type RhythmFinding, type TouchFinding } from './playing'
+import type { Skill } from './skill'
 
 export type { RhythmFinding, TouchFinding } from './playing'
+export type { Skill } from './skill'
 
 type HandName = 'left' | 'right'
 type FingeredNote = { time: number; midiNote: number; finger: number }
 /** What a finger has to do for a note: the move from the note before, or the chord. */
-type Skill = { move?: string; finger: string }
+type SkillKeys = { move?: string; finger: string }
 
 export type PracticeSummary = {
   total: number
@@ -24,8 +26,8 @@ export type PracticeSummary = {
   /** The exercise that trains best what went wrong. */
   recommendation?: {
     exercise: Exercise
-    /** Show it with formatFingerText. */
-    reason: string
+    /** What it trains. */
+    skill: Skill
   }
   /** What stands out about the timing, most important first. */
   rhythm: RhythmFinding[]
@@ -104,13 +106,13 @@ function getWorstPassage(mistakes: SongNote[]): { from: number; to: number } {
 }
 
 /** The skills for all notes of one hand. */
-function getSkills<T extends FingeredNote>(hand: HandName, notes: T[]): Map<T, Skill> {
+function getSkills<T extends FingeredNote>(hand: HandName, notes: T[]): Map<T, SkillKeys> {
   const steps = new Map<number, T[]>()
   for (const note of notes) {
     const time = Math.round(note.time * 1000)
     steps.set(time, [...(steps.get(time) ?? []), note])
   }
-  const skills = new Map<T, Skill>()
+  const skills = new Map<T, SkillKeys>()
   let previous: T[] = []
   for (const [, step] of [...steps].sort(([a], [b]) => a - b)) {
     const move = getMove(hand, previous, step)
@@ -180,25 +182,21 @@ function recommend(mistakes: SongNote[], fingers: FingerMap): PracticeSummary['r
       best = { score, exercise, key: main.key }
     }
   }
-  return best.score > 0 ? { exercise: best.exercise, reason: describeSkill(best.key) } : undefined
+  return best.score > 0 ? { exercise: best.exercise, skill: getSkill(best.key) } : undefined
 }
 
 const isMove = (key: string) => /[-+x~]/.test(key.split(':')[1])
 
-function describeSkill(key: string): string {
+function getSkill(key: string): Skill {
   const [hand, skill] = key.replace('#', '').split(':')
-  const fingers = skill.split(/[-+x~]/)
-  const numbers = fingers.map((finger) => `{${finger}}`)
-  const list = `${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`
-  const place = `in your ${hand} hand`
-  if (fingers.length === 1) return `finger ${numbers[0]} ${place}`
-  if (skill.includes('+')) return `pressing fingers ${list} together ${place}`
-  if (skill.includes('x')) {
-    return fingers[0] === '1'
-      ? `passing the thumb under finger ${numbers[1]} ${place}`
-      : `crossing fingers ${list} ${place}`
-  }
-  if (skill.includes('~')) return `stretching between fingers ${list} ${place}`
-  if (fingers[0] === fingers[1]) return `moving finger ${numbers[0]} to the next note ${place}`
-  return `changing between fingers ${list} ${place}`
+  const fingers = skill.split(/[-+x~]/).map(Number) as Finger[]
+  return { type: getSkillType(skill, fingers), hand: hand as HandName, fingers }
+}
+
+function getSkillType(skill: string, fingers: Finger[]): Skill['type'] {
+  if (fingers.length === 1) return 'finger'
+  if (skill.includes('+')) return 'together'
+  if (skill.includes('x')) return fingers[0] === 1 ? 'thumb-under' : 'crossing'
+  if (skill.includes('~')) return 'stretch'
+  return fingers[0] === fingers[1] ? 'same-finger' : 'change'
 }

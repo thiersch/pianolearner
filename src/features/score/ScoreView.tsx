@@ -1,13 +1,13 @@
 import {
   Finger,
   FINGER_COLORS,
-  FINGER_NAMES,
   FingeringMode,
   FingerMap,
   FINGERS,
   getFingerTextColor,
   useFingerNumbers,
 } from '@/features/fingering'
+import { useTexts } from '@/features/i18n'
 import type { KEY_SIGNATURE } from '@/features/theory'
 import { useSize } from '@/hooks'
 import type { Hand, HandSettings, Song, SongNote } from '@/types'
@@ -69,6 +69,7 @@ export function ScoreView(props: ScoreViewProps) {
   const { getTime, onSeek, onFingerChange } = props
   const { width, measureRef } = useSize()
   const { getNumber } = useFingerNumbers()
+  const texts = useTexts()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const cursorRef = useRef<HTMLDivElement>(null)
@@ -251,7 +252,7 @@ export function ScoreView(props: ScoreViewProps) {
                         <button
                           key={finger}
                           type="button"
-                          title={FINGER_NAMES[finger]}
+                          title={texts.fingers[finger]}
                           aria-pressed={assignment?.finger === finger}
                           className="size-8 rounded-full font-bold ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-black"
                           style={{
@@ -270,7 +271,7 @@ export function ScoreView(props: ScoreViewProps) {
                         className="ml-auto rounded px-1 text-gray-700 hover:underline disabled:text-gray-300"
                         onClick={() => changeFinger(undefined)}
                       >
-                        Auto
+                        {texts.score.auto}
                       </button>
                     </div>
                   )}
@@ -282,7 +283,7 @@ export function ScoreView(props: ScoreViewProps) {
                     setSelected(null)
                   }}
                 >
-                  Play from here
+                  {texts.score.playFromHere}
                 </button>
               </div>
             )}
@@ -291,11 +292,7 @@ export function ScoreView(props: ScoreViewProps) {
       </div>
       {!engraving && (
         <div className="absolute inset-0 flex items-center justify-center text-gray-500">
-          {error
-            ? 'This song could not be engraved.'
-            : score.xml
-              ? 'Engraving score…'
-              : 'This song has no notes to engrave.'}
+          {error ? texts.score.error : score.xml ? texts.score.loading : texts.score.empty}
         </div>
       )}
     </div>

@@ -1,7 +1,8 @@
+import { useTexts } from '@/features/i18n'
 import type { Hand, Song } from '@/types'
 import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
-import { FINGER_COLORS, FINGER_NAMES, FINGERS, getFingerTextColor } from './colors'
+import { FINGER_COLORS, FINGERS, getFingerTextColor } from './colors'
 import { useFingerNumbers } from './numbering'
 import type { FingerMap, HandFinger } from './types'
 
@@ -23,6 +24,7 @@ export function FingerLegend(props: FingerLegendProps) {
   const { song, fingers, hand, isColored, getTime, practiceFingers = [] } = props
   const ref = useRef<HTMLDivElement>(null)
   const { getNumber } = useFingerNumbers()
+  const texts = useTexts()
 
   useEffect(() => {
     let frame = 0
@@ -62,7 +64,7 @@ export function FingerLegend(props: FingerLegendProps) {
               <div
                 key={finger}
                 data-finger={`${side}-${finger}`}
-                title={FINGER_NAMES[finger]}
+                title={texts.fingers[finger]}
                 className={clsx(
                   'flex w-5 origin-bottom justify-center rounded-t-full rounded-b-md pt-1 text-xs font-bold transition-transform duration-75',
                   practiceFingers.length > 0 && !practiceFingers.includes(`${side}-${finger}`)
@@ -80,7 +82,7 @@ export function FingerLegend(props: FingerLegendProps) {
             ))}
           </div>
           <div className="mt-1 text-center text-[10px] font-medium text-gray-300">
-            {side === 'left' ? 'Left' : 'Right'}
+            {texts.hands[side]}
           </div>
         </div>
       ))}

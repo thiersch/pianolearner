@@ -1,4 +1,6 @@
 import { exercises } from '@/features/exercises'
+import { getExerciseText } from '@/features/exercises/texts'
+import { LANGUAGES, TEXTS } from '@/features/i18n'
 import { formatFingerText, getFingerNumber } from './numbering'
 
 describe('finger numbers', () => {
@@ -16,11 +18,33 @@ describe('finger numbers', () => {
   })
 
   it('are marked in all texts of the exercises', () => {
-    for (const { title, description } of exercises) {
-      for (const text of [title, description]) {
-        expect(text).not.toMatch(/fingers? \d|\d-\d/i)
-        expect(formatFingerText(text, true)).not.toMatch(/[{}]/)
+    for (const exercise of exercises) {
+      for (const language of LANGUAGES) {
+        const { title, description } = getExerciseText(exercise, language)
+        for (const text of [title, description]) {
+          expect(text).not.toMatch(/fingern? \d|fingers \d|\d-\d/i)
+          expect(formatFingerText(text, true)).not.toMatch(/[{}]/)
+        }
       }
+    }
+  })
+
+  it('are the same in all languages', () => {
+    const getMarks = (text: string) => text.match(/\{\d\}/g)?.sort()
+    for (const exercise of exercises) {
+      const english = getExerciseText(exercise, 'en')
+      const german = getExerciseText(exercise, 'de')
+      expect(getMarks(german.title)).toEqual(getMarks(english.title))
+      expect(getMarks(german.description)).toEqual(getMarks(english.description))
+    }
+  })
+
+  it('are marked in what an exercise trains', () => {
+    for (const { skill } of Object.values(TEXTS)) {
+      const thumb = skill({ type: 'thumb-under', hand: 'right', fingers: [1, 3] })
+      expect(thumb).toContain('{3}')
+      const chord = skill({ type: 'together', hand: 'left', fingers: [1, 3, 5] })
+      expect(chord.match(/\{\d\}/g)).toEqual(['{1}', '{3}', '{5}'])
     }
   })
 })

@@ -1,4 +1,5 @@
 import { Modal, Switch } from '@/components'
+import { useTexts } from '@/features/i18n'
 import {
   connectMidi,
   disableInputMidiDevice,
@@ -28,6 +29,7 @@ interface MidiModalProps {
 // TODO: reduce duplication between the inputs and the outputs.
 export function MidiModal(props: MidiModalProps) {
   const { isOpen, onClose } = props
+  const texts = useTexts().midi
   const { inputs, refreshInput } = useMidiInputs()
   const { outputs, refreshOutput } = useMidiOutputs()
   const [refreshing, setRefreshing] = useState(false)
@@ -60,19 +62,22 @@ export function MidiModal(props: MidiModalProps) {
           }}
         />
         <div className="flex flex-col gap-6 px-6 pt-5 pb-6">
-          <MidiSection label="Inputs" icon={<KeyboardMusic className="h-4 w-4 text-white/40" />}>
+          <MidiSection
+            label={texts.inputs}
+            icon={<KeyboardMusic className="h-4 w-4 text-white/40" />}
+          >
             <DeviceList
               emptyState={{
                 icon: <KeyboardMusic className="h-5 w-5 text-white/45" />,
-                title: 'No MIDI Input Devices Found',
-                body: 'Ensure devices are connected and powered on, then refresh.',
+                title: texts.noInputs,
+                body: texts.noInputsHelp,
               }}
               devices={
                 inputs
                   ? Array.from(inputs.values()).map((device: MIDIInput) => ({
                       id: device.id,
-                      name: device.name ?? 'Unknown device',
-                      sublabel: device.manufacturer ? device.manufacturer : 'USB Connection',
+                      name: device.name ?? texts.unknownDevice,
+                      sublabel: device.manufacturer ? device.manufacturer : texts.usb,
                       enabled: enabledInputIds.has(device.id),
                       onToggle: async () => {
                         if (enabledInputIds.has(device.id)) {
@@ -86,23 +91,23 @@ export function MidiModal(props: MidiModalProps) {
               }
             />
           </MidiSection>
-          <MidiSection label="Key test" icon={<Piano className="h-4 w-4 text-white/40" />}>
+          <MidiSection label={texts.keyTest} icon={<Piano className="h-4 w-4 text-white/40" />}>
             <MidiKeyTest />
           </MidiSection>
-          <MidiSection label="Outputs" icon={<Speaker className="h-4 w-4 text-white/40" />}>
+          <MidiSection label={texts.outputs} icon={<Speaker className="h-4 w-4 text-white/40" />}>
             <DeviceList
               emptyState={{
                 icon: <Speaker className="h-5 w-5 text-white/45" />,
-                title: 'No MIDI Output Devices Detected',
-                body: 'Verify connections or check device drivers.',
+                title: texts.noOutputs,
+                body: texts.noOutputsHelp,
               }}
               devices={
                 outputs
                   ? [
                       {
                         id: 'local',
-                        name: 'This Device',
-                        sublabel: 'Internal Synth',
+                        name: texts.thisDevice,
+                        sublabel: texts.synth,
                         enabled: audioContextEnabled,
                         onToggle: async () => {
                           if (audioContextEnabled) {
@@ -114,8 +119,8 @@ export function MidiModal(props: MidiModalProps) {
                       },
                       ...Array.from(outputs.values()).map((device) => ({
                         id: device.id,
-                        name: device.name ?? 'Unknown device',
-                        sublabel: device.manufacturer ? device.manufacturer : 'Hardware Port',
+                        name: device.name ?? texts.unknownDevice,
+                        sublabel: device.manufacturer ? device.manufacturer : texts.port,
                         enabled: enabledOutputIds.has(device.id),
                         onToggle: async () => {
                           if (enabledOutputIds.has(device.id)) {
@@ -146,9 +151,10 @@ function MidiModalHeader({
   onRefresh: () => void
   onRefreshEnd: () => void
 }) {
+  const texts = useTexts().midi
   return (
     <div className="flex items-center justify-between border-b border-white/5 px-6 py-5">
-      <h1 className="text-2xl font-semibold text-white">MIDI Settings</h1>
+      <h1 className="text-2xl font-semibold text-white">{texts.title}</h1>
       <button
         className="group flex items-center gap-2 text-sm font-medium text-white/50 transition hover:text-white/80"
         onClick={onRefresh}
@@ -158,7 +164,7 @@ function MidiModalHeader({
           onAnimationEnd={onRefreshEnd}
           className={clsx('h-4 w-4', refreshing && 'animate-spin')}
         />
-        Refresh Devices
+        {texts.refresh}
       </button>
     </div>
   )
@@ -213,6 +219,7 @@ function DeviceList({
 }
 
 function DeviceRow({ device }: { device: DeviceItem }) {
+  const texts = useTexts().midi
   return (
     <div className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.04] px-4 py-3">
       <div className="flex flex-col gap-1">
@@ -227,7 +234,7 @@ function DeviceRow({ device }: { device: DeviceItem }) {
         size="lg"
         className="text-white/60"
       >
-        <span className="sr-only">Toggle {device.name}</span>
+        <span className="sr-only">{texts.toggle(device.name)}</span>
       </Switch>
     </div>
   )
@@ -246,6 +253,7 @@ function NoDeviceFound({ icon, title, body }: { icon: ReactNode; title: string; 
 }
 
 function ModalFooter({ onClose }: { onClose: () => void }) {
+  const texts = useTexts()
   return (
     <div className="border-t border-white/5 px-6 py-4">
       <div className="flex justify-end">
@@ -253,7 +261,7 @@ function ModalFooter({ onClose }: { onClose: () => void }) {
           onClick={onClose}
           className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white/80 transition hover:bg-white/20"
         >
-          Close
+          {texts.common.close}
         </button>
       </div>
     </div>

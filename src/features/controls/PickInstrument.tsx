@@ -1,6 +1,7 @@
 import { ComboBox, ComboBoxItem } from '@/components/ComboBox'
+import { useTexts } from '@/features/i18n'
 import { gmInstruments, InstrumentName } from '@/features/synth'
-import { formatInstrumentName } from '@/utils'
+import { useInstrumentLabels } from '@/features/synth/instrument-names'
 import clsx from 'clsx'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -35,16 +36,18 @@ export function PickInstrument({
   className,
   size = 'md',
 }: PickInstrumentProps) {
-  const label = formatInstrumentName(value)
+  const texts = useTexts()
+  const getLabel = useInstrumentLabels()
+  const label = getLabel(value)
   const [inputValue, setInputValue] = useState(label)
   const lastSelectedRef = useRef<InstrumentName | null>(null)
   const items = useMemo(
     () =>
       gmInstruments.map((instrument) => ({
         id: instrument,
-        name: formatInstrumentName(instrument),
+        name: getLabel(instrument),
       })),
-    [],
+    [getLabel],
   )
 
   useEffect(() => {
@@ -78,12 +81,10 @@ export function PickInstrument({
         const nextKey = key as InstrumentName
         lastSelectedRef.current = nextKey
         onChange(nextKey)
-        const nextLabel =
-          items.find((item) => item.id === key)?.name ?? formatInstrumentName(nextKey)
-        setInputValue(nextLabel)
+        setInputValue(getLabel(nextKey))
       }}
       items={items}
-      aria-label="Select instrument"
+      aria-label={texts.settings.instrument}
     >
       {(item) => <ComboBoxItem>{item.name}</ComboBoxItem>}
     </ComboBox>

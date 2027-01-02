@@ -14,7 +14,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 6. Fortschritt für Lieder
 - [x] 6b. Finger wahlweise von 0 bis 4 zählen
 - [x] 7. Noten lesen lernen
-- [ ] 8. Deutsche Oberfläche
+- [x] 8. Deutsche Oberfläche
 - [ ] 9. Soundfonts als reine Daten
 - [ ] 10. Offline nutzen
 
@@ -22,7 +22,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 
 1. Diesen Plan lesen und den ersten offenen Schritt nehmen, nur diesen einen.
 2. Die genannten Dateien lesen. Die Vorgaben sind Vorschläge: Passt etwas nicht zum Code, anders lösen und hier notieren.
-3. Umsetzen, mit Tests für die Logik. Oberflächentexte auf Englisch (bis Schritt 8).
+3. Umsetzen, mit Tests für die Logik. Oberflächentexte auf Englisch und Deutsch (`src/features/i18n`).
 4. Prüfen (siehe unten), README ergänzen, Schritt hier abhaken und unter „Notizen“ festhalten, was spätere Schritte wissen müssen.
 5. Committen und pushen: `finger-trainer` und per Fast-Forward `main` auf `origin`, nie `upstream`.
 6. Dem Nutzer kurz berichten und auf das nächste `/clear` hinweisen.
@@ -40,6 +40,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - `src/features/summary`: wertet einen `Attempt` aus; Anzeige in `src/pages/play/components/SummaryModal.tsx`
 - `src/features/progress`: Übungspfade, Fortschritt (`exercises/progress` im localStorage), Empfehlungen
 - `src/features/exercises`: Übungen und Zufallsteil
+- `src/features/i18n`: Sprache und alle Oberflächentexte (`en.tsx`, `de.tsx`)
 - `src/features/persist`: `usePersistedState` und `Storage` (localStorage mit Cache)
 - `src/pages/play/page.tsx`, `src/pages/exercises/page.tsx`: die beiden Hauptseiten
 
@@ -218,13 +219,20 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Auf der Spielseite startet `setStartRequest` die Wiedergabe erst, wenn neue Einstellungen im `Player` angekommen sind.
   - Die tägliche Einheit wählt ihr Lied weiterhin ohne Rücksicht auf schwierige Takte.
 - **Schritt 6b:** `src/features/fingering/numbering.ts`, im Code über `useFingerNumbers()` (`getNumber`, `formatText`). Schlüssel `fingering/count-from-zero`, nicht in der Sicherung, wie die übrigen Anzeigeeinstellungen.
-  - In Texten stehen Finger als `{1}` bis `{5}`, andere Zahlen (Taktschläge, Rhythmen) ohne Klammern. Titel und Beschreibungen von Übungen und `recommendation.reason` deshalb immer mit `formatText` anzeigen. Ein Test prüft, dass in den Übungen keine Markierung fehlt.
-  - Für Schritt 8: Die Markierungen in den Übersetzungen beibehalten und den Test auf beide Sprachen ausdehnen.
+  - In Texten stehen Finger als `{1}` bis `{5}`, andere Zahlen (Taktschläge, Rhythmen) ohne Klammern. Titel und Beschreibungen von Übungen und der Text zu `recommendation.skill` deshalb immer mit `formatText` anzeigen. Ein Test prüft, dass in den Übungen keine Markierung fehlt.
 - **Schritt 7:** Logik in `src/features/reading/reading.ts`, Seite unter `/notes` (`src/pages/notes`: `Staff.tsx` zeichnet mit `sheet.ts`, `Piano.tsx` ist eine Klaviatur aus Knöpfen für Maus und Finger).
   - Aus `training` wurde nichts übernommen: `speed` und die Übersicht `training/page.tsx` waren nicht erreichbar und sind gelöscht. `training/phrases` bleibt unverlinkt bestehen.
   - Nur die erste Antwort zählt, weiter geht es erst mit der richtigen Taste (auch die Oktave muss stimmen). Neue Noten haben Gewicht 3, sichere 1, falsche oder langsame bis 9. Zeiten sind auf 10 Sekunden begrenzt.
   - F♯ und G♭ werden getrennt gelernt. Umfang je Schlüssel bis zu einer Hilfslinie (C4 bis A5, E2 bis C4). Schmale Bildschirme zeigen nur die Tasten des gefragten Schlüssels.
   - Schlüssel `reading/progress`, in der Sicherung enthalten. Runden zählen nicht als Übungstag und kommen in der täglichen Einheit nicht vor.
-  - Für Schritt 8: Notennamen stehen in `name` (`reading.ts`) und `getKeyName` (`page.tsx`); `id` ist der gespeicherte Schlüssel und darf nicht übersetzt werden. Die Kopfzeile ist bei 768 px fast voll, längere deutsche Menütexte brauchen dort eine Lösung.
+  - `id` einer Note ist der gespeicherte Schlüssel und wird nicht übersetzt, den Namen liefert `getReadingNoteName`.
+- **Schritt 8:** In einem Zug erledigt, auch Startseite, freies Spiel und „Über“. Nur das unverlinkte `training/phrases` ist noch englisch.
+  - Neuer Text: in `en.tsx` und `de.tsx` eintragen (die Typprüfung meldet fehlende) und mit `useTexts()` lesen. Sätze mit Werten sind Funktionen, damit jede Sprache ihren eigenen Satzbau hat. Anrede: du.
+  - Neue Übung: deutschen Titel und Beschreibung in `src/features/exercises/texts.de.ts` ergänzen, ein Test erinnert daran. Titel mitgelieferter Lieder stehen in `src/features/data/titles.ts`, Instrumente in `src/features/synth/instrument-names.ts`, die Seite „Über“ in `GermanArticles.tsx`.
+  - Empfehlungen enthalten keinen fertigen Satz mehr, sondern `skill` (Art, Hand, Finger); den Satz bilden die Texte.
+  - Deutsche Notennamen (H, B, Fis) in `src/features/theory/note-names.ts`. Sie richten sich nach der Tonhöhe, weil die englischen Namen die Vorzeichen der Tonart weglassen.
+  - Schlüssel `language`, nicht in der Sicherung. Ohne eigene Wahl gilt die Browsersprache.
+  - Die Kopfzeile passt bei 768 px in beiden Sprachen, mehr Menüpunkte haben dort kaum Platz.
+  - Parallele Tabs teilen sich den localStorage: Browserprüfungen, die die Sprache umschalten, nacheinander laufen lassen.
 - **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

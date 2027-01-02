@@ -6,7 +6,7 @@ import {
   PianoRollMeasurements,
 } from '@/features/drawing/piano'
 import { FINGER_COLORS, getFingerTextColor } from '@/features/fingering'
-import { getFixedDoNoteFromKey, getKey, isBlack, transposeMidi } from '@/features/theory'
+import { getKey, getNoteLabel, isBlack, transposeMidi } from '@/features/theory'
 import type { SongMeasure, SongNote } from '@/types'
 import { clamp } from '@/utils'
 import midiState from '../midi'
@@ -356,8 +356,7 @@ export function renderFallingNote(note: SongNote, state: State): void {
     ctx.fillStyle = textColor
     ctx.strokeStyle = 'black'
     ctx.textBaseline = 'bottom'
-    const key = getKey(transposed, state.keySignature)
-    const noteText = noteLabels === 'alphabetical' ? key : getFixedDoNoteFromKey(key)
+    const noteText = getNoteLabel(transposed, noteLabels, state.language, state.keySignature)
     const padding = 1
     const maxWidth = width - padding * 2
     const { fontPx, measuredWidth: textWidth } = getOptimalFontSize(

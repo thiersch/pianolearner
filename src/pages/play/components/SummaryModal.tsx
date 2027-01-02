@@ -1,24 +1,19 @@
 import Modal from '@/components/Modal'
 import { getExercisePath, type Exercise } from '@/features/exercises'
+import { useExerciseTexts } from '@/features/exercises/texts'
 import {
   Finger,
   FINGER_COLORS,
-  FINGER_NAMES,
   getFingerTextColor,
   HandFinger,
   useFingerNumbers,
 } from '@/features/fingering'
+import { useTexts, type Texts } from '@/features/i18n'
 import { usePersistedState } from '@/features/persist'
 import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
 import type { PracticeStep } from '@/features/song-progress'
-import {
-  getAccuracy,
-  type PracticeSummary,
-  type RhythmFinding,
-  type TouchFinding,
-} from '@/features/summary'
+import { getAccuracy, type PracticeSummary } from '@/features/summary'
 import { useNavigate } from 'react-router'
-import { describeMeasures, getStepLabel } from './PracticeHint'
 
 type SessionStep = {
   part: number
@@ -47,13 +42,6 @@ type SummaryModalProps = {
   onPracticeStep: (step: PracticeStep) => void
 }
 
-function getHeadline(accuracy: number) {
-  if (accuracy === 100) return 'Perfect!'
-  if (accuracy >= 90) return 'Very good!'
-  if (accuracy >= 70) return 'Well done!'
-  return 'Keep going!'
-}
-
 export function SummaryModal({
   summary,
   exerciseId,
@@ -70,6 +58,9 @@ export function SummaryModal({
   onPracticeStep,
 }: SummaryModalProps) {
   const navigate = useNavigate()
+  const allTexts = useTexts()
+  const texts = allTexts.summary
+  const getText = useExerciseTexts()
   const { formatText } = useFingerNumbers()
   const [hasRandomPart] = usePersistedState('exercises/random-part', false)
   const { total, correct, missed, wrongKeys, fingers, passage, recommendation, rhythm, touch } =
@@ -85,26 +76,29 @@ export function SummaryModal({
   const isPartDone =
     !!session &&
     (session.run >= session.runs || advice?.type === 'move-on' || advice?.type === 'change')
-  const nextLabel = session && (session.part === session.parts ? 'Finish session' : 'Next part')
+  const nextLabel =
+    session &&
+    (session.part === session.parts ? allTexts.session.finish : allTexts.session.nextPart)
   // One button is enough if both lead to the same exercise.
   const hasOwnTip =
     !session && recommendation && !isSameExercise && recommendation.exercise !== next
+  const skill = recommendation && formatText(allTexts.skill(recommendation.skill))
 
   return (
     <Modal show onClose={onClose}>
       <div className="flex flex-col gap-5 p-6">
         <div className="pr-8">
-          <h2 className="text-xl font-semibold text-gray-900">{getHeadline(accuracy)}</h2>
+          <h2 className="text-xl font-semibold text-gray-900">{texts.headline(accuracy)}</h2>
           <p className="mt-1 text-sm text-gray-600">
-            {correct} of {total} notes right the first time ({accuracy}%)
-            {missed > 0 && ` · ${missed} missed`}
-            {wrongKeys > 0 && ` · ${wrongKeys} wrong ${wrongKeys === 1 ? 'key' : 'keys'}`}
+            {texts.result(correct, total, accuracy)}
+            {missed > 0 && ` · ${texts.missed(missed)}`}
+            {wrongKeys > 0 && ` · ${texts.wrongKeys(wrongKeys)}`}
           </p>
         </div>
 
         {fingers.length > 0 && (
           <div>
-            <h3 className="text-sm font-medium text-gray-900">Most mistakes</h3>
+            <h3 className="text-sm font-medium text-gray-900">{texts.mostMistakes}</h3>
             <ul className="mt-2 flex flex-col gap-1.5">
               {fingers.map(({ key, mistakes }) => (
                 <FingerRow key={key} finger={key} mistakes={mistakes} />
@@ -113,76 +107,67 @@ export function SummaryModal({
           </div>
         )}
 
-        <Findings title="Rhythm" texts={rhythm.map(describeRhythm)} />
-        <Findings title="Touch" texts={touch.map(describeTouch)} />
+        <Findings title={texts.rhythm} texts={rhythm.map(allTexts.rhythm)} />
+        <Findings title={texts.touch} texts={touch.map(allTexts.touch)} />
 
         <div className="rounded-lg bg-violet-50 p-4 text-sm text-gray-800">
-          <h3 className="font-medium text-violet-900">{advice ? 'What next?' : 'Tip'}</h3>
+          <h3 className="font-medium text-violet-900">{advice ? texts.whatNext : texts.tip}</h3>
           {advice ? (
             <>
-              <p className="mt-1">{describeAdvice(advice, !!session)}</p>
+              <p className="mt-1">{describeAdvice(advice, !!session, allTexts)}</p>
               {next && (
                 <TipButton onClick={() => openExercise(next)}>
-                  Open {formatText(next.title)}
+                  {texts.open(getText(next).title)}
                 </TipButton>
               )}
               {advice.type === 'faster' && (
-                <TipButton onClick={onRepeatFaster}>Again, faster</TipButton>
+                <TipButton onClick={onRepeatFaster}>{texts.againFaster}</TipButton>
               )}
               {advice.type === 'stop-waiting' && (
-                <TipButton onClick={onRepeatWithoutWaiting}>Again, without waiting</TipButton>
+                <TipButton onClick={onRepeatWithoutWaiting}>{texts.againWithoutWaiting}</TipButton>
               )}
-              {hasOwnTip && (
+              {hasOwnTip && skill && (
                 <p className="mt-3">
-                  For your mistakes:{' '}
-                  <button
-                    className="cursor-pointer font-medium text-violet-700 underline"
-                    onClick={() => openExercise(recommendation.exercise)}
-                  >
-                    {formatText(recommendation.exercise.title)}
-                  </button>{' '}
-                  trains {formatText(recommendation.reason)}.
+                  {texts.forMistakes(
+                    <button
+                      className="cursor-pointer font-medium text-violet-700 underline"
+                      onClick={() => openExercise(recommendation.exercise)}
+                    >
+                      {getText(recommendation.exercise).title}
+                    </button>,
+                    skill,
+                  )}
                 </p>
               )}
             </>
-          ) : recommendation ? (
+          ) : recommendation && skill ? (
             <>
               <p className="mt-1">
-                {isSameExercise ? 'Repeat this exercise, a bit slower' : 'Practice '}
-                {!isSameExercise && <strong>{formatText(recommendation.exercise.title)}</strong>}.
-                It trains {formatText(recommendation.reason)}.
+                {isSameExercise
+                  ? texts.repeatTip(skill)
+                  : texts.practiceTip(
+                      <strong>{getText(recommendation.exercise).title}</strong>,
+                      skill,
+                    )}
               </p>
               {!isSameExercise && !session && (
                 <TipButton onClick={() => openExercise(recommendation.exercise)}>
-                  Open this exercise
+                  {texts.openExercise}
                 </TipButton>
               )}
             </>
           ) : (
-            <p className="mt-1">
-              No mistakes.{' '}
-              {session
-                ? 'Once more, or go on with your session.'
-                : 'Try it a bit faster, or move on to something new.'}
-            </p>
+            <p className="mt-1">{session ? texts.noMistakesInSession : texts.noMistakes}</p>
           )}
-          {exerciseId && !advice && (
-            <p className="mt-3 text-gray-600">
-              This run doesn't count as progress, because you didn't play all notes of the exercise.
-            </p>
-          )}
+          {exerciseId && !advice && <p className="mt-3 text-gray-600">{texts.incomplete}</p>}
         </div>
 
         {practiceStep && (
           <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
-            <h3 className="font-medium text-violet-900">Hard measures</h3>
-            <p className="mt-1">
-              {describeMeasures(practiceStep)} didn't go well yet.
-              {practiceStep.hand !== 'both' && ' Start with one hand.'} The tempo rises when it
-              works.
-            </p>
+            <h3 className="font-medium text-violet-900">{texts.hardMeasures}</h3>
+            <p className="mt-1">{texts.hardMeasuresText(practiceStep)}</p>
             <TipButton onClick={() => onPracticeStep(practiceStep)}>
-              {getStepLabel(practiceStep)}
+              {allTexts.hint.practice(practiceStep)}
             </TipButton>
           </div>
         )}
@@ -190,12 +175,10 @@ export function SummaryModal({
         {session && (
           <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
             <h3 className="font-medium text-violet-900">
-              Daily session: part {session.part} of {session.parts}
+              {texts.session(session.part, session.parts)}
             </h3>
             <p className="mt-1">
-              {isPartDone
-                ? 'This part is done.'
-                : `Run ${session.run} of ${session.runs}. You can also go on right away.`}
+              {isPartDone ? texts.partDone : texts.run(session.run, session.runs)}
             </p>
             {isPartDone ? (
               <TipButton onClick={session.onNext}>{nextLabel}</TipButton>
@@ -208,15 +191,13 @@ export function SummaryModal({
         )}
 
         <div className="flex flex-wrap gap-2">
-          <ActionButton onClick={onRepeat}>Play again</ActionButton>
+          <ActionButton onClick={onRepeat}>{allTexts.common.playAgain}</ActionButton>
           {recommendation && canSlowDown && (
-            <ActionButton onClick={onRepeatSlower}>Again, slower</ActionButton>
+            <ActionButton onClick={onRepeatSlower}>{texts.againSlower}</ActionButton>
           )}
           {passage && !practiceStep && (
             <ActionButton onClick={() => onPracticePassage(passage.from, passage.to)}>
-              {passage.from === passage.to
-                ? `Loop measure ${passage.from}`
-                : `Loop measures ${passage.from}–${passage.to}`}
+              {texts.loop(passage.from, passage.to)}
             </ActionButton>
           )}
         </div>
@@ -225,57 +206,23 @@ export function SummaryModal({
   )
 }
 
-function describeAdvice(advice: Advice, isInSession: boolean): string {
+function describeAdvice(advice: Advice, isInSession: boolean, { advice: texts }: Texts): string {
   switch (advice.type) {
     case 'move-on':
-      if (isInSession) return 'You have mastered this exercise.'
-      return advice.next
-        ? 'You have mastered this exercise and can move on.'
-        : 'You have mastered this exercise and all others. Time for a new song!'
+      if (isInSession) return texts.mastered
+      return advice.next ? texts.moveOn : texts.allMastered
     case 'change':
-      if (isInSession) return 'This one is still too hard. Go on and come back to it later.'
-      return advice.next
-        ? 'This one is still too hard. Practice something else first and come back later.'
-        : 'This one is still hard. Play it much slower, or one hand at a time.'
+      if (isInSession) return texts.changeInSession
+      return advice.next ? texts.change : texts.hard
     case 'repeat':
-      return `Repeat this exercise, a bit slower, until at least ${CLEAN_ACCURACY}% of the notes are right.`
+      return texts.repeat(CLEAN_ACCURACY)
     case 'stop-waiting':
-      return 'The notes are right. Now play in time, without the app waiting for you.'
+      return texts.stopWaiting
     case 'faster':
-      return 'That was clean. Now go up to the full speed step by step.'
+      return texts.faster
     case 'once-more':
-      return 'That was clean. Do it once more at full speed, then move on.'
+      return texts.onceMore
   }
-}
-
-function describeRhythm(finding: RhythmFinding): string {
-  switch (finding.type) {
-    case 'uneven':
-      return `Your timing is uneven: the notes are about ${finding.ms} ms too early or too late. Play slower, or turn on the metronome.`
-    case 'hands': {
-      const second = finding.first === 'left' ? 'right' : 'left'
-      return `Your ${finding.first} hand plays about ${finding.ms} ms before your ${second} hand.`
-    }
-    case 'finger':
-      return `Your ${getFingerName(finding)} is about ${finding.ms} ms ${finding.direction}, compared with the other fingers of this hand.`
-    case 'shift':
-      return `You play about ${finding.ms} ms too ${finding.direction} throughout.${
-        finding.direction === 'late'
-          ? ' If that happens every time, it may be the delay of your keyboard.'
-          : ''
-      }`
-    case 'steady':
-      return 'Your timing is nice and even.'
-  }
-}
-
-function describeTouch(finding: TouchFinding): string {
-  return `Your ${getFingerName(finding)} plays about ${finding.percent}% ${finding.direction} than the other fingers of this hand.`
-}
-
-function getFingerName({ hand, finger }: { hand: 'left' | 'right'; finger: Finger }): string {
-  const name = FINGER_NAMES[finger].toLowerCase()
-  return `${hand} ${finger === 1 ? name : `${name} finger`}`
 }
 
 function Findings({ title, texts }: { title: string; texts: string[] }) {
@@ -306,6 +253,7 @@ function TipButton({ onClick, children }: { onClick: () => void; children: React
 function FingerRow({ finger: key, mistakes }: { finger: HandFinger; mistakes: number }) {
   const [hand, number] = key.split('-') as ['left' | 'right', string]
   const finger = Number(number) as Finger
+  const texts = useTexts()
   const { getNumber } = useFingerNumbers()
   return (
     <li className="flex items-center gap-2 text-sm text-gray-700">
@@ -315,10 +263,8 @@ function FingerRow({ finger: key, mistakes }: { finger: HandFinger; mistakes: nu
       >
         {getNumber(finger)}
       </span>
-      {FINGER_NAMES[finger]}, {hand} hand
-      <span className="ml-auto tabular-nums">
-        {mistakes} {mistakes === 1 ? 'note' : 'notes'}
-      </span>
+      {texts.fingerRow({ hand, finger })}
+      <span className="ml-auto tabular-nums">{texts.summary.notes(mistakes)}</span>
     </li>
   )
 }

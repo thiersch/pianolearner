@@ -1,23 +1,34 @@
 import { Sizer } from '@/components'
-import { LucideGithub as GitHub, Logo, Menu, Youtube } from '@/icons'
+import { useLanguageState, useTexts, type Language } from '@/features/i18n'
+import { LucideGithub as GitHub, Languages, Logo, Menu, Youtube } from '@/icons'
 import clsx from 'clsx'
 import { PropsWithChildren } from 'react'
 import { Button, MenuItem, MenuTrigger, Menu as RacMenu, Separator } from 'react-aria-components'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Popover } from './Popover'
 
-type NavItem = { route: string; label: string }
-const navItems: NavItem[] = [
-  { route: '/songs', label: 'Learn a song' },
-  { route: '/exercises', label: 'Finger exercises' },
-  { route: '/notes', label: 'Read notes' },
-  { route: '/freeplay', label: 'Free play' },
+const navItems = [
+  { route: '/songs', text: 'songs' },
+  { route: '/exercises', text: 'exercises' },
+  { route: '/notes', text: 'notes' },
+  { route: '/freeplay', text: 'freeplay' },
   // TODO: launch phrases.
-  // { route: '/training/phrases', label: 'Training' },
-  { route: '/about', label: 'About' },
-]
+  // { route: '/training/phrases', text: 'phrases' },
+  { route: '/about', text: 'about' },
+] as const
+
+const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', de: 'Deutsch' }
+
+/** The app speaks two languages, so there is only one other to switch to. */
+function useOtherLanguage() {
+  const [language, setLanguage] = useLanguageState()
+  const other: Language = language === 'de' ? 'en' : 'de'
+  return { other, name: LANGUAGE_NAMES[other], switchLanguage: () => setLanguage(other) }
+}
 
 export default function AppBar() {
+  const texts = useTexts()
+  const { other, name, switchLanguage } = useOtherLanguage()
   return (
     <div
       className="relative flex h-[50px] min-h-[50px] flex-col justify-center bg-violet-600 shadow-sm"
@@ -42,13 +53,23 @@ export default function AppBar() {
             return (
               <NavItem
                 to={nav.route}
-                key={nav.label}
-                label={nav.label}
+                key={nav.route}
+                label={texts.nav[nav.text]}
                 activeClassName="bg-violet-700/90 text-white"
               />
             )
           })}
           <div className="ml-auto flex items-center pr-4 lg:gap-3 lg:pr-0">
+            <button
+              type="button"
+              lang={other}
+              title={name}
+              aria-label={name}
+              onClick={switchLanguage}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-white uppercase transition-colors hover:bg-violet-700/90 active:bg-violet-800/90"
+            >
+              {other}
+            </button>
             <NavIconButton
               to={'https://www.youtube.com/channel/UCGf2AlCRD3ZCc8ahkqBMtqA'}
               label="YouTube"
@@ -72,10 +93,11 @@ export default function AppBar() {
 
 function SmallWindowNav() {
   const navigate = useNavigate()
-  const currentRoute = useLocation().pathname
+  const texts = useTexts()
+  const { other, name, switchLanguage } = useOtherLanguage()
   return (
     <MenuTrigger>
-      <Button aria-label="Open menu" className="inline-flex">
+      <Button aria-label={texts.nav.openMenu} className="inline-flex">
         <Menu height={24} width={24} className="block text-white" />
       </Button>
       <Popover className="w-[min(90vw,360px)] rounded-2xl border border-white/10 bg-violet-900/95 p-2 shadow-xl backdrop-blur">
@@ -83,18 +105,26 @@ function SmallWindowNav() {
           {navItems.map((nav) => {
             return (
               <MenuItem
-                key={nav.label}
+                key={nav.route}
                 onAction={() => navigate(nav.route)}
                 className={clsx(
                   'flex w-full items-center rounded-xl px-3 py-2 text-base font-medium text-white/90 transition outline-none',
                   'data-[focused]:bg-white/15 data-[pressed]:bg-white/10',
                 )}
               >
-                {nav.label}
+                {texts.nav[nav.text]}
               </MenuItem>
             )
           })}
           <Separator className="mx-2 my-1 border-t border-white/10" />
+          <MenuItem
+            lang={other}
+            onAction={switchLanguage}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-white/80 transition outline-none data-[focused]:bg-white/15 data-[pressed]:bg-white/10"
+          >
+            <Languages size={18} />
+            {name}
+          </MenuItem>
           <MenuItem
             href="https://github.com/sightread/sightread"
             target="_blank"
@@ -132,7 +162,7 @@ function NavItem(
     <Link
       to={props.to}
       className={clsx(
-        'inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-violet-700/90 active:bg-violet-800/90',
+        'inline-flex items-center justify-center rounded-md px-2 py-1.5 text-sm font-medium text-white transition-colors hover:bg-violet-700/90 active:bg-violet-800/90 lg:px-3',
         props.className,
         currentRoute === props.to && (props.activeClassName || 'font-bold'),
       )}

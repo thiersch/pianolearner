@@ -1,6 +1,7 @@
 import { getPianoRollMeasurements } from '@/features/drawing'
+import { useLanguage, useTexts } from '@/features/i18n'
 import midiState from '@/features/midi'
-import { getKey, getNote, getOctave, isBlack } from '@/features/theory'
+import { getNote, getNoteNameWithOctave, getOctave, isBlack } from '@/features/theory'
 import { useSize } from '@/hooks'
 import type { Clef } from '@/types'
 import clsx from 'clsx'
@@ -22,6 +23,8 @@ type PianoProps = {
 
 /** A piano for the mouse or touch. Its keys arrive like those of a MIDI keyboard. */
 export function Piano({ clefs, clef, rightKey, wrongKey }: PianoProps) {
+  const texts = useTexts()
+  const language = useLanguage()
   const { width, measureRef } = useSize()
   const ranges = (width < MIN_WIDTH_FOR_ALL_KEYS ? [clef] : clefs).map((clef) => KEYS[clef])
   const { lanes, whiteHeight, blackHeight } = getPianoRollMeasurements(width, {
@@ -33,7 +36,7 @@ export function Piano({ clefs, clef, rightKey, wrongKey }: PianoProps) {
     <div
       ref={measureRef}
       role="group"
-      aria-label="Piano"
+      aria-label={texts.notes.piano}
       className="relative w-full touch-none select-none"
       style={{ height: whiteHeight }}
     >
@@ -43,7 +46,7 @@ export function Piano({ clefs, clef, rightKey, wrongKey }: PianoProps) {
           key={key}
           type="button"
           tabIndex={-1}
-          aria-label={getKey(key) + getOctave(key)}
+          aria-label={getNoteNameWithOctave(key, language)}
           onPointerDown={(e) => press(key, e.pointerId)}
           className={clsx(
             'absolute top-0 flex items-end justify-center rounded-b border border-gray-500 pb-1 text-[10px] text-gray-500',

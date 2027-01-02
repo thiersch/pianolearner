@@ -1,5 +1,6 @@
 import { Tooltip } from '@/components'
 import { PickInstrument } from '@/features/controls'
+import { useTexts } from '@/features/i18n'
 import { InstrumentName } from '@/features/synth'
 import { ArrowLeft, KeyboardMusic, StartRecord, StopRecord } from '@/icons'
 import { ButtonWithTooltip } from '@/pages/play/components/TopBar'
@@ -27,12 +28,15 @@ export default function TopBar({
   onClickMidi,
   onClickRecord,
 }: TopBarProps) {
-  const recordTooltip = isRecordingAudio ? 'Stop recording' : 'Start recording audio'
+  const texts = useTexts()
+  const recordTooltip = isRecordingAudio
+    ? texts.freeplay.stopRecording
+    : texts.freeplay.startRecording
 
   return (
     <div className="relative z-10 h-14 w-screen border-b border-[#20222a] bg-[#15161b] px-4">
       <div className="flex h-full items-center gap-4 text-white">
-        <ButtonWithTooltip tooltip="Back">
+        <ButtonWithTooltip tooltip={texts.common.back}>
           <Link to="/">
             <ArrowLeft size={24} />
           </Link>
@@ -44,7 +48,7 @@ export default function TopBar({
           onClick={onClickRecord}
         />
         <PillActionButton
-          tooltip="Choose a MIDI device"
+          tooltip={texts.play.chooseMidi}
           onClick={onClickMidi}
           icon={<KeyboardMusic />}
         >
@@ -53,7 +57,7 @@ export default function TopBar({
         <PickInstrument
           className="w-auto min-w-[160px]"
           isLoading={isLoading}
-          errorMessage={isError ? 'Error loading instruments' : undefined}
+          errorMessage={isError ? texts.freeplay.instrumentError : undefined}
           value={value}
           onChange={onChange}
         />
@@ -70,6 +74,7 @@ type RecordPillButtonProps = {
 }
 
 function RecordPillButton({ isRecording, tooltip, onClick, className }: RecordPillButtonProps) {
+  const texts = useTexts()
   return (
     <TooltipTrigger>
       <button
@@ -89,7 +94,7 @@ function RecordPillButton({ isRecording, tooltip, onClick, className }: RecordPi
         ) : (
           <StartRecord size={14} className="text-red-500" />
         )}
-        <span>Record</span>
+        <span>{texts.freeplay.record}</span>
       </button>
       <Tooltip>{tooltip}</Tooltip>
     </TooltipTrigger>

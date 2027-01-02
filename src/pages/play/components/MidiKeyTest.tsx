@@ -1,3 +1,4 @@
+import { useLanguage, useTexts } from '@/features/i18n'
 import {
   connectMidi,
   enabledInputIdsAtom,
@@ -5,11 +6,9 @@ import {
   midiMonitorAtom,
   midiStatusAtom,
 } from '@/features/midi'
-import { getKey, getOctave } from '@/features/theory'
+import { getNoteNameWithOctave } from '@/features/theory'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
-
-const noteName = (note: number) => `${getKey(note)}${getOctave(note)}`
 
 type Result = { tone: 'ok' | 'waiting' | 'problem'; title: string; help?: string }
 
@@ -21,6 +20,8 @@ const TONE_CLASSES: Record<Result['tone'], string> = {
 
 /** Shows whether key presses of a connected MIDI keyboard reach the app, and if not, why. */
 export function MidiKeyTest() {
+  const texts = useTexts().keyTest
+  const language = useLanguage()
   const result = useTestResult()
   const inputs = useAtomValue(midiInputsAtom)
   const { heldNotes } = useAtomValue(midiMonitorAtom)
@@ -41,20 +42,20 @@ export function MidiKeyTest() {
           .sort((a, b) => a - b)
           .map((note) => (
             <span key={note} className="rounded bg-violet-600 px-2 py-1 text-xs font-bold">
-              {noteName(note)}
+              {getNoteNameWithOctave(note, language)}
             </span>
           ))}
       </div>
       <div className="mt-2 flex items-center justify-between gap-3">
         <span className="min-w-0 truncate text-xs text-gray-500">
-          {inputs.map((input) => input.name).join(', ') || 'No device'}
+          {inputs.map((input) => input.name).join(', ') || texts.noDevice}
         </span>
         <button
           type="button"
           className="shrink-0 rounded-md border border-[#3a3444] px-2 py-1 text-xs text-gray-300 hover:text-white"
           onClick={connectMidi}
         >
-          Search again
+          {texts.searchAgain}
         </button>
       </div>
     </div>
@@ -62,6 +63,8 @@ export function MidiKeyTest() {
 }
 
 function useTestResult(): Result {
+  const texts = useTexts().keyTest
+  const language = useLanguage()
   const status = useAtomValue(midiStatusAtom)
   const inputs = useAtomValue(midiInputsAtom)
   const enabledIds = useAtomValue(enabledInputIdsAtom)
@@ -70,61 +73,61 @@ function useTestResult(): Result {
   if (status === 'unsupported') {
     return {
       tone: 'problem',
-      title: 'This browser cannot use MIDI keyboards here',
-      help: 'Open the app in Chrome or Edge, via https or localhost.',
+      title: texts.unsupported,
+      help: texts.unsupportedHelp,
     }
   }
   if (status === 'blocked') {
     return {
       tone: 'problem',
-      title: 'The browser did not allow MIDI access',
-      help: 'Allow MIDI for this page in the browser’s site settings, then search again. If that does not help, try Chrome or Edge.',
+      title: texts.blocked,
+      help: texts.blockedHelp,
     }
   }
   if (status === 'connecting') {
     return {
       tone: 'waiting',
-      title: 'Waiting for MIDI access',
-      help: 'If the browser asks for permission, allow it.',
+      title: texts.connecting,
+      help: texts.connectingHelp,
     }
   }
   if (lastKey) {
     return {
       tone: 'ok',
-      title: `It works: ${noteName(lastKey.note)}, strength ${lastKey.velocity} of 127`,
-      help: `${keyCount} key ${keyCount === 1 ? 'press' : 'presses'} received`,
+      title: texts.works(getNoteNameWithOctave(lastKey.note, language), lastKey.velocity),
+      help: texts.received(keyCount),
     }
   }
   if (inputs.length === 0) {
     return {
       tone: 'problem',
-      title: 'No MIDI keyboard found',
-      help: 'Check the cable and that the keyboard is switched on.',
+      title: texts.notFound,
+      help: texts.notFoundHelp,
     }
   }
   if (!inputs.some((input) => enabledIds.has(input.id))) {
     return inputs.some((input) => input.failed)
       ? {
           tone: 'problem',
-          title: 'The keyboard could not be opened',
-          help: 'Another program or browser may be using it. Close that, then search again.',
+          title: texts.failed,
+          help: texts.failedHelp,
         }
       : {
           tone: 'problem',
-          title: 'The keyboard is switched off in the app',
-          help: 'Switch it on under “Inputs” in the MIDI settings (top bar).',
+          title: texts.off,
+          help: texts.offHelp,
         }
   }
   if (otherSignal) {
     return {
       tone: 'waiting',
-      title: 'Connected, but no piano key yet',
-      help: 'A button, slider or pedal was received. Now press a piano key.',
+      title: texts.noKeyYet,
+      help: texts.noKeyYetHelp,
     }
   }
   return {
     tone: 'waiting',
-    title: 'Press a key on your keyboard',
-    help: 'If nothing happens here, another program or browser may be using the keyboard.',
+    title: texts.press,
+    help: texts.pressHelp,
   }
 }

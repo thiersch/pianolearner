@@ -1,3 +1,4 @@
+import { useTexts } from '@/features/i18n'
 import { cn } from '@/utils'
 import React, { PropsWithChildren } from 'react'
 import Sizer from './Sizer'
@@ -9,17 +10,18 @@ function MaxWidthWrapper(props: PropsWithChildren<{ as?: any; className?: string
 }
 
 export function MarketingFooter() {
+  const texts = useTexts()
   return (
     <footer
       className="bg-foreground/[0.02] dark:bg-foreground/[0.01] w-full border-t border-gray-200 dark:border-gray-800"
       aria-labelledby="footer-heading"
     >
       <h2 id="footer-heading" className="sr-only">
-        Footer
+        {texts.footer}
       </h2>
       <MaxWidthWrapper className="mx-auto w-full py-4">
         <div className="text-muted-foreground text-center text-xs sm:text-left">
-          © 2025 Sightread Studio, LLC. All rights reserved.
+          © 2025 Sightread Studio, LLC. {texts.rights}
         </div>
       </MaxWidthWrapper>
     </footer>

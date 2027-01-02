@@ -21,14 +21,7 @@ import {
 } from '../drawing/sheet'
 import midiState from '../midi'
 import { isHitNote, isMissedNote } from '../player'
-import {
-  getFixedDoNoteFromKey,
-  getKey,
-  getKeyDetails,
-  getNote,
-  glyphs,
-  transposeMidi,
-} from '../theory'
+import { getKey, getKeyDetails, getNote, getNoteLabel, glyphs, transposeMidi } from '../theory'
 import { GivenState } from './canvas-renderer'
 import { CanvasItem, getItemsInView, isPlayedByApp, Viewport } from './utils'
 
@@ -310,7 +303,7 @@ function renderSheetNote(state: State, note: SongNote): void {
     ctx.fillText(String(number), canvasX + FINGER_OFFSET_X, canvasY + 1)
     if (state.noteLabels !== 'none') {
       // The finger takes the place of the label, which moves next to the note.
-      const label = state.noteLabels === 'alphabetical' ? key : getFixedDoNoteFromKey(key)
+      const label = getNoteLabel(transposed, state.noteLabels, state.language, state.keySignature)
       ctx.textAlign = 'left'
       ctx.font = `bold 11px ${TEXT_FONT}`
       ctx.lineWidth = 3
@@ -323,9 +316,14 @@ function renderSheetNote(state: State, note: SongNote): void {
   } else if (state.noteLabels !== 'none') {
     ctx.font = `9px ${TEXT_FONT}`
     ctx.fillStyle = 'white'
-    const step = key[0]
-    const noteText = state.noteLabels === 'alphabetical' ? step : getFixedDoNoteFromKey(step)
-    const xOffset = state.noteLabels === 'alphabetical' ? 0 : 3
+    const noteText = getNoteLabel(
+      transposed,
+      state.noteLabels,
+      state.language,
+      state.keySignature,
+      true,
+    )
+    const xOffset = noteText.length > 1 ? 3 : 0
     ctx.fillText(noteText, canvasX - xOffset, canvasY + 3)
   }
   ctx.restore()
@@ -383,8 +381,13 @@ function renderMidiPressedKeys(state: State, inRange: (SongNote | SongMeasure)[]
     if (state.noteLabels !== 'none') {
       ctx.font = `9px ${TEXT_FONT}`
       ctx.fillStyle = 'white'
-      const step = key[0]
-      const noteText = state.noteLabels === 'alphabetical' ? step : getFixedDoNoteFromKey(step)
+      const noteText = getNoteLabel(
+        note,
+        state.noteLabels,
+        state.language,
+        state.keySignature,
+        true,
+      )
       ctx.fillText(noteText, canvasX, canvasY + 3)
     }
   }

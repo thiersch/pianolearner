@@ -1,13 +1,6 @@
 import type { Finger } from './types'
 
 export const FINGERS: Finger[] = [1, 2, 3, 4, 5]
-export const FINGER_NAMES: Record<Finger, string> = {
-  1: 'Thumb',
-  2: 'Index',
-  3: 'Middle',
-  4: 'Ring',
-  5: 'Little',
-}
 
 // The same finger keeps the same hue in both hands (as on touch-typing charts). The left hand
 // uses the deeper shade, so that all ten fingers still have a color of their own.

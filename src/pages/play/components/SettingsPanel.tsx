@@ -3,7 +3,6 @@ import { SelectItem } from '@/components/Select'
 import { PickInstrument } from '@/features/controls'
 import {
   FINGER_COLORS,
-  FINGER_NAMES,
   FINGERS,
   getFingerTextColor,
   useCountFromZero,
@@ -11,11 +10,12 @@ import {
   type FingeringMode,
   type HandFinger,
 } from '@/features/fingering'
+import { getLocale, useLanguage, useTexts } from '@/features/i18n'
 import { Player, usePlayer } from '@/features/player'
 import { HAND_COLORS } from '@/features/SongVisualization/handColors'
 import { getDefaultSongSettings } from '@/features/SongVisualization/utils'
 import { InstrumentName } from '@/features/synth'
-import { getKeySignatures, KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
+import { getGermanName, getKeySignatures, KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
 import { useOnUnmount } from '@/hooks'
 import { Metronome as MetronomeIcon } from '@/icons'
 import { Song, SongConfig, VisualizationMode } from '@/types'
@@ -64,9 +64,16 @@ const TRANSPOSE_OPTIONS = Array.from({ length: 25 }, (_, index) => index - 12).m
   name: value === 0 ? '0' : value > 0 ? `+${value}` : value.toString(),
 }))
 
+/** E.g. 'Fis' for F# */
+const getGermanKey = ([step, accidental]: string) =>
+  getGermanName(step, accidental === '#' ? 1 : accidental === 'b' ? -1 : 0)
+
 const miniPlayer = new Player(getDefaultStore())
 
 export default function SettingsPanel(props: SidebarProps) {
+  const texts = useTexts().settings
+  const { fingerButton, common } = useTexts()
+  const language = useLanguage()
   const { left, right, visualization, waiting, noteLabels, coloredNotes, keySignature, transpose } =
     props.config
   const { onClose, onLoopToggled, isLooping } = props
@@ -273,9 +280,10 @@ export default function SettingsPanel(props: SidebarProps) {
   return (
     <div className="flex h-full w-full flex-col text-white">
       <div className="flex items-center justify-between border-b border-[#2b2a33] px-4 py-3">
-        <h2 className="text-base font-semibold tracking-tight">Settings</h2>
+        <h2 className="text-base font-semibold tracking-tight">{texts.title}</h2>
         <button
           type="button"
+          aria-label={common.close}
           className="flex size-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-white/10 hover:text-white"
           onClick={onClose}
         >
@@ -283,15 +291,18 @@ export default function SettingsPanel(props: SidebarProps) {
         </button>
       </div>
       <div className="flex-1 overflow-y-auto pt-0">
-        <Section title="Playback" icon={<AudioWaveform className="h-4 w-4 text-violet-300" />}>
+        <Section
+          title={texts.playback}
+          icon={<AudioWaveform className="h-4 w-4 text-violet-300" />}
+        >
           <SettingRow
             icon={<Gauge className="h-4 w-4" />}
-            title="Speed"
-            subtitle={`BPM ${Math.round(bpm)}`}
+            title={texts.speed}
+            subtitle={texts.bpm(Math.round(bpm))}
           >
             <div className="flex items-center gap-2">
               <Select
-                aria-label="Speed preset"
+                aria-label={texts.speedPreset}
                 className="w-16"
                 size="sm"
                 selectedKey={presetValue.toString()}
@@ -307,17 +318,14 @@ export default function SettingsPanel(props: SidebarProps) {
 
           <SettingRow
             icon={<Repeat className="h-4 w-4" />}
-            title="Loop Section"
-            subtitle="Repeat selected bars"
+            title={texts.loop}
+            subtitle={texts.loopHelp}
           >
             <SidebarSwitch isSelected={isLooping} onChange={onLoopToggled} />
           </SettingRow>
           {isLooping && (
             <div className="ml-2 border-l border-[#2b2a33] pl-9">
-              <SettingRow
-                title="Automatic tempo"
-                subtitle="Faster when clean, slower after mistakes"
-              >
+              <SettingRow title={texts.autoTempo} subtitle={texts.autoTempoHelp}>
                 <SidebarSwitch
                   isSelected={!!props.config.autoTempo && !waiting}
                   onChange={(autoTempo) =>
@@ -335,8 +343,8 @@ export default function SettingsPanel(props: SidebarProps) {
 
           <SettingRow
             icon={<Hourglass className="h-4 w-4" />}
-            title="Wait Mode"
-            subtitle="Pause until correct note"
+            title={texts.wait}
+            subtitle={texts.waitHelp}
           >
             <SidebarSwitch isSelected={waiting} onChange={handleWaiting} />
           </SettingRow>
@@ -344,15 +352,15 @@ export default function SettingsPanel(props: SidebarProps) {
           <div className="space-y-4">
             <SettingRow
               icon={<MetronomeIcon className="h-4 w-4" />}
-              title="Metronome"
-              subtitle="Keep time while playing"
+              title={texts.metronome}
+              subtitle={texts.metronomeHelp}
             >
               <SidebarSwitch isSelected={metronomeEnabled} onChange={toggleMetronome} />
             </SettingRow>
             {metronomeEnabled && (
               <div className="ml-2 space-y-4 border-l border-[#2b2a33] pl-9">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-white">Volume</label>
+                  <label className="text-xs font-medium text-white">{texts.volume}</label>
                   <SegmentedToggle
                     className="w-[140px]"
                     value={
@@ -366,16 +374,16 @@ export default function SettingsPanel(props: SidebarProps) {
                       })
                     }}
                     options={[
-                      { id: 'low', label: 'low' },
-                      { id: 'med', label: 'med' },
-                      { id: 'high', label: 'high' },
+                      { id: 'low', label: texts.volumes.low },
+                      { id: 'med', label: texts.volumes.med },
+                      { id: 'high', label: texts.volumes.high },
                     ]}
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-white">Speed</label>
+                  <label className="text-xs font-medium text-white">{texts.speed}</label>
                   <Select
-                    aria-label="Metronome speed"
+                    aria-label={texts.metronomeSpeed}
                     className="w-auto"
                     size="sm"
                     selectedKey={
@@ -397,7 +405,7 @@ export default function SettingsPanel(props: SidebarProps) {
                     {(item) => <SelectItem>{item.name}</SelectItem>}
                   </Select>
                 </div>
-                <SettingRow title="Emphasize first beat" titleClassName="text-[11px] font-medium">
+                <SettingRow title={texts.emphasizeFirst} titleClassName="text-[11px] font-medium">
                   <SidebarSwitch
                     size="sm"
                     isSelected={emphasizeFirst}
@@ -415,17 +423,17 @@ export default function SettingsPanel(props: SidebarProps) {
 
           <SettingRow
             icon={<Hand className="h-4 w-4" />}
-            title="Hands"
-            subtitle="Select active hands"
+            title={texts.hands}
+            subtitle={texts.handsHelp}
           >
             <SegmentedToggle
               className="w-[160px]"
               value={handsMode}
               onChange={(value) => setHands(value as typeof handsMode)}
               options={[
-                { id: 'both', label: 'both' },
-                { id: 'left', label: 'left' },
-                { id: 'right', label: 'right' },
+                { id: 'both', label: texts.handOptions.both },
+                { id: 'left', label: texts.handOptions.left },
+                { id: 'right', label: texts.handOptions.right },
               ]}
             />
           </SettingRow>
@@ -433,11 +441,9 @@ export default function SettingsPanel(props: SidebarProps) {
           <div>
             <SettingRow
               icon={<Fingerprint className="h-4 w-4" />}
-              title="Practice fingers"
+              title={texts.practiceFingers}
               subtitle={
-                practiceFingers.length > 0
-                  ? 'The app plays all other notes'
-                  : 'Pick fingers to play only their notes'
+                practiceFingers.length > 0 ? texts.practiceFingersActive : texts.practiceFingersHelp
               }
             >
               {practiceFingers.length > 0 && (
@@ -446,17 +452,22 @@ export default function SettingsPanel(props: SidebarProps) {
                   className="rounded-md border border-[#3a3444] px-2 py-1 text-xs text-gray-300 hover:text-white"
                   onClick={() => props.onChange({ ...props.config, practiceFingers: [] })}
                 >
-                  All
+                  {texts.allFingers}
                 </button>
               )}
             </SettingRow>
             <div className="mt-2 flex justify-between">
               {(['left', 'right'] as const).map((side) => (
-                <div key={side} role="group" aria-label={`${side} hand`} className="flex gap-1">
+                <div
+                  key={side}
+                  role="group"
+                  aria-label={texts.fingersOf[side]}
+                  className="flex gap-1"
+                >
                   {(side === 'left' ? [...FINGERS].reverse() : FINGERS).map((finger) => {
                     const key: HandFinger = `${side}-${finger}`
                     const isSelected = practiceFingers.includes(key)
-                    const name = `${side === 'left' ? 'Left' : 'Right'} ${FINGER_NAMES[finger].toLowerCase()}`
+                    const name = fingerButton({ hand: side, finger })
                     return (
                       <button
                         key={key}
@@ -488,8 +499,8 @@ export default function SettingsPanel(props: SidebarProps) {
 
           <SettingRow
             icon={<Timer className="h-4 w-4" />}
-            title="Countdown"
-            subtitle="Begin with a countdown"
+            title={texts.countdown}
+            subtitle={texts.countdownHelp}
           >
             <SidebarSwitch
               isSelected={countdownEnabled}
@@ -504,11 +515,11 @@ export default function SettingsPanel(props: SidebarProps) {
 
           <SettingRow
             icon={<Key className="h-4 w-4" />}
-            title="Transpose"
-            subtitle="Shift semitones"
+            title={texts.transpose}
+            subtitle={texts.transposeHelp}
           >
             <Select
-              aria-label="Transpose"
+              aria-label={texts.transpose}
               className="w-16"
               size="sm"
               selectedKey={(transpose ?? 0).toString()}
@@ -522,19 +533,21 @@ export default function SettingsPanel(props: SidebarProps) {
           </SettingRow>
         </Section>
 
-        <Section title="Display" icon={<SlidersHorizontal className="h-4 w-4 text-violet-300" />}>
-          <SettingRow icon={<Monitor className="h-4 w-4" />} title="Visualizer">
+        <Section
+          title={texts.display}
+          icon={<SlidersHorizontal className="h-4 w-4 text-violet-300" />}
+        >
+          <SettingRow icon={<Monitor className="h-4 w-4" />} title={texts.visualizer}>
             <Select
-              aria-label="Visualizer"
+              aria-label={texts.visualizer}
               className="w-32"
               size="md"
               selectedKey={visualization}
               onSelectionChange={(key) => handleVisualization(key as VisualizationMode)}
-              items={[
-                { id: 'falling-notes', name: 'Falling notes' },
-                { id: 'sheet', name: 'Sheet hero (beta)' },
-                { id: 'score', name: 'Score' },
-              ]}
+              items={(['falling-notes', 'sheet', 'score'] as const).map((id) => ({
+                id,
+                name: texts.visualizations[id],
+              }))}
             >
               {(item) => <SelectItem>{item.name}</SelectItem>}
             </Select>
@@ -542,20 +555,23 @@ export default function SettingsPanel(props: SidebarProps) {
           {visualization !== 'falling-notes' && (
             <div className="ml-2 flex flex-col gap-3 border-l border-[#2b2a33] pl-9">
               {visualization === 'sheet' && fingering !== 'colors' && (
-                <SettingRow title="Colored notes" subtitle="Identify notes easier">
+                <SettingRow title={texts.coloredNotes} subtitle={texts.coloredNotesHelp}>
                   <SidebarSwitch isSelected={coloredNotes} onChange={handleColoredNotes} />
                 </SettingRow>
               )}
-              <SettingRow title="Key signature" subtitle="Affects sharps/flats display">
+              <SettingRow title={texts.keySignature} subtitle={texts.keySignatureHelp}>
                 <Select
-                  aria-label="Key signature"
+                  aria-label={texts.keySignature}
                   className="w-16"
                   size="sm"
                   selectedKey={keySignature ?? props.song?.keySignature ?? 'unknown'}
                   onSelectionChange={(key) => handleKeySignatureSelection(key as string)}
                   items={[
-                    { id: 'unknown', name: 'Unknown' },
-                    ...getKeySignatures().map((keySig) => ({ id: keySig, name: keySig })),
+                    { id: 'unknown', name: texts.unknown },
+                    ...getKeySignatures().map((keySig) => ({
+                      id: keySig,
+                      name: language === 'de' ? getGermanKey(keySig) : keySig,
+                    })),
                   ]}
                 >
                   {(item) => <SelectItem>{item.name}</SelectItem>}
@@ -565,11 +581,11 @@ export default function SettingsPanel(props: SidebarProps) {
           )}
           <SettingRow
             icon={<Fingerprint className="h-4 w-4" />}
-            title="Fingering"
-            subtitle="Which finger plays a note"
+            title={texts.fingering}
+            subtitle={texts.fingeringHelp}
           >
             <Select
-              aria-label="Fingering"
+              aria-label={texts.fingering}
               className="w-32"
               size="md"
               selectedKey={fingering}
@@ -577,9 +593,9 @@ export default function SettingsPanel(props: SidebarProps) {
                 props.onChange({ ...props.config, fingering: key as FingeringMode })
               }
               items={[
-                { id: 'colors', name: `Colors + ${fingerRange}` },
-                { id: 'numbers', name: `Numbers ${fingerRange}` },
-                { id: 'off', name: 'Off' },
+                { id: 'colors', name: texts.fingerings.colors(fingerRange) },
+                { id: 'numbers', name: texts.fingerings.numbers(fingerRange) },
+                { id: 'off', name: texts.fingerings.off },
               ]}
             >
               {(item) => <SelectItem>{item.name}</SelectItem>}
@@ -587,16 +603,16 @@ export default function SettingsPanel(props: SidebarProps) {
           </SettingRow>
           <SettingRow
             icon={<Hash className="h-4 w-4" />}
-            title="Count fingers from 0"
-            subtitle="0 = thumb … 4 = little finger, everywhere"
+            title={texts.countFromZero}
+            subtitle={texts.countFromZeroHelp}
           >
             <SidebarSwitch isSelected={countFromZero} onChange={setCountFromZero} />
           </SettingRow>
           {visualization === 'falling-notes' && fingering !== 'off' && (
             <SettingRow
               icon={<MoveHorizontal className="h-4 w-4" />}
-              title="Position shifts"
-              subtitle="Arrows where a hand moves, in white keys"
+              title={texts.handShifts}
+              subtitle={texts.handShiftsHelp}
             >
               <SidebarSwitch
                 isSelected={props.config.handShifts ?? true}
@@ -606,41 +622,43 @@ export default function SettingsPanel(props: SidebarProps) {
           )}
           {correctionCount > 0 && (
             <div className="ml-2 border-l border-[#2b2a33] pl-9">
-              <SettingRow title="Your corrections" subtitle={`${correctionCount} changed notes`}>
+              <SettingRow
+                title={texts.corrections}
+                subtitle={texts.correctionCount(correctionCount)}
+              >
                 <button
                   type="button"
                   className="rounded-md border border-[#3a3444] px-2 py-1 text-xs text-gray-300 hover:text-white"
                   onClick={() => props.onChange({ ...props.config, fingerOverrides: {} })}
                 >
-                  Reset
+                  {texts.resetCorrections}
                 </button>
               </SettingRow>
             </div>
           )}
-          <SettingRow icon={<Type className="h-4 w-4" />} title="Note labels">
+          <SettingRow icon={<Type className="h-4 w-4" />} title={texts.noteLabels}>
             <Select
-              aria-label="Note labels"
+              aria-label={texts.noteLabels}
               className="w-32"
               size="md"
               selectedKey={noteLabels}
               onSelectionChange={(key) => handleNoteLabels(key as NOTE_LABELS)}
-              items={[
-                { id: 'none', name: 'None' },
-                { id: 'alphabetical', name: 'Alphabetical' },
-                { id: 'fixed-do', name: 'Fixed Do' },
-              ]}
+              items={(['none', 'alphabetical', 'fixed-do'] as const).map((id) => ({
+                id,
+                name: texts.noteLabelOptions[id],
+              }))}
             >
               {(item) => <SelectItem>{item.name}</SelectItem>}
             </Select>
           </SettingRow>
         </Section>
 
-        <Section title="MIDI keyboard" icon={<KeyboardMusic className="h-4 w-4 text-violet-300" />}>
+        <Section title={texts.midi} icon={<KeyboardMusic className="h-4 w-4 text-violet-300" />}>
           <MidiKeyTest />
         </Section>
 
         <Section
-          title="Tracks"
+          title={texts.tracks}
           icon={<ListMusic className="h-4 w-4 text-violet-300" />}
           badge={
             <span className="rounded-full border border-[#322e3b] bg-[#262030] px-2 py-0.5 text-[10px] text-gray-500">
@@ -667,25 +685,27 @@ export default function SettingsPanel(props: SidebarProps) {
                         <span className="flex size-5 items-center justify-center rounded-full bg-[#8b5cf6]/15 text-[10px] font-bold text-[#8b5cf6]">
                           {index + 1}
                         </span>
-                        <span className="text-sm font-medium text-white">Track {index + 1}</span>
+                        <span className="text-sm font-medium text-white">
+                          {texts.track(index + 1)}
+                        </span>
                         <button
                           type="button"
                           className="ml-1 flex items-center justify-center text-gray-500 hover:text-[#8b5cf6]"
-                          title="Sample Sound"
+                          title={texts.sample}
                           onClick={() => handlePlayTrackChange(entry.id)}
                         >
                           {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                         </button>
                         <span className="ml-1 text-[10px] font-medium text-gray-500">
-                          {noteCount.toLocaleString()} notes
+                          {texts.notes(noteCount, noteCount.toLocaleString(getLocale(language)))}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           className="flex items-center justify-center rounded-md p-1 text-gray-400 transition hover:text-white"
-                          aria-label={`Toggle sound for track ${index + 1}`}
-                          title="Toggle Sound"
+                          aria-label={texts.toggleTrackSound(index + 1)}
+                          title={texts.toggleSound}
                           onClick={() =>
                             handleToggleTrackSound(entry.id, entry.track.sound === false)
                           }
@@ -710,7 +730,7 @@ export default function SettingsPanel(props: SidebarProps) {
                             }
                             onClick={() => handleSelectHand(entry.id, 'left')}
                           >
-                            LH
+                            {texts.leftHand}
                           </button>
                           <button
                             type="button"
@@ -725,7 +745,7 @@ export default function SettingsPanel(props: SidebarProps) {
                             }
                             onClick={() => handleSelectHand(entry.id, 'right')}
                           >
-                            RH
+                            {texts.rightHand}
                           </button>
                         </div>
                       </div>
@@ -748,7 +768,7 @@ export default function SettingsPanel(props: SidebarProps) {
           className="flex w-full items-center justify-center gap-2 rounded-md bg-[#2d2638] px-3 py-2 text-xs font-semibold text-gray-200 transition hover:bg-[#3a3347]"
           onClick={resetToDefaults}
         >
-          Reset to Defaults
+          {texts.reset}
         </button>
       </div>
     </div>

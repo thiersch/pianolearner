@@ -1,10 +1,9 @@
 import { AppBar, MarketingFooter, Sizer } from '@/components'
+import { useLanguage, useTexts } from '@/features/i18n'
 import { assetUrl } from '@/utils/assetUrl'
-import React, { PropsWithChildren } from 'react'
-import { Link, LinkProps } from 'react-router'
-import manifest from './../../manifest.json'
-import type { SongMetadata } from './../../types'
-import { Article, CaptionedImage } from './components'
+import { PropsWithChildren } from 'react'
+import { AboutLink, Article, CaptionedImage, SongCredits } from './components'
+import { GERMAN_HEADERS, GermanArticles } from './GermanArticles'
 import { slugify } from './utils'
 
 function SidebarLink({ children }: PropsWithChildren<{ children: string }>) {
@@ -15,61 +14,63 @@ function SidebarLink({ children }: PropsWithChildren<{ children: string }>) {
   )
 }
 
+const ENGLISH_HEADERS = [
+  'What',
+  'Getting started',
+  'Music selection',
+  'Browser compatibility',
+  'Roadmap',
+  'Feedback',
+  'Product recommendations',
+  'Attributions',
+]
+
 export default function AboutPage() {
+  const texts = useTexts()
+  const isGerman = useLanguage() === 'de'
   return (
     <div className="relative">
-      <title>About</title>
+      <title>{texts.nav.about}</title>
       <AppBar />
       <div className="md:bg-purple-lightest">
         <div className="mx-auto flex max-w-(--breakpoint-lg)">
           <div className="sticky top-0 hidden max-h-screen p-8 md:block">
             <section className="mx-auto flex flex-col">
-              <h2 className="text-3xl">About</h2>
+              <h2 className="text-3xl">{texts.nav.about}</h2>
               <Sizer height={32} />
               <ul className="flex flex-col gap-5 text-xl whitespace-nowrap">
-                <li>
-                  <SidebarLink>What</SidebarLink>
-                </li>
-                <li>
-                  <SidebarLink>Getting started</SidebarLink>
-                </li>
-                <li>
-                  <SidebarLink>Music selection</SidebarLink>
-                </li>
-                <li>
-                  <SidebarLink>Browser compatibility</SidebarLink>
-                </li>
-                <li>
-                  <SidebarLink>Roadmap</SidebarLink>
-                </li>
-                <li>
-                  <SidebarLink>Feedback</SidebarLink>
-                </li>
-                <li>
-                  <SidebarLink>Product recommendations</SidebarLink>
-                </li>
-                <li>
-                  <SidebarLink>Attributions</SidebarLink>
-                </li>
+                {(isGerman ? GERMAN_HEADERS : ENGLISH_HEADERS).map((header) => (
+                  <li key={header}>
+                    <SidebarLink>{header}</SidebarLink>
+                  </li>
+                ))}
               </ul>
             </section>
           </div>
           <div className="mx-auto my-8 w-full flex-1 bg-white p-8 text-base">
             <div className="mx-auto flex max-w-prose flex-col gap-12">
-              <WhatSection />
-              <GettingStarted />
-              <MusicSelectionSection />
-              <BrowserCompatibilitySection />
-              <RoadmapSection />
-              <FeedbackSection />
-              <ProductRecommendations />
-              <AttributionsSection />
+              {isGerman ? <GermanArticles /> : <EnglishArticles />}
             </div>
           </div>
         </div>
       </div>
       <MarketingFooter />
     </div>
+  )
+}
+
+function EnglishArticles() {
+  return (
+    <>
+      <WhatSection />
+      <GettingStarted />
+      <MusicSelectionSection />
+      <BrowserCompatibilitySection />
+      <RoadmapSection />
+      <FeedbackSection />
+      <ProductRecommendations />
+      <AttributionsSection />
+    </>
   )
 }
 
@@ -168,14 +169,14 @@ function BrowserCompatibilitySection() {
 function RoadmapSection() {
   return (
     <Article header="Roadmap">
-      <p>
-        We have so many exciting ideas. Things we plan to implement in future releases:
-      </p>
+      <p>We have so many exciting ideas. Things we plan to implement in future releases:</p>
       <ul className="list-disc px-12">
         <li>iOS App</li>
         <li>MusicXML file upload and full Sheet Music display.</li>
         <li>Progress tracking and song scoring to see improvement over time.</li>
-        <li>Difficulty scaling for algorithmically scaling the difficulty of a song up and down.</li>
+        <li>
+          Difficulty scaling for algorithmically scaling the difficulty of a song up and down.
+        </li>
         <li>Record a performance in free play and share it with a link.</li>
         <li>Small training tools and games.</li>
       </ul>
@@ -233,23 +234,6 @@ function ProductRecommendations() {
 }
 
 function AttributionsSection() {
-  const sortedSongs = (manifest as SongMetadata[])
-    .slice()
-    .sort((a, b) => a.title.localeCompare(b.title))
-
-  function MutedLink({ children, ...props }: PropsWithChildren<LinkProps>) {
-    return (
-      <Link
-        {...props}
-        className="cursor-pointer text-gray-800 underline-offset-4 hover:text-gray-950 hover:underline"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {children}
-      </Link>
-    )
-  }
-
   return (
     <Article header="Attributions">
       <p>
@@ -261,25 +245,7 @@ function AttributionsSection() {
         We are grateful to the contributors. Below are links back to MuseScore and their respective
         copyrights. No modifications were made to the original arrangements.
       </p>
-      <ul className="list-disc pl-6">
-        {sortedSongs.map((song) => (
-          <li key={song.id} className="mb-2">
-            <div className="font-semibold">{song.title}:</div>
-            <div className="ml-2 flex flex-wrap gap-2">
-              {song.url && <MutedLink to={song.url}>[source]</MutedLink>}
-              {song.license && <MutedLink to={song.license}>[license]</MutedLink>}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <SongCredits source="source" license="license" />
     </Article>
-  )
-}
-
-function AboutLink({ children, ...props }: PropsWithChildren<LinkProps>) {
-  return (
-    <Link {...props} className="text-purple-primary hover:text-purple-hover">
-      {children}
-    </Link>
   )
 }

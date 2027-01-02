@@ -1,5 +1,6 @@
 import {
   countKnown,
+  getReadingNoteName,
   isKnown,
   mergeReadingProgress,
   parseReadingProgress,
@@ -43,19 +44,30 @@ function playRound(
 
 describe('levels', () => {
   it('contain the notes of their clefs', () => {
-    expect(treble.notes.map(({ name }) => name).join(' ')).toBe(
+    expect(treble.notes.map((note) => getReadingNoteName(note, 'en')).join(' ')).toBe(
       'C4 D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 A5',
     )
-    expect(bass.notes.map(({ name }) => name).join(' ')).toBe(
+    expect(bass.notes.map((note) => getReadingNoteName(note, 'en')).join(' ')).toBe(
       'E2 F2 G2 A2 B2 C3 D3 E3 F3 G3 A3 B3 C4',
     )
     expect(both.notes).toHaveLength(26)
   })
 
+  it('have German names', () => {
+    const names = bass.notes.map((note) => getReadingNoteName(note, 'de'))
+    expect(names.join(' ')).toBe('E2 F2 G2 A2 H2 C3 D3 E3 F3 G3 A3 H3 C4')
+    const flats = accidentals.notes.filter((n) => n.clef === 'treble' && n.accidental === 'flat')
+    expect(flats.map((note) => getReadingNoteName(note, 'de')).join(' ')).toBe(
+      'Des4 Es4 Ges4 As4 B4 Des5 Es5 Ges5 As5',
+    )
+  })
+
   it('write black keys as sharps and flats', () => {
     const get = (id: string) => accidentals.notes.find((note) => note.id === id)
-    expect(get('treble/F#4')).toMatchObject({ midi: 66, natural: 65, name: 'F♯4' })
-    expect(get('treble/Gb4')).toMatchObject({ midi: 66, natural: 67, name: 'G♭4' })
+    expect(get('treble/F#4')).toMatchObject({ midi: 66, natural: 65 })
+    expect(get('treble/Gb4')).toMatchObject({ midi: 66, natural: 67 })
+    expect(getReadingNoteName(get('treble/F#4')!, 'en')).toBe('F♯4')
+    expect(getReadingNoteName(get('treble/Gb4')!, 'en')).toBe('G♭4')
     expect(get('treble/E#4')).toBeUndefined()
     expect(get('treble/Cb5')).toBeUndefined()
     const ids = accidentals.notes.map(({ id }) => id)

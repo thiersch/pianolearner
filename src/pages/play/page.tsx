@@ -2,6 +2,7 @@ import Toast from '@/components/Toast'
 import { useSong } from '@/features/data'
 import { useSongMetadata } from '@/features/data/library'
 import { getExercise } from '@/features/exercises'
+import { useExerciseTexts } from '@/features/exercises/texts'
 import {
   Finger,
   getActivePracticeFingers,
@@ -9,8 +10,8 @@ import {
   getFingerMap,
   getPracticeNotes,
   HandFinger,
-  useFingerNumbers,
 } from '@/features/fingering'
+import { useTexts } from '@/features/i18n'
 import midiState from '@/features/midi'
 import { getSettingsId, usePersistedState } from '@/features/persist'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
@@ -79,31 +80,29 @@ function RequiresPermissionPrompt({
   onGrantPermission: () => void
   onGoBack: () => void
 }) {
+  const texts = useTexts().play
   return (
     <div className="flex h-dvh items-center justify-center bg-gray-50">
       <div className="mx-auto max-w-md rounded-lg bg-white p-6 shadow-lg">
         <div className="mb-4 flex items-center gap-3">
           <AlertCircle className="h-6 w-6 text-orange-500" />
-          <h2 className="text-lg font-medium text-gray-900">Permission Required</h2>
+          <h2 className="text-lg font-medium text-gray-900">{texts.permissionTitle}</h2>
         </div>
-        <p className="mb-6 text-sm text-gray-600">
-          We need permission to access your music files. Please grant access to continue playing
-          this song.
-        </p>
+        <p className="mb-6 text-sm text-gray-600">{texts.permissionText}</p>
         <div className="flex gap-3">
           <button
             onClick={onGoBack}
             className="flex items-center gap-2 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
             <ArrowLeft className="h-4 w-4" />
-            Go Back
+            {texts.goBack}
           </button>
           <button
             onClick={onGrantPermission}
             className="flex items-center gap-2 rounded-md bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800"
           >
             <RefreshCw className="h-4 w-4" />
-            Grant Permission
+            {texts.grant}
           </button>
         </div>
       </div>
@@ -112,29 +111,22 @@ function RequiresPermissionPrompt({
 }
 
 function SongNotFound({ songTitle, onGoBack }: { songTitle?: string; onGoBack: () => void }) {
+  const texts = useTexts().play
   return (
     <div className="flex h-dvh items-center justify-center bg-gray-50">
       <div className="mx-auto max-w-md rounded-lg bg-white p-6 text-center shadow-lg">
         <div className="mb-4">
           <AlertCircle className="mx-auto h-12 w-12 text-red-500" />
         </div>
-        <h2 className="mb-2 text-lg font-medium text-gray-900">Song Not Found</h2>
-        {songTitle && (
-          <p className="mb-4 text-sm text-gray-600">
-            Could not load "{songTitle}". The file may have been moved or deleted.
-          </p>
-        )}
-        <p className="mb-6 text-sm text-gray-500">
-          Please check that the file still exists or try selecting a different song. It may also be
-          that Sightread lost access to your local files. If that's the case, please re-scan
-          directories in the "Manage Folders" menu.
-        </p>
+        <h2 className="mb-2 text-lg font-medium text-gray-900">{texts.notFound}</h2>
+        {songTitle && <p className="mb-4 text-sm text-gray-600">{texts.couldNotLoad(songTitle)}</p>}
+        <p className="mb-6 text-sm text-gray-500">{texts.notFoundText}</p>
         <button
           onClick={onGoBack}
           className="mx-auto flex cursor-pointer items-center gap-2 rounded-md bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-800"
         >
           <ArrowLeft className="h-4 w-4" />
-          Go Back to Song List
+          {texts.backToSongs}
         </button>
       </div>
     </div>
@@ -175,7 +167,8 @@ function PlaySong() {
   const countdownRemaining = useAtomValue(player.countdownRemaining)
   const synth = useLazyStableRef(() => getSynthStub('acoustic_grand_piano'))
   const exercise = source === 'builtin' ? getExercise(id) : undefined
-  const { formatText } = useFingerNumbers()
+  const texts = useTexts()
+  const getText = useExerciseTexts()
   const randomSeed = exercise && random ? Number(random) : undefined
   let { data: song, error, isLoading, mutate } = useSong(id, source, randomSeed)
   let songMeta = useSongMetadata(id, source)
@@ -480,7 +473,7 @@ function PlaySong() {
       if (!range) return
       const newTime = player.getPreviousMeasureTime(range[1])
       if (newTime === undefined) return
-      showToast(`Loop end at measure: ${player.getMeasureForTime(newTime).number}`)
+      showToast(texts.play.loopEnd(player.getMeasureForTime(newTime).number))
       player.setRange({
         start: range[0],
         end: newTime,
@@ -489,7 +482,7 @@ function PlaySong() {
       if (!range) return
       const newTime = player.getNextMeasureTime(range[1])
       if (newTime === undefined) return
-      showToast(`Loop end at measure: ${player.getMeasureForTime(newTime).number}`)
+      showToast(texts.play.loopEnd(player.getMeasureForTime(newTime).number))
       player.setRange({
         start: range[0],
         end: newTime,
@@ -498,7 +491,7 @@ function PlaySong() {
       if (!range) return
       const newTime = player.getPreviousMeasureTime(range[0])
       if (newTime === undefined) return
-      showToast(`Loop start from measure: ${player.getMeasureForTime(newTime).number}`)
+      showToast(texts.play.loopStart(player.getMeasureForTime(newTime).number))
       player.setRange({
         start: newTime,
         end: range[1],
@@ -507,7 +500,7 @@ function PlaySong() {
       if (!range) return
       const newTime = player.getNextMeasureTime(range[0])
       if (newTime === undefined) return
-      showToast(`Loop start from measure: ${player.getMeasureForTime(newTime).number}`)
+      showToast(texts.play.loopStart(player.getMeasureForTime(newTime).number))
       player.setRange({
         start: newTime,
         end: range[1],
@@ -662,7 +655,7 @@ function PlaySong() {
 
   return (
     <>
-      <title>Playing</title>
+      <title>{texts.play.pageTitle}</title>
       <div
         // Not h-screen: on tablets that includes the area behind the browser's toolbar.
         className="fixed inset-0 grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] outline-none"
@@ -671,7 +664,7 @@ function PlaySong() {
       >
         {!isRecording && (
           <TopBar
-            title={exercise ? formatText(exercise.title) : songMeta?.title}
+            title={exercise ? getText(exercise).title : songMeta?.title}
             onClickBack={() => {
               player.stop()
               navigate(exercise || part ? '/exercises' : '/')
@@ -802,7 +795,10 @@ function PlaySong() {
             title={toastMsg ? toastMsg : ''}
             toastKey={toastKey}
           />
-          <RadixToast.Viewport className="fixed right-4 bottom-4 z-50 flex w-80 max-w-[100vw] flex-col-reverse gap-3 p-4" />
+          <RadixToast.Viewport
+            label={texts.common.notifications}
+            className="fixed right-4 bottom-4 z-50 flex w-80 max-w-[100vw] flex-col-reverse gap-3 p-4"
+          />
         </>
       )}
     </>
