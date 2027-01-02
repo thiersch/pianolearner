@@ -52,53 +52,88 @@ export function getHandShifts(fingers: FingerMap, transpose = 0): Map<SongNote, 
         (a, b) => Math.abs(a - finger) - Math.abs(b - finger),
       )[0]
 
-    /** Semitones from the nearest known finger. Negative means that the fingers cross. */
-    const getReach = ({ finger, midi }: Played) => {
-      const other = getNearest(finger)
+    /** Semitones from another finger. Negative means that the fingers cross. */
+    const getReach = ({ finger, midi }: Played, other: Finger) => {
       return (midi - position.get(other)!) * direction * Math.sign(finger - other)
     }
+    /** The nearest finger that can't have stayed on its key while this one plays. */
+    const getConflict = (item: Played, isThumbStaying: boolean) => {
+      const { finger } = item
+      const nearest = getNearest(finger)
+      // While the thumb stays, the others can spread out.
+      const others = isThumbStaying
+        ? [nearest]
+        : FINGERS.filter((f) => position.has(f) && f !== finger)
+      return others
+        .sort((a, b) => Math.abs(a - finger) - Math.abs(b - finger))
+        .find((other) => {
+          const span = SPANS[`${Math.min(finger, other)}${Math.max(finger, other)}`]
+          const reach = getReach(item, other)
+          return reach < 0 || reach > span[5]
+        })
+    }
+    const isThumbStaying = (group: Played[]) =>
+      group.some((n) => n.finger === 1 && n.midi === position.get(1))
     const isShift = (item: Played, group: Played[]) => {
       const { finger, midi } = item
       const known = position.get(finger)
       if (known !== undefined) {
         if (finger === 1) return known !== midi
         // The others can stretch by a key, or further while the thumb stays where it is.
-        const isThumbStaying = group.some((n) => n.finger === 1 && n.midi === position.get(1))
-        return !isThumbStaying && countKeys(known, midi) > 1
+        return !isThumbStaying(group) && countKeys(known, midi) > 1
       }
-      const other = getNearest(finger)
-      const span = SPANS[`${Math.min(finger, other)}${Math.max(finger, other)}`]
-      const reach = getReach(item)
-      return reach < 0 || reach > span[5]
+      return getConflict(item, isThumbStaying(group)) !== undefined
     }
-    const getOrigin = (finger: Finger) => {
+    const getOrigin = (item: Played, group: Played[]) => {
+      const { finger } = item
       const known = position.get(finger)
       if (known !== undefined) return known
-      const other = getNearest(finger)
+      const other = getConflict(item, isThumbStaying(group)) ?? getNearest(finger)
       const otherPosition = Math.floor(getKeyPosition(position.get(other)!))
       return getWhiteKey(otherPosition + (finger - other) * direction)
     }
 
-    for (const group of groupChords(played)) {
+    const addShift = (lead: Played, fromMidi: number) => {
+      const keys = countKeys(fromMidi, lead.midi)
+      if (keys > 0) shifts.set(lead.note, { fromMidi, keys })
+    }
+    const groups = groupChords(played)
+    // Where the fingers were before they took turns on the same key.
+    let beforeTurns: Map<Finger, number> | undefined
+    groups.forEach((group, i) => {
       let isNewPosition = false
       if (position.size > 0) {
         const moved = group.filter((item) => isShift(item, group))
         if (moved.length > 0) {
           const lead = moved.reduce((a, b) => (b.finger < a.finger ? b : a))
-          const fromMidi = getOrigin(lead.finger)
-          const keys = countKeys(fromMidi, lead.midi)
-          if (keys > 0) shifts.set(lead.note, { fromMidi, keys })
+          addShift(lead, getOrigin(lead, group))
           isNewPosition = true
+          beforeTurns = undefined
         } else {
-          // Changing the finger on the same key moves the hand, but there is nowhere to point to.
-          isNewPosition = group.some((n) => !position.has(n.finger) && getReach(n) === 0)
+          // Changing the finger on the same key moves the hand, too.
+          isNewPosition = group.some(
+            (n) => !position.has(n.finger) && getReach(n, getNearest(n.finger)) === 0,
+          )
+          if (isNewPosition) beforeTurns ??= position
         }
       }
       if (isNewPosition) position = new Map()
       for (const { finger, midi } of group) {
         if (!position.has(finger)) position.set(finger, midi)
       }
-    }
+      // While the key repeats, the hand isn't going anywhere yet. The last one shows the way.
+      const isRepeating = groups[i + 1]?.every(({ midi }) => group.some((n) => n.midi === midi))
+      if (beforeTurns && !isRepeating) {
+        if (i < groups.length - 1) {
+          const lead = group.reduce((a, b) => (b.finger < a.finger ? b : a))
+          const after = position
+          position = beforeTurns
+          addShift(lead, getOrigin(lead, group))
+          position = after
+        }
+        beforeTurns = undefined
+      }
+    })
   }
   return shifts
 }

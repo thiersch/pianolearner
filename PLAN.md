@@ -298,6 +298,9 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Eine Runde bei 10, zwei bei 15 und 20 Minuten. Der Teil ist auch fertig, sobald alle Noten der Stufe bekannt sind.
   - Jede beendete Runde zählt jetzt als Übungstag, auch außerhalb der Einheit.
   - Schalter „Mit Notenlesen“ auf der Karte, Schlüssel `practice/reading`, voreingestellt an, nicht in der Sicherung.
+- **Pfeile beim Umgreifen** (02.01.2027, `shifts.ts`): Ein Griff wird mit allen Fingern seit dem letzten Pfeil verglichen, nicht nur mit dem nächsten. Ein Fingerwechsel auf derselben Taste zeigt einen Pfeil, sobald die Hand die Taste verlässt.
+  - Weiterhin ohne Pfeil: weites Strecken, das eine Hand gerade noch schafft, und kleine Verschiebungen um eine Taste (außer beim Daumen).
+  - Lieder mit mehr als zwei Spuren: Nur die zwei Spuren, die einer Hand zugeordnet sind, bekommen Finger und Pfeile. Mit echten eigenen MIDIs des Nutzers nicht geprüft.
 - **Viele Tabs im Browsertest:** Ab etwa sechs offenen Spielseiten schlug das Dekodieren der Klänge fehl. Tabs nach jeder Prüfung schließen.
 - **Build mit `BASE_PATH` lokal:** In Git Bash `MSYS_NO_PATHCONV=1` voranstellen, sonst wird aus `/pianolearner/` ein Windows-Pfad und der Build bricht mit 404 ab.
 - **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).

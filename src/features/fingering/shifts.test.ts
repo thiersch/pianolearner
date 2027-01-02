@@ -44,6 +44,19 @@ describe('getHandShifts', () => {
     expect(shiftsOf(melody([60, 60, 60, 60], '4321'))).toEqual([])
   })
 
+  it('compares with every finger, not only with the nearest one', () => {
+    // The index finger could reach the thumb's key, but the little finger is far away.
+    expect(shiftsOf(melody([40, 47, 56], '521'), 'left')).toEqual([[2, 1, 47, 6]])
+    // The index finger goes below the key of the thumb.
+    expect(shiftsOf(melody([72, 74, 76, 74, 71, 67, 69], '1343212'))).toEqual([[4, 2, 74, 2]])
+  })
+
+  it('shows where the hand goes when the finger changes on a key', () => {
+    expect(shiftsOf(melody([72, 73, 74, 74, 67], '12351'))).toEqual([[3, 5, 77, 2]])
+    // Only once, when the repeated key is left.
+    expect(shiftsOf(melody([60, 60, 60, 60, 62], '43212'))).toEqual([[3, 1, 55, 3]])
+  })
+
   it('shows one arrow per chord', () => {
     const triad: Step = [
       [60, 1],
