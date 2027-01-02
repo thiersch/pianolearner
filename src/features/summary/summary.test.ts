@@ -17,6 +17,7 @@ function setup(id: string) {
   const attempt = (isMissed: (note: SongNote, index: number) => boolean): Attempt => ({
     played: new Set(song.notes),
     missed: new Set(song.notes.filter(isMissed)),
+    hits: new Map(),
     wrong: new Map(),
     wrongKeys: 0,
   })

@@ -9,7 +9,12 @@ import {
 } from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
 import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
-import { getAccuracy, type PracticeSummary } from '@/features/summary'
+import {
+  getAccuracy,
+  type PracticeSummary,
+  type RhythmFinding,
+  type TouchFinding,
+} from '@/features/summary'
 import { useNavigate } from 'react-router'
 
 type SessionStep = {
@@ -58,7 +63,8 @@ export function SummaryModal({
 }: SummaryModalProps) {
   const navigate = useNavigate()
   const [hasRandomPart] = usePersistedState('exercises/random-part', false)
-  const { total, correct, missed, wrongKeys, fingers, passage, recommendation } = summary
+  const { total, correct, missed, wrongKeys, fingers, passage, recommendation, rhythm, touch } =
+    summary
   const accuracy = getAccuracy(summary)
   const isSameExercise = recommendation?.exercise.id === exerciseId
   const openExercise = (exercise: Exercise) => {
@@ -97,6 +103,9 @@ export function SummaryModal({
             </ul>
           </div>
         )}
+
+        <Findings title="Rhythm" texts={rhythm.map(describeRhythm)} />
+        <Findings title="Touch" texts={touch.map(describeTouch)} />
 
         <div className="rounded-lg bg-violet-50 p-4 text-sm text-gray-800">
           <h3 className="font-medium text-violet-900">{advice ? 'What next?' : 'Tip'}</h3>
@@ -210,6 +219,50 @@ function describeAdvice(advice: Advice, isInSession: boolean): string {
     case 'once-more':
       return 'That was clean. Do it once more at full speed, then move on.'
   }
+}
+
+function describeRhythm(finding: RhythmFinding): string {
+  switch (finding.type) {
+    case 'uneven':
+      return `Your timing is uneven: the notes are about ${finding.ms} ms too early or too late. Play slower, or turn on the metronome.`
+    case 'hands': {
+      const second = finding.first === 'left' ? 'right' : 'left'
+      return `Your ${finding.first} hand plays about ${finding.ms} ms before your ${second} hand.`
+    }
+    case 'finger':
+      return `Your ${getFingerName(finding)} is about ${finding.ms} ms ${finding.direction}, compared with the other fingers of this hand.`
+    case 'shift':
+      return `You play about ${finding.ms} ms too ${finding.direction} throughout.${
+        finding.direction === 'late'
+          ? ' If that happens every time, it may be the delay of your keyboard.'
+          : ''
+      }`
+    case 'steady':
+      return 'Your timing is nice and even.'
+  }
+}
+
+function describeTouch(finding: TouchFinding): string {
+  return `Your ${getFingerName(finding)} plays about ${finding.percent}% ${finding.direction} than the other fingers of this hand.`
+}
+
+function getFingerName({ hand, finger }: { hand: 'left' | 'right'; finger: Finger }): string {
+  const name = FINGER_NAMES[finger].toLowerCase()
+  return `${hand} ${finger === 1 ? name : `${name} finger`}`
+}
+
+function Findings({ title, texts }: { title: string; texts: string[] }) {
+  if (texts.length === 0) return null
+  return (
+    <div>
+      <h3 className="text-sm font-medium text-gray-900">{title}</h3>
+      {texts.map((text) => (
+        <p key={text} className="mt-1 text-sm text-gray-700">
+          {text}
+        </p>
+      ))}
+    </div>
+  )
 }
 
 function TipButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {

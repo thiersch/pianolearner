@@ -3,6 +3,9 @@ import type { FingerMap, HandFinger } from '@/features/fingering'
 import type { Attempt } from '@/features/player'
 import { isBlack } from '@/features/theory'
 import type { SongNote } from '@/types'
+import { getRhythm, getTouch, type RhythmFinding, type TouchFinding } from './playing'
+
+export type { RhythmFinding, TouchFinding } from './playing'
 
 type HandName = 'left' | 'right'
 type FingeredNote = { time: number; midiNote: number; finger: number }
@@ -20,6 +23,10 @@ export type PracticeSummary = {
   passage?: { from: number; to: number }
   /** The exercise that trains best what went wrong. */
   recommendation?: { exercise: Exercise; reason: string }
+  /** What stands out about the timing, most important first. */
+  rhythm: RhythmFinding[]
+  /** Fingers that are louder or softer than the others. */
+  touch: TouchFinding[]
 }
 
 const MAX_FINGERS = 3
@@ -48,6 +55,8 @@ export function summarize(attempt: Attempt, fingers: FingerMap): PracticeSummary
     correct: played.length - mistakes.length,
     missed: attempt.missed.size,
     wrongKeys: attempt.wrongKeys,
+    rhythm: getRhythm(attempt, fingers),
+    touch: getTouch(attempt, fingers),
   }
   if (mistakes.length === 0) {
     return { ...summary, fingers: [] }

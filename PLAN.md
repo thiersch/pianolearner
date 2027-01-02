@@ -9,8 +9,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 2. Fortschritt sichern und übertragen
 - [x] 2b. Song-Einstellungen übertragen
 - [x] 3. Tägliche Übungseinheit
-- [ ] 4. Rhythmus-Auswertung
-- [ ] 5. Gleichmäßiger Anschlag
+- [x] 4. Rhythmus-Auswertung
+- [x] 5. Gleichmäßiger Anschlag
 - [ ] 6. Fortschritt für Lieder
 - [ ] 7. Noten lesen lernen
 - [ ] 8. Deutsche Oberfläche
@@ -191,4 +191,10 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Durchgänge in der Schleife zählen nicht mit, weil es dafür keine Zusammenfassung gibt. Für Schritt 6 beachten: Übungstage werden ebenfalls nur bei einem beendeten Durchgang gespeichert.
   - Lied am Ende: täglich ein anderes aus der von Hand sortierten Liste `SONGS` (mehr Auswahl mit mehr gemeisterten Übungen) oder fest gewählt. Schritt 6 kann hier Lieder mit schwierigen Takten bevorzugen.
   - Die Übungstage sind in der Sicherung, die laufende Einheit und das gewählte Lied nicht.
+- **Schritte 4 und 5:** Auswertung in `src/features/summary/playing.ts` (`getRhythm`, `getTouch`), Anzeige in `SummaryModal.tsx`.
+  - `Attempt.hits` enthält je getroffener Note `offset` (Millisekunden, negativ = zu früh, im Wartemodus leer) und `velocity`. Wird eine Note beim nächsten Versuch verpasst, entfällt ihr Eintrag. Schritt 6 kann das mitnutzen.
+  - Hände und Finger werden nur untereinander verglichen, die Latenz spielt dabei keine Rolle. Eine gemeinsame Verschiebung wird erst ab 60 ms genannt. Ein Unterschied muss mindestens drei Standardfehler groß sein; die Grenzwerte stehen oben in der Datei.
+  - Mindestens 16 Noten insgesamt und 4 je Finger, sonst keine Aussage. In den kürzesten Übungen fehlen dafür einzelne Finger (Daumen, kleiner Finger).
+  - Beim Anschlag braucht jede Hand mindestens 4 verschiedene Stärken, sonst gilt das Keyboard als ohne Dynamik.
+  - Die Schwellen sind nur mit simulierten Noten geprüft. In Liedern kann ein lauterer Finger gewollt sein (Melodie), der Text beschreibt deshalb nur.
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

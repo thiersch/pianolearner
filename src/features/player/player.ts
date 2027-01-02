@@ -53,11 +53,20 @@ function getInitialScore(): Score {
   return { perfect, good, missed, error, durationHeld, combined, accuracy, streak }
 }
 
+/** How the user played a note. */
+export type Hit = {
+  /** In milliseconds, negative if it was early. Unknown while the app waits for the right keys. */
+  offset?: number
+  /** How hard the key was pressed, up to 127. */
+  velocity?: number
+}
+
 /** What happened since the song was started. */
 export type Attempt = {
   /** All notes the user had to play so far. */
   played: Set<SongNote>
   missed: Set<SongNote>
+  hits: Map<SongNote, Hit>
   /** How many wrong keys were pressed instead of a note. */
   wrong: Map<SongNote, number>
   wrongKeys: number
@@ -65,6 +74,7 @@ export type Attempt = {
 const createAttempt = (): Attempt => ({
   played: new Set(),
   missed: new Set(),
+  hits: new Map(),
   wrong: new Map(),
   wrongKeys: 0,
 })
@@ -135,8 +145,8 @@ export class Player {
   tempoChange: PrimitiveAtom<TempoChange | null> = atom<TempoChange | null>(null)
   /** The speed at the start of the pass. Null if the pass doesn't count, e.g. after seeking. */
   passSpeed: number | null = null
-  /** When keys were pressed shortly before a pass, by their midi note. */
-  earlyKeys: Map<number, number> = new Map()
+  /** Keys that were pressed shortly before a pass, by their midi note. */
+  earlyKeys: Map<number, { time: number; velocity?: number }> = new Map()
   /** How many milliseconds are left to play the last notes of the previous pass. */
   openNotes: Map<number, number> = new Map()
 
@@ -180,13 +190,13 @@ export class Player {
     }
 
     if (this.isPlaying()) {
-      this.processScoreData(midiNote)
+      this.processScoreData(midiNote, midiEvent.velocity)
     } else if (this.isCountingDown() && this.autoTempo) {
-      this.earlyKeys.set(midiNote, performance.now())
+      this.earlyKeys.set(midiNote, { time: performance.now(), velocity: midiEvent.velocity })
     }
   }
 
-  processScoreData(midiNote: number) {
+  processScoreData(midiNote: number, velocity?: number) {
     // First check if the note already passed.
     this.clearMissedNotes_()
     const lateNote = this.lateNotes.get(midiNote)
@@ -203,6 +213,7 @@ export class Player {
       if (isHit) {
         this.store.set(this.score.streak, increment)
         this.hitNotes.add(lateNote)
+        this.recordHit_(lateNote, velocity)
         this.attempt.missed.delete(lateNote)
         if (this.skipMissedNotes) {
           this.playNote(lateNote)
@@ -212,7 +223,7 @@ export class Player {
     }
 
     if (this.isForNextPass_(midiNote)) {
-      this.earlyKeys.set(midiNote, performance.now())
+      this.earlyKeys.set(midiNote, { time: performance.now(), velocity })
       return
     }
 
@@ -229,6 +240,7 @@ export class Player {
 
         this.store.set(this.score.streak, increment)
         this.hitNotes.add(nextNote)
+        this.recordHit_(nextNote, velocity)
         return
       }
     }
@@ -241,6 +253,12 @@ export class Player {
     this.recordWrongKey_(midiNote)
     this.store.set(this.score.error, increment)
     this.store.set(this.score.streak, 0)
+  }
+
+  recordHit_(note: SongNote, velocity?: number) {
+    // The time since the last tick counts too, so that the offset is exact.
+    const offset = this.wait ? undefined : this.calcDiff(this.getTime(), note.time)
+    this.attempt.hits.set(note, { offset, velocity })
   }
 
   /** Finds the note that the user probably wanted to play. */
@@ -298,13 +316,15 @@ export class Player {
 
     const now = performance.now()
     for (const note of this.getFirstLoopNotes_()) {
-      const pressedAt = this.earlyKeys.get(this.getTransposedMidi(note.midiNote))
-      if (pressedAt === undefined) continue
-      const diff = now - pressedAt + this.calcDiff(note.time, range[0])
+      const key = this.earlyKeys.get(this.getTransposedMidi(note.midiNote))
+      if (!key) continue
+      const diff = now - key.time + this.calcDiff(note.time, range[0])
       if (diff < GOOD_RANGE) {
         this.store.set(diff < PERFECT_RANGE ? this.score.perfect : this.score.good, increment)
         this.store.set(this.score.streak, increment)
         this.hitNotes.add(note)
+        const offset = this.wait ? undefined : -diff
+        this.attempt.hits.set(note, { offset, velocity: key.velocity })
       }
     }
     this.earlyKeys.clear()
@@ -766,6 +786,7 @@ export class Player {
           this.attempt.missed.delete(note)
         } else {
           this.attempt.missed.add(note)
+          this.attempt.hits.delete(note)
         }
       }
       this.playing.push(note)

@@ -30,8 +30,8 @@ async function setup({ waiting }: { waiting: boolean }) {
   return { song, player, practiceNotes, fingers, played, advance, first }
 }
 
-const press = (player: Player, note: number) =>
-  player.processMidiEvent({ type: 'down', note, time: 0, velocity: 80 })
+const press = (player: Player, note: number, velocity = 80) =>
+  player.processMidiEvent({ type: 'down', note, time: 0, velocity })
 
 describe('practicing certain fingers', () => {
   it('selects the notes of these fingers in both hands', async () => {
@@ -111,6 +111,46 @@ describe('the attempt', () => {
   it('has no result if the user only listens', async () => {
     const { attempt } = await playThrough(() => undefined)
     expect(attempt).toBeNull()
+  })
+})
+
+describe('how the notes were hit', () => {
+  /** Presses the first key `offset` seconds after its note. */
+  async function hitFirst(offset: number, { speed = 1, waiting = false } = {}) {
+    const { player, first } = await setup({ waiting })
+    player.setBpmModifier(speed)
+    player.seek(first.time - 0.35)
+    const tick = () => {
+      player.lastIntervalFiredTime = performance.now() - 10
+      player.playLoop_()
+    }
+    for (let i = 0; i < 1000 && player.currentSongTime < first.time + offset; i++) tick()
+    press(player, first.midiNote, 50)
+    const hit = player.attempt.hits.get(first)
+    return { player, first, hit, tick }
+  }
+
+  it('knows how early or late a note was, in real time', async () => {
+    const early = (await hitFirst(-0.1)).hit!
+    expect(Math.abs(early.offset! + 100)).toBeLessThan(25)
+    expect(early.velocity).toBe(50)
+    const late = (await hitFirst(0.1)).hit!
+    expect(Math.abs(late.offset! - 100)).toBeLessThan(25)
+    const slow = (await hitFirst(0.1, { speed: 0.5 })).hit!
+    expect(Math.abs(slow.offset! - 200)).toBeLessThan(25)
+  })
+
+  it('has no timing while the app waits', async () => {
+    const { hit } = await hitFirst(-0.1, { waiting: true })
+    expect(hit).toEqual({ offset: undefined, velocity: 50 })
+  })
+
+  it('forgets the hit if the note is missed the next time', async () => {
+    const { player, first, tick } = await hitFirst(0.1)
+    player.seek(first.time - 0.05)
+    for (let i = 0; i < 20; i++) tick()
+    expect(player.attempt.missed.has(first)).toBe(true)
+    expect(player.attempt.hits.has(first)).toBe(false)
   })
 })
 
