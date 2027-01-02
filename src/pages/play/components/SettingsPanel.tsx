@@ -6,6 +6,8 @@ import {
   FINGER_NAMES,
   FINGERS,
   getFingerTextColor,
+  useCountFromZero,
+  useFingerNumbers,
   type FingeringMode,
   type HandFinger,
 } from '@/features/fingering'
@@ -25,6 +27,7 @@ import {
   Fingerprint,
   Gauge,
   Hand,
+  Hash,
   Hourglass,
   Key,
   KeyboardMusic,
@@ -68,6 +71,9 @@ export default function SettingsPanel(props: SidebarProps) {
     props.config
   const { onClose, onLoopToggled, isLooping } = props
   const fingering = props.config.fingering ?? 'colors'
+  const [countFromZero, setCountFromZero] = useCountFromZero()
+  const { getNumber } = useFingerNumbers()
+  const fingerRange = `${getNumber(1)}–${getNumber(5)}`
   const practiceFingers = props.config.practiceFingers ?? []
   const correctionCount = Object.keys(props.config.fingerOverrides ?? {}).length
   const player = usePlayer()
@@ -471,7 +477,7 @@ export default function SettingsPanel(props: SidebarProps) {
                           color: getFingerTextColor(side),
                         }}
                       >
-                        {finger}
+                        {getNumber(finger)}
                       </button>
                     )
                   })}
@@ -571,13 +577,20 @@ export default function SettingsPanel(props: SidebarProps) {
                 props.onChange({ ...props.config, fingering: key as FingeringMode })
               }
               items={[
-                { id: 'colors', name: 'Colors + 1–5' },
-                { id: 'numbers', name: 'Numbers 1–5' },
+                { id: 'colors', name: `Colors + ${fingerRange}` },
+                { id: 'numbers', name: `Numbers ${fingerRange}` },
                 { id: 'off', name: 'Off' },
               ]}
             >
               {(item) => <SelectItem>{item.name}</SelectItem>}
             </Select>
+          </SettingRow>
+          <SettingRow
+            icon={<Hash className="h-4 w-4" />}
+            title="Count fingers from 0"
+            subtitle="0 = thumb … 4 = little finger, everywhere"
+          >
+            <SidebarSwitch isSelected={countFromZero} onChange={setCountFromZero} />
           </SettingRow>
           {visualization === 'falling-notes' && fingering !== 'off' && (
             <SettingRow

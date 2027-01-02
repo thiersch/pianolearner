@@ -10,7 +10,12 @@ import {
   type Exercise,
   type ExerciseLevel,
 } from '@/features/exercises'
-import { FINGER_COLORS, getFingerTextColor } from '@/features/fingering'
+import {
+  FINGER_COLORS,
+  getFingerTextColor,
+  useCountFromZero,
+  useFingerNumbers,
+} from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
 import {
   CLEAN_ACCURACY,
@@ -50,6 +55,7 @@ const PILL =
 
 export default function ExercisesPage() {
   const [hasRandomPart, setHasRandomPart] = usePersistedState('exercises/random-part', false)
+  const [countFromZero, setCountFromZero] = useCountFromZero()
   const [level, setLevel] = usePersistedState<ExerciseLevel | 'All'>('exercises/level', 'All')
   const [view, setView] = usePersistedState<keyof typeof VIEWS>('exercises/view', 'paths')
   const visible = exercises.filter((exercise) => level === 'All' || exercise.level === level)
@@ -78,6 +84,9 @@ export default function ExercisesPage() {
           </p>
           <Switch className="mt-4" size="md" isSelected={hasRandomPart} onChange={setHasRandomPart}>
             Add a random part with the same fingers at the end
+          </Switch>
+          <Switch className="mt-3" size="md" isSelected={countFromZero} onChange={setCountFromZero}>
+            Count the fingers from 0 (thumb) to 4 (little finger)
           </Switch>
           <SessionCard
             session={session}
@@ -183,6 +192,7 @@ type ProgressProps = { progress: Progress; now: number; randomSeed?: number }
 
 /** What to practice now, and what to refresh. */
 function NextCard({ progress, now, randomSeed }: ProgressProps) {
+  const { formatText } = useFingerNumbers()
   const suggestion = getSuggestion(progress)
   const reviews = getReviews(progress, now).slice(0, MAX_REVIEWS)
   const headline = { start: 'Start here', continue: 'Keep practicing', next: 'Next exercise' }
@@ -191,8 +201,10 @@ function NextCard({ progress, now, randomSeed }: ProgressProps) {
       {suggestion ? (
         <>
           <h3 className="text-sm font-medium text-violet-900">{headline[suggestion.kind]}</h3>
-          <p className="mt-1 text-lg font-semibold text-gray-900">{suggestion.exercise.title}</p>
-          <p className="text-sm text-gray-600">{suggestion.exercise.description}</p>
+          <p className="mt-1 text-lg font-semibold text-gray-900">
+            {formatText(suggestion.exercise.title)}
+          </p>
+          <p className="text-sm text-gray-600">{formatText(suggestion.exercise.description)}</p>
           <Link
             to={getExercisePath(suggestion.exercise, randomSeed)}
             className="mt-3 inline-block rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700"
@@ -215,7 +227,7 @@ function NextCard({ progress, now, randomSeed }: ProgressProps) {
                 to={getExercisePath(exercise, randomSeed)}
                 className="text-violet-700 underline"
               >
-                {exercise.title}
+                {formatText(exercise.title)}
               </Link>
             </span>
           ))}
@@ -339,6 +351,7 @@ type ExerciseCardProps = {
 }
 
 function ExerciseCard({ exercise, step, status, randomSeed }: ExerciseCardProps) {
+  const { getNumber, formatText } = useFingerNumbers()
   const side = exercise.right.length > 0 ? 'right' : 'left'
   return (
     <Link
@@ -348,7 +361,7 @@ function ExerciseCard({ exercise, step, status, randomSeed }: ExerciseCardProps)
       <span className="flex items-start justify-between gap-2">
         <span className="font-medium text-gray-900">
           {step && `${step}. `}
-          {exercise.title}
+          {formatText(exercise.title)}
         </span>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${LEVEL_COLORS[exercise.level]}`}
@@ -356,7 +369,7 @@ function ExerciseCard({ exercise, step, status, randomSeed }: ExerciseCardProps)
           {exercise.level}
         </span>
       </span>
-      <span className="mt-1 mb-3 text-sm text-gray-600">{exercise.description}</span>
+      <span className="mt-1 mb-3 text-sm text-gray-600">{formatText(exercise.description)}</span>
       {status !== 'new' && (
         <span className={`mb-2 text-xs font-medium ${STATUS[status].color}`}>
           {STATUS[status].label}
@@ -372,7 +385,7 @@ function ExerciseCard({ exercise, step, status, randomSeed }: ExerciseCardProps)
               color: getFingerTextColor(side),
             }}
           >
-            {finger}
+            {getNumber(finger)}
           </span>
         ))}
       </span>

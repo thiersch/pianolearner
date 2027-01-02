@@ -219,7 +219,7 @@ function renderKeyboardFingers(state: State, items: CanvasItem[]) {
     ctx.stroke()
     ctx.fillStyle = isColored ? getFingerTextColor(hand) : '#111111'
     ctx.font = `bold ${Math.round(radius * 1.5)}px Arial`
-    ctx.fillText(String(finger), x, y + 1)
+    ctx.fillText(String(state.getFingerNumber(finger)), x, y + 1)
   }
   ctx.restore()
 }
@@ -343,7 +343,11 @@ export function renderFallingNote(note: SongNote, state: State): void {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
     ctx.font = `bold ${fingerPx}px Arial`
-    ctx.fillText(String(assignment.finger), posX + width / 2, posY + length - 4)
+    ctx.fillText(
+      String(state.getFingerNumber(assignment.finger)),
+      posX + width / 2,
+      posY + length - 4,
+    )
     ctx.textAlign = 'start'
     labelOffset += fingerPx
   }

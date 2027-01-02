@@ -6,6 +6,7 @@ import {
   FINGER_NAMES,
   getFingerTextColor,
   HandFinger,
+  useFingerNumbers,
 } from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
 import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
@@ -69,6 +70,7 @@ export function SummaryModal({
   onPracticeStep,
 }: SummaryModalProps) {
   const navigate = useNavigate()
+  const { formatText } = useFingerNumbers()
   const [hasRandomPart] = usePersistedState('exercises/random-part', false)
   const { total, correct, missed, wrongKeys, fingers, passage, recommendation, rhythm, touch } =
     summary
@@ -119,7 +121,11 @@ export function SummaryModal({
           {advice ? (
             <>
               <p className="mt-1">{describeAdvice(advice, !!session)}</p>
-              {next && <TipButton onClick={() => openExercise(next)}>Open {next.title}</TipButton>}
+              {next && (
+                <TipButton onClick={() => openExercise(next)}>
+                  Open {formatText(next.title)}
+                </TipButton>
+              )}
               {advice.type === 'faster' && (
                 <TipButton onClick={onRepeatFaster}>Again, faster</TipButton>
               )}
@@ -133,9 +139,9 @@ export function SummaryModal({
                     className="cursor-pointer font-medium text-violet-700 underline"
                     onClick={() => openExercise(recommendation.exercise)}
                   >
-                    {recommendation.exercise.title}
+                    {formatText(recommendation.exercise.title)}
                   </button>{' '}
-                  trains {recommendation.reason}.
+                  trains {formatText(recommendation.reason)}.
                 </p>
               )}
             </>
@@ -143,8 +149,8 @@ export function SummaryModal({
             <>
               <p className="mt-1">
                 {isSameExercise ? 'Repeat this exercise, a bit slower' : 'Practice '}
-                {!isSameExercise && <strong>{recommendation.exercise.title}</strong>}. It trains{' '}
-                {recommendation.reason}.
+                {!isSameExercise && <strong>{formatText(recommendation.exercise.title)}</strong>}.
+                It trains {formatText(recommendation.reason)}.
               </p>
               {!isSameExercise && !session && (
                 <TipButton onClick={() => openExercise(recommendation.exercise)}>
@@ -300,13 +306,14 @@ function TipButton({ onClick, children }: { onClick: () => void; children: React
 function FingerRow({ finger: key, mistakes }: { finger: HandFinger; mistakes: number }) {
   const [hand, number] = key.split('-') as ['left' | 'right', string]
   const finger = Number(number) as Finger
+  const { getNumber } = useFingerNumbers()
   return (
     <li className="flex items-center gap-2 text-sm text-gray-700">
       <span
         className="flex size-6 items-center justify-center rounded-full text-xs font-bold"
         style={{ backgroundColor: FINGER_COLORS[hand][finger], color: getFingerTextColor(hand) }}
       >
-        {finger}
+        {getNumber(finger)}
       </span>
       {FINGER_NAMES[finger]}, {hand} hand
       <span className="ml-auto tabular-nums">

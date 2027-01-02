@@ -1,5 +1,6 @@
 import { useSongManifest } from '@/features/data/library'
 import { getExercise } from '@/features/exercises'
+import { useFingerNumbers } from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
 import type { Progress } from '@/features/progress'
 import {
@@ -198,7 +199,8 @@ function FinishedSession({ session, onClose }: { session: Session; onClose: () =
 
 function PartTitle({ part }: { part: SessionPart }) {
   const songs = useSongManifest()
+  const { formatText } = useFingerNumbers()
   const exercise = part.source === 'builtin' ? getExercise(part.id) : undefined
   const song = songs.find(({ id, source }) => id === part.id && source === part.source)
-  return <>{exercise?.title ?? song?.title ?? part.id}</>
+  return <>{exercise ? formatText(exercise.title) : (song?.title ?? part.id)}</>
 }

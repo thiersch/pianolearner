@@ -8,12 +8,12 @@ A free and open-source webapp for learning to play Piano. Play music without nee
 
 Based on the last open-source version of Sightread (GPL-3.0). It adds:
 
-- **Fingering**: every note shows which finger plays it (1 = thumb … 5 = little finger), with a color for each finger. MIDI files contain no fingering, so it's a computed suggestion.
+- **Fingering**: every note shows which finger plays it (1 = thumb … 5 = little finger, or 0 to 4 if you switch that on), with a color for each finger. MIDI files contain no fingering, so it's a computed suggestion.
 - **Position shifts**: arrows between the falling notes show when a hand moves to a new position, which finger leads and by how many white keys.
 - **Practice fingers**: pick any of the ten fingers, e.g. both index fingers. You play their notes and the app plays all others.
 - **Finger exercises**: five-finger patterns, two-hand coordination, rhythms, scales, chords and more with their proper fingering. A switch adds a random part with the same fingers to the end of each. They are defined in `src/features/exercises`; run `npx bun scripts/generate-exercises.ts` after changing them.
 - **Summary**: at the end of a song or exercise you see which fingers and measures went wrong, and which exercise trains exactly that. It also tells you about your rhythm (uneven, too early or late, one hand or finger ahead of the others) and, if your keyboard measures how hard you press, about fingers that are louder or softer than the others.
-- **Automatic tempo**: turn on *Auto tempo* next to *Loop*. Each pass through the loop is rated: from 90 % right notes it gets 5 % faster, below 70 % it gets 10 % slower, between 40 % and full tempo.
+- **Automatic tempo**: turn on _Auto tempo_ next to _Loop_. Each pass through the loop is rated: from 90 % right notes it gets 5 % faster, below 70 % it gets 10 % slower, between 40 % and full tempo.
 - **Hard measures**: the app remembers which measures of a song went wrong, for each hand, and newer runs count more. It suggests looping the hardest ones with automatic tempo: first the hand that has trouble, then both. The list of songs shows how many are left. It learns from complete runs and from loops with automatic tempo. See `src/features/song-progress`.
 - **Practice paths**: the exercises in a recommended order, with your progress saved in the browser. After each run the app tells you whether to repeat, play faster, move on or try something else, and it reminds you to refresh what you haven't played for a week. The paths are defined in `src/features/progress`. Save your progress and the settings of your songs (including corrected fingers) as a file at the end of the exercises page to keep them or to load them on another device.
 - **Daily session**: choose 10, 15 or 20 minutes on the exercises page, and the app puts together what to refresh, what to practice, something new and a song at the end. It leads from part to part and counts your days of practice in a row. See `src/features/session`.
@@ -23,7 +23,7 @@ Choose the view and the fingering in the settings of a song, or press `Shift` + 
 
 Start it with `npx bun install` and `npx bun run dev`.
 
-Every push to `main` is published at <https://thiersch.github.io/pianolearner/> by `.github/workflows/deploy.yml`. This needs *Settings → Pages → Source* set to *GitHub Actions*.
+Every push to `main` is published at <https://thiersch.github.io/pianolearner/> by `.github/workflows/deploy.yml`. This needs _Settings → Pages → Source_ set to _GitHub Actions_.
 
 ## Project Status Update (March 2026)
 

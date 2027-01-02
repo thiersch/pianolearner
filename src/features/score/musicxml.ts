@@ -1,5 +1,5 @@
 import type { HandSettings, Song, SongNote } from '../../types'
-import type { FingerMap } from '../fingering'
+import type { Finger, FingerMap } from '../fingering'
 import { getKeyDetails, KEY_SIGNATURE } from '../theory'
 
 /**
@@ -57,6 +57,8 @@ type ScoreOptions = {
   transpose?: number
   keySignature?: KEY_SIGNATURE
   fingers?: FingerMap
+  /** The number to show for a finger. */
+  getFingerNumber?: (finger: Finger) => number
 }
 
 function getFifths(key: KEY_SIGNATURE): number {
@@ -270,6 +272,7 @@ function beamTags(pieces: Piece[], measure: Measure): Map<Piece, string> {
 
 export function createScore(song: Song, options: ScoreOptions): Score {
   const { hands, transpose = 0, keySignature = 'C', fingers } = options
+  const { getFingerNumber = (finger) => finger } = options
   const fifths = getFifths(keySignature)
   const leadingTones = new Set(
     Object.keys(hands).flatMap((track) => [
@@ -352,7 +355,7 @@ export function createScore(song: Song, options: ScoreOptions): Score {
       tieStart ? '<tied type="start"/>' : '',
       isInChord ? '' : extra.tuplet,
       finger
-        ? `<technical><fingering placement="${placement}">${finger}</fingering></technical>`
+        ? `<technical><fingering placement="${placement}">${getFingerNumber(finger)}</fingering></technical>`
         : '',
     ].join('')
     return [

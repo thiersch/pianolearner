@@ -56,6 +56,8 @@ describe('summarize', () => {
     const { recommendation } = summarize(thumbs, fingers)
     expect(recommendation!.exercise.id).toBe('thumb-under.mid')
     expect(recommendation!.reason).toContain('passing the thumb under')
+    // With marks, because the user chooses how to count the fingers.
+    expect(recommendation!.reason).toMatch(/under finger \{[34]\}/)
   })
 
   it('recommends an exercise for the weak fingers', () => {

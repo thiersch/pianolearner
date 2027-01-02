@@ -306,7 +306,8 @@ function renderSheetNote(state: State, note: SongNote): void {
     ctx.textBaseline = 'middle'
     ctx.font = `bold 15px ${TEXT_FONT}`
     ctx.fillStyle = hasFingerColor && !isMissed ? getFingerTextColor(assignment.hand) : 'white'
-    ctx.fillText(String(assignment.finger), canvasX + FINGER_OFFSET_X, canvasY + 1)
+    const number = state.getFingerNumber(assignment.finger)
+    ctx.fillText(String(number), canvasX + FINGER_OFFSET_X, canvasY + 1)
     if (state.noteLabels !== 'none') {
       // The finger takes the place of the label, which moves next to the note.
       const label = state.noteLabels === 'alphabetical' ? key : getFixedDoNoteFromKey(key)

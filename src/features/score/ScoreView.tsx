@@ -6,6 +6,7 @@ import {
   FingerMap,
   FINGERS,
   getFingerTextColor,
+  useFingerNumbers,
 } from '@/features/fingering'
 import type { KEY_SIGNATURE } from '@/features/theory'
 import { useSize } from '@/hooks'
@@ -67,6 +68,7 @@ export function ScoreView(props: ScoreViewProps) {
   const { practiceNotes } = props
   const { getTime, onSeek, onFingerChange } = props
   const { width, measureRef } = useSize()
+  const { getNumber } = useFingerNumbers()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const cursorRef = useRef<HTMLDivElement>(null)
@@ -75,8 +77,9 @@ export function ScoreView(props: ScoreViewProps) {
   const [selected, setSelected] = useState<{ note: SongNote; x: number; y: number } | null>(null)
 
   const score = useMemo(
-    () => createScore(song, { hands, transpose, keySignature, fingers }),
-    [song, hands, transpose, keySignature, fingers],
+    () =>
+      createScore(song, { hands, transpose, keySignature, fingers, getFingerNumber: getNumber }),
+    [song, hands, transpose, keySignature, fingers, getNumber],
   )
 
   const pageWidth = Math.floor(width) - 48
@@ -258,7 +261,7 @@ export function ScoreView(props: ScoreViewProps) {
                           }}
                           onClick={() => changeFinger(finger)}
                         >
-                          {finger}
+                          {getNumber(finger)}
                         </button>
                       ))}
                       <button

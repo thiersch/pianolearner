@@ -2,6 +2,7 @@ import type { Hand, Song } from '@/types'
 import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 import { FINGER_COLORS, FINGER_NAMES, FINGERS, getFingerTextColor } from './colors'
+import { useFingerNumbers } from './numbering'
 import type { FingerMap, HandFinger } from './types'
 
 // From the thumb to the little finger.
@@ -21,6 +22,7 @@ type FingerLegendProps = {
 export function FingerLegend(props: FingerLegendProps) {
   const { song, fingers, hand, isColored, getTime, practiceFingers = [] } = props
   const ref = useRef<HTMLDivElement>(null)
+  const { getNumber } = useFingerNumbers()
 
   useEffect(() => {
     let frame = 0
@@ -73,7 +75,7 @@ export function FingerLegend(props: FingerLegendProps) {
                   color: isColored ? getFingerTextColor(side) : '#111111',
                 }}
               >
-                {finger}
+                {getNumber(finger)}
               </div>
             ))}
           </div>

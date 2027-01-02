@@ -12,7 +12,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 4. Rhythmus-Auswertung
 - [x] 5. Gleichmäßiger Anschlag
 - [x] 6. Fortschritt für Lieder
-- [ ] 6b. Finger wahlweise von 0 bis 4 zählen
+- [x] 6b. Finger wahlweise von 0 bis 4 zählen
 - [ ] 7. Noten lesen lernen
 - [ ] 8. Deutsche Oberfläche
 - [ ] 9. Soundfonts als reine Daten
@@ -32,7 +32,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - `npx bun run check-types`, `npx prettier --check <geänderte Dateien>`, `npx bun test` (Testdateien am besten parallel, höchstens 4 zugleich).
 - Entwicklungsserver: `node node_modules/@react-router/dev/bin.js dev --port 5199 --strictPort` (`npx react-router` funktioniert hier nicht). Am Ende beenden.
 - Im Browser: Playwright ist nicht im Projekt, aber Chromium liegt unter `%LOCALAPPDATA%/ms-playwright`. Mit `--remote-debugging-port` starten und über CDP steuern.
-- Noten simulieren: `(await import('/src/features/midi/index.tsx')).default.press(note, velocity)` und `.release(note)`. Den `Player` findet man über den React-Fiber des `canvas`, aufwärts bis zu `memoizedProps.value.currentSongTime`. `play()` wirkt erst, wenn der Song geladen ist.
+- Noten simulieren: `(await import('/src/features/midi/index.tsx')).default.press(note, velocity)` und `.release(note)`. Den `Player` findet man über den React-Fiber des `canvas`, aufwärts bis `memoizedProps.value.currentSongTime` nicht mehr `undefined` ist (am Anfang ist es 0). `play()` wirkt erst, wenn der Song geladen ist.
 
 ## Wo was liegt
 
@@ -217,4 +217,7 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Takte vor der ersten und nach der letzten gespielten Taste einer Hand werden ausgelassen, dort hat man nur zugehört.
   - Auf der Spielseite startet `setStartRequest` die Wiedergabe erst, wenn neue Einstellungen im `Player` angekommen sind.
   - Die tägliche Einheit wählt ihr Lied weiterhin ohne Rücksicht auf schwierige Takte.
+- **Schritt 6b:** `src/features/fingering/numbering.ts`, im Code über `useFingerNumbers()` (`getNumber`, `formatText`). Schlüssel `fingering/count-from-zero`, nicht in der Sicherung, wie die übrigen Anzeigeeinstellungen.
+  - In Texten stehen Finger als `{1}` bis `{5}`, andere Zahlen (Taktschläge, Rhythmen) ohne Klammern. Titel und Beschreibungen von Übungen und `recommendation.reason` deshalb immer mit `formatText` anzeigen. Ein Test prüft, dass in den Übungen keine Markierung fehlt.
+  - Für Schritt 8: Die Markierungen in den Übersetzungen beibehalten und den Test auf beide Sprachen ausdehnen.
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

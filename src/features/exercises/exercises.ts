@@ -4,6 +4,7 @@ import type { KEY_SIGNATURE } from '@/features/theory'
 export type ExerciseNote = { midiNote: number; finger: Finger; beat: number; beats: number }
 export type Exercise = {
   id: string
+  /** Fingers in texts are written as {1} to {5}. Show them with formatFingerText. */
   title: string
   description: string
   group: ExerciseGroup
@@ -459,7 +460,7 @@ const definitions: ExerciseDefinition[] = [
     id: 'steps-and-skips',
     title: 'Steps and skips',
     description:
-      'From finger 1 to every other finger, then from finger 5. Feel the distance before you play.',
+      'From finger {1} to every other finger, then from finger {5}. Feel the distance before you play.',
     group: 'First steps',
     level: 'Easy',
     bpm: 60,
@@ -546,7 +547,7 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'hands-right-skips',
     title: 'Right hand skips, left hand steps',
-    description: 'The right hand plays 1-3-5-3 while the left hand walks up and down.',
+    description: 'The right hand plays {1}-{3}-{5}-{3} while the left hand walks up and down.',
     group: 'Two hands together',
     level: 'Medium',
     bpm: 60,
@@ -555,7 +556,7 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'hands-left-skips',
     title: 'Left hand skips, right hand steps',
-    description: 'The left hand plays 5-3-1-3 while the right hand walks up and down.',
+    description: 'The left hand plays {5}-{3}-{1}-{3} while the right hand walks up and down.',
     group: 'Two hands together',
     level: 'Medium',
     bpm: 60,
@@ -564,7 +565,7 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'finger-pairs',
     title: 'Neighboring fingers',
-    description: '1-2, 2-3, 3-4 and 4-5 in turn. Make every note equally loud.',
+    description: '{1}-{2}, {2}-{3}, {3}-{4} and {4}-{5} in turn. Make every note equally loud.',
     group: 'Finger strength',
     level: 'Easy',
     bpm: 60,
@@ -573,7 +574,8 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'finger-pairs-wide',
     title: 'Fingers further apart',
-    description: '1-3, 2-4, 3-5, 1-4, 2-5 and 1-5. Lift each finger cleanly.',
+    description:
+      '{1}-{3}, {2}-{4}, {3}-{5}, {1}-{4}, {2}-{5} and {1}-{5}. Lift each finger cleanly.',
     group: 'Finger strength',
     level: 'Medium',
     bpm: 60,
@@ -581,7 +583,7 @@ const definitions: ExerciseDefinition[] = [
   },
   {
     id: 'weak-fingers',
-    title: 'Fingers 3, 4 and 5',
+    title: 'Fingers {3}, {4} and {5}',
     description: 'For the weaker side of the hand. Stop if it hurts.',
     group: 'Finger strength',
     level: 'Medium',
@@ -603,7 +605,7 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'repeated-notes',
     title: 'Changing fingers on one key',
-    description: 'Play each key four times with 4-3-2-1. Right hand, left hand, then both.',
+    description: 'Play each key four times with {4}-{3}-{2}-{1}. Right hand, left hand, then both.',
     group: 'Finger strength',
     level: 'Medium',
     bpm: 60,
@@ -632,7 +634,8 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'thumb-under',
     title: 'Passing the thumb under',
-    description: 'The key to every scale: the thumb passes under finger 3, then under finger 4.',
+    description:
+      'The key to every scale: the thumb passes under finger {3}, then under finger {4}.',
     group: 'Scales',
     level: 'Easy',
     bpm: 50,
@@ -699,7 +702,7 @@ const definitions: ExerciseDefinition[] = [
     root: C3 + 5,
     right: '12341234',
     keySignature: 'F',
-    hint: 'One black key: B♭. The right thumb passes under finger 4.',
+    hint: 'One black key: B♭. The right thumb passes under finger {4}.',
   }),
   scaleExercise({
     name: 'A minor',
@@ -728,7 +731,7 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'scale-chromatic',
     title: 'Chromatic scale',
-    description: 'Finger 3 plays the black keys. Right hand, left hand, then both.',
+    description: 'Finger {3} plays the black keys. Right hand, left hand, then both.',
     group: 'Scales',
     level: 'Hard',
     bpm: 60,
@@ -737,7 +740,7 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'broken-chords',
     title: 'Broken chords',
-    description: 'C, F, G and C with 1-3-5, both hands together.',
+    description: 'C, F, G and C with {1}-{3}-{5}, both hands together.',
     group: 'Chords and arpeggios',
     level: 'Easy',
     bpm: 60,
@@ -798,7 +801,8 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'thirds',
     title: 'Two fingers at once',
-    description: '1-3, 2-4 and 3-5 pressed exactly together. Right hand, left hand, then both.',
+    description:
+      '{1}-{3}, {2}-{4} and {3}-{5} pressed exactly together. Right hand, left hand, then both.',
     group: 'Chords and arpeggios',
     level: 'Easy',
     bpm: 60,
@@ -948,7 +952,8 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'left-pattern-wave',
     title: 'Up and down the chord',
-    description: 'C, G, Am and F with 5-3-1-3. First the left hand alone, then with chords.',
+    description:
+      'C, G, Am and F with {5}-{3}-{1}-{3}. First the left hand alone, then with chords.',
     group: 'Left-hand patterns',
     level: 'Easy',
     bpm: 60,
@@ -977,7 +982,7 @@ const definitions: ExerciseDefinition[] = [
   {
     id: 'left-pattern-wide',
     title: 'Wide and flowing',
-    description: 'The left hand turns over finger 2 to reach beyond the octave. Keep it loose.',
+    description: 'The left hand turns over finger {2} to reach beyond the octave. Keep it loose.',
     group: 'Left-hand patterns',
     level: 'Medium',
     bpm: 50,

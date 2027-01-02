@@ -9,6 +9,7 @@ import {
   getFingerMap,
   getPracticeNotes,
   HandFinger,
+  useFingerNumbers,
 } from '@/features/fingering'
 import midiState from '@/features/midi'
 import { getSettingsId, usePersistedState } from '@/features/persist'
@@ -174,6 +175,7 @@ function PlaySong() {
   const countdownRemaining = useAtomValue(player.countdownRemaining)
   const synth = useLazyStableRef(() => getSynthStub('acoustic_grand_piano'))
   const exercise = source === 'builtin' ? getExercise(id) : undefined
+  const { formatText } = useFingerNumbers()
   const randomSeed = exercise && random ? Number(random) : undefined
   let { data: song, error, isLoading, mutate } = useSong(id, source, randomSeed)
   let songMeta = useSongMetadata(id, source)
@@ -669,7 +671,7 @@ function PlaySong() {
       >
         {!isRecording && (
           <TopBar
-            title={exercise?.title ?? songMeta?.title}
+            title={exercise ? formatText(exercise.title) : songMeta?.title}
             onClickBack={() => {
               player.stop()
               navigate(exercise || part ? '/exercises' : '/')

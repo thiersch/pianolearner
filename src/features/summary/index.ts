@@ -22,7 +22,11 @@ export type PracticeSummary = {
   /** The measures with the most mistakes. */
   passage?: { from: number; to: number }
   /** The exercise that trains best what went wrong. */
-  recommendation?: { exercise: Exercise; reason: string }
+  recommendation?: {
+    exercise: Exercise
+    /** Show it with formatFingerText. */
+    reason: string
+  }
   /** What stands out about the timing, most important first. */
   rhythm: RhythmFinding[]
   /** Fingers that are louder or softer than the others. */
@@ -184,16 +188,17 @@ const isMove = (key: string) => /[-+x~]/.test(key.split(':')[1])
 function describeSkill(key: string): string {
   const [hand, skill] = key.replace('#', '').split(':')
   const fingers = skill.split(/[-+x~]/)
-  const list = `${fingers.slice(0, -1).join(', ')} and ${fingers[fingers.length - 1]}`
+  const numbers = fingers.map((finger) => `{${finger}}`)
+  const list = `${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`
   const place = `in your ${hand} hand`
-  if (fingers.length === 1) return `finger ${skill} ${place}`
+  if (fingers.length === 1) return `finger ${numbers[0]} ${place}`
   if (skill.includes('+')) return `pressing fingers ${list} together ${place}`
   if (skill.includes('x')) {
     return fingers[0] === '1'
-      ? `passing the thumb under finger ${fingers[1]} ${place}`
+      ? `passing the thumb under finger ${numbers[1]} ${place}`
       : `crossing fingers ${list} ${place}`
   }
   if (skill.includes('~')) return `stretching between fingers ${list} ${place}`
-  if (fingers[0] === fingers[1]) return `moving finger ${fingers[0]} to the next note ${place}`
+  if (fingers[0] === fingers[1]) return `moving finger ${numbers[0]} to the next note ${place}`
   return `changing between fingers ${list} ${place}`
 }

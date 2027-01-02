@@ -5,6 +5,7 @@ import {
   getActivePracticeFingers,
   getFingerMap,
   getHandShifts,
+  useFingerNumbers,
 } from '@/features/fingering'
 import { ScoreView } from '@/features/score'
 import * as touchscroll from '@/features/SongVisualization/touchscroll'
@@ -57,6 +58,7 @@ function CanvasRenderer({
   const { width, height, measureRef } = useSize()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const player = usePlayer()
+  const { getNumber } = useFingerNumbers()
 
   const fingering = config.fingering ?? 'colors'
   const transpose = config.transpose ?? 0
@@ -110,6 +112,7 @@ function CanvasRenderer({
       displayKeySignature: baseKeySignature ? keySignature : undefined,
       fingering,
       fingers,
+      getFingerNumber: getNumber,
       handShifts,
       practiceNotes,
       timeSignature: song.timeSignature,
