@@ -16,6 +16,7 @@ const GERMAN_TITLES: Record<string, string> = {
   'sonata-no-11.mid': 'Klaviersonate Nr. 11 - Wolfgang Amadeus Mozart',
   'swan-lake.mid': 'Schwanensee - Pjotr Iljitsch Tschaikowski',
   'twinkle-twinkle-little-star.mid': 'Funkel, funkel, kleiner Stern',
+  'when-the-saints-go-marching-in.mid': 'When the Saints Go Marching In - Traditionell',
 }
 
 export function translateTitle(song: SongMetadata, language: Language): SongMetadata {

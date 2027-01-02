@@ -46,6 +46,7 @@ export type SessionSong = Pick<SongMetadata, 'id' | 'source' | 'duration'>
 const SONGS = [
   'twinkle-twinkle-little-star.mid',
   'ode-to-joy.mid',
+  'when-the-saints-go-marching-in.mid',
   'la-cucaracha.mid',
   'greensleeves.mid',
   'minuet-in-g-major.mid',

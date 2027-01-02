@@ -151,5 +151,14 @@
     "duration": 23,
     "url": "https://musescore.com/user/29786779/scores/5246287",
     "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "file": "music/songs/when-the-saints-go-marching-in.mid",
+    "title": "When the Saints Go Marching In - Traditional",
+    "source": "builtin",
+    "id": "when-the-saints-go-marching-in.mid",
+    "duration": 60,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
   }
 ]

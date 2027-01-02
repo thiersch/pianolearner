@@ -243,7 +243,8 @@ function AttributionsSection() {
       </p>
       <p>
         We are grateful to the contributors. Below are links back to MuseScore and their respective
-        copyrights. No modifications were made to the original arrangements.
+        copyrights. No modifications were made to the original arrangements. Songs without a link to
+        MuseScore were arranged for this app.
       </p>
       <SongCredits source="source" license="license" />
     </Article>

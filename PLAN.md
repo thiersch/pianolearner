@@ -22,7 +22,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
 - [x] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
 - [x] 15. Notenzeile bei den fallenden Noten
-- [ ] 15b. Lied „When the Saints Go Marching In“
+- [x] 15b. Lied „When the Saints Go Marching In“
+- [ ] 15c. Lieder „Bruder Jakob“, „Hejo, spann den Wagen an“ und „Kuckuck, Kuckuck, ruft’s aus dem Wald“
 - [ ] 16. Übungsverlauf
 - [ ] 17. Ein Lied Schritt für Schritt lernen
 - [ ] 18. Schwierigkeit der Lieder
@@ -272,6 +273,17 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 
 **Fertig, wenn:** Das Lied in der Liste steht, beim Abspielen richtig klingt und Notenblatt, Notenzeile und Fingersatz dazu passen.
 
+### 15c. Lieder „Bruder Jakob“, „Hejo, spann den Wagen an“ und „Kuckuck, Kuckuck, ruft’s aus dem Wald“
+
+**Ziel:** Alle drei Lieder stehen in der Liederliste und lassen sich wie die anderen üben.
+
+- Wunsch des Nutzers vom 02.01.2027. Die Melodien sind überliefert und gemeinfrei, fremde Arrangements nicht unbedingt: selbst setzen wie in Schritt 15b, in `scripts/generate-songs.ts` (`ARRANGED_SONGS`). Bleiben die Hände in einer Lage, den Fingersatz in `src/features/data/fingerings.ts` eintragen.
+- Das Kuckuckslied steht im Dreivierteltakt und ist sehr leicht, also weit vorne einsortieren. `generate-songs.ts` kann bisher nur Viervierteltakt (`BEATS_PER_MEASURE`).
+- „Bruder Jakob“ und „Hejo“ sind Kanons: Nach einem einfachen Durchgang kann die linke Hand später einsetzen und dieselbe Melodie spielen, oder sie begleitet nur. „Hejo“ steht in Moll; zur Notiz über den Leitton (Schritt 11) passend setzen oder den Leitton weglassen.
+- Eintrag in `src/manifest.json`, in `SONGS` (`src/features/session/session.ts`) nach Schwierigkeit einsortieren. „Bruder Jakob“ heißt auf Englisch „Frère Jacques“, der deutsche Titel gehört in `src/features/data/titles.ts`.
+
+**Fertig, wenn:** Alle drei Lieder in der Liste stehen, richtig klingen und Notenblatt, Notenzeile und Fingersatz dazu passen.
+
 ### 16. Übungsverlauf
 
 **Ziel:** Sehen, wie man über Wochen besser wird.
@@ -433,3 +445,8 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Platz: einmal je Lied und Fenstergröße, wo die wenigsten Noten verdeckt werden, am liebsten oben rechts. Passt es nirgends, wird es erst kleiner (`SIZES`), dann halb durchsichtig. Auf Handys fehlt es bei Liedern mit großem Umfang und im Querformat ganz.
   - Die Tonart lässt sich jetzt auch bei den fallenden Noten einstellen, solange das System an ist. Vielen Liedern fehlt sie in der Datei, dann stehen die Vorzeichen vor den Noten.
   - Offene Einstellungen verdecken das System, wenn es rechts steht. Der Leitton in Moll ist wie in `sheet.ts` als Des statt Cis geschrieben (Notiz zu Schritt 11).
+- **Schritt 15b:** Eigenes Arrangement in G-Dur, zwei Strophen (erst liegende Zweiklänge links, dann Marschbegleitung), 33 Takte, 60 Sekunden. Der erste Takt ist der Auftakt mit einer Viertelpause davor.
+  - Eigene Lieder stehen als Text in `scripts/generate-songs.ts`; `bun scripts/generate-songs.ts` schreibt die MIDI-Dateien. Ein Test meldet, wenn Datei oder Dauer in `src/manifest.json` nicht mehr dazu passen. Den Eintrag dort von Hand ergänzen: `scripts/generate.ts` ist nicht mehr benutzbar, `builtin-manifest.json` fehlt im Projekt.
+  - Der berechnete Fingersatz wechselte unnötig die Lage. Bekannte Fingersätze für Lieder stehen deshalb in `src/features/data/fingerings.ts`, ein Finger je Taste und Spur; eigene Korrekturen des Nutzers gehen vor.
+  - C-Dur mit schwarzen Tasten meiden: `parseMidi` behandelt C dann als unbekannte Tonart.
+  - Die Lizenz des Arrangements ist als CC0 eingetragen.

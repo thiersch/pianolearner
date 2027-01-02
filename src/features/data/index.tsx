@@ -11,6 +11,7 @@ import { assetUrl } from '@/utils/assetUrl'
 import type { SWRResponse } from 'swr'
 import useSWRImmutable from 'swr/immutable'
 import * as persistence from '../persist/persistence'
+import { getSongFingering } from './fingerings'
 
 async function handleSong(response: Response): Promise<Song> {
   return response.arrayBuffer().then((buf) => parseMidi(new Uint8Array(buf)))
@@ -38,7 +39,8 @@ async function fetchSong(id: string, source: SongSource, randomSeed?: number): P
       return { ...song, fingering: getExerciseFingering(exercise) }
     }
     const url = getBuiltinSongUrl(id)
-    return fetch(url).then(handleSong)
+    const song = await fetch(url).then(handleSong)
+    return { ...song, fingering: getSongFingering(id, song) }
   } else if (source === 'base64') {
     return getBase64Song(id)
   } else if (source === 'local') {

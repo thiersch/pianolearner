@@ -154,7 +154,8 @@ export function GermanArticles() {
         </p>
         <p>
           Wir danken allen Beteiligten. Hier sind die Links zu MuseScore und den jeweiligen
-          Lizenzen. Die ursprünglichen Arrangements wurden nicht verändert.
+          Lizenzen. Die ursprünglichen Arrangements wurden nicht verändert. Lieder ohne Link zu
+          MuseScore wurden für diese App gesetzt.
         </p>
         <SongCredits source="Quelle" license="Lizenz" />
       </Article>
