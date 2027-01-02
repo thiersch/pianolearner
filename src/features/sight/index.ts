@@ -31,9 +31,11 @@ export function saveMelody(level: SightLevel, run: SightRun): SightProgress {
 export const getLevelOfSong = (id: string): SightLevel | undefined =>
   id.startsWith(ID_PREFIX) ? getSightLevel(id.slice(ID_PREFIX.length)) : undefined
 
+export const getSongIdOfLevel = ({ id }: SightLevel): string => ID_PREFIX + id
+
 /** The page to play a new melody. */
-export const getMelodyPath = ({ id }: SightLevel): string =>
-  `/play?source=generated&id=${ID_PREFIX}${id}&random=${Math.floor(Math.random() * 1_000_000)}`
+export const getMelodyPath = (level: SightLevel): string =>
+  `/play?source=generated&id=${getSongIdOfLevel(level)}&random=${Math.floor(Math.random() * 1_000_000)}`
 
 export function createMelodySong(level: SightLevel, seed: number): Song {
   const melody = createMelody(level, seed)

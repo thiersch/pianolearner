@@ -14,7 +14,14 @@ import {
   type Advice,
   type Progress,
 } from '@/features/progress'
-import { getSuggestedLevel, type ReadingProgress } from '@/features/reading'
+import { countKnown, getSuggestedLevel, type ReadingProgress } from '@/features/reading'
+import {
+  getLevelOfSong,
+  getMelodyPath,
+  getReadySightLevel,
+  getSongIdOfLevel,
+  type SightProgress,
+} from '@/features/sight'
 import {
   getSongStatus,
   isInProgress,
@@ -26,8 +33,8 @@ import { getDay } from './days'
 export const SESSION_MINUTES = [10, 15, 20] as const
 export type SessionMinutes = (typeof SESSION_MINUTES)[number]
 
-export type PartKind = 'review' | 'current' | 'new' | 'reading' | 'song'
-/** The id of a part to read notes is the one of the level. */
+export type PartKind = 'review' | 'current' | 'new' | 'reading' | 'sight' | 'song'
+/** The id of a part to read notes is the one of the level. Every run at sight is a new melody. */
 export type SessionPart = Pick<SongMetadata, 'id' | 'source'> & {
   kind: PartKind
   /** Estimated, for all runs together. */
@@ -88,6 +95,9 @@ const REVIEW_SECONDS = 90
 /** Rounds of reading notes. */
 const READING_ROUNDS: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 2 }
 const READING_ROUND_SECONDS = 75
+/** Melodies to play at sight, once their notes are known. */
+const MELODIES: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 3 }
+const MELODY_BEATS = 32
 const SONG_SHARE = 0.3
 /** For the countdown and the summary of every run. */
 const PAUSE_SECONDS = 12
@@ -100,6 +110,12 @@ const MAX_RUNS = 8
 /** If everything is mastered, there is more time to refresh. */
 const EXTRA_REVIEWS = 2
 const MAX_BREAK = 12 * 60 * 60 * 1000
+
+/** Goes up by one every day. */
+function getDayNumber(now: number): number {
+  const [year, month, day] = getDay(now).split('-').map(Number)
+  return Date.UTC(year, month - 1, day) / (24 * 60 * 60 * 1000)
+}
 
 /** How many measures of the song went wrong so far. */
 export function countHardMeasures(
@@ -126,8 +142,7 @@ export function pickSong<T extends SessionSong>(
   const available = SONGS.flatMap((id) =>
     songs.filter((song) => song.source === 'builtin' && song.id === id),
   ).slice(0, EASY_SONGS + Math.floor(mastered / EXERCISES_PER_SONG))
-  const [year, month, day] = getDay(now).split('-').map(Number)
-  const dayNumber = Date.UTC(year, month - 1, day) / (24 * 60 * 60 * 1000)
+  const dayNumber = getDayNumber(now)
   const pick = (from: T[], turn: number): T | undefined => from[turn % from.length]
 
   const getProgress = ({ id, source }: T) => songsProgress[getSettingsId(id, source)]
@@ -156,8 +171,34 @@ type SessionOptions = {
   song?: SessionSong
   /** Only to include reading notes. */
   reading?: ReadingProgress
+  /** Comes together with reading notes. */
+  sight?: SightProgress
   hasRandomPart: boolean
   isHandsFree?: boolean
+}
+
+/**
+ * Single notes until some of them are known well enough for melodies, then both. A short session
+ * only has time for one of them, so they take turns.
+ */
+function planReading(
+  minutes: SessionMinutes,
+  now: number,
+  sight: SightProgress,
+  reading?: ReadingProgress,
+) {
+  if (!reading) return { rounds: 0, melodies: 0 }
+  const rounds = READING_ROUNDS[minutes]
+  const sightLevel = getReadySightLevel(sight, reading)
+  if (!sightLevel) return { rounds, melodies: 0 }
+  const level = getSuggestedLevel(reading)
+  const isAllKnown = countKnown(reading, level) === level.notes.length
+  const melodies = MELODIES[minutes]
+  if (isAllKnown) return { rounds: 0, melodies, sightLevel }
+  if (minutes > SESSION_MINUTES[0]) return { rounds: 1, melodies, sightLevel }
+  return getDayNumber(now) % 2 === 0
+    ? { rounds: 1, melodies: 0 }
+    : { rounds: 0, melodies, sightLevel }
 }
 
 /** First something to refresh, then up to two exercises to learn, notes to read and a song at the end. */
@@ -167,6 +208,7 @@ export function createSession({
   minutes,
   song,
   reading,
+  sight = {},
   hasRandomPart,
   isHandsFree = false,
 }: SessionOptions): Session {
@@ -184,10 +226,11 @@ export function createSession({
         )
 
   const songSeconds = song ? SONG_SHARE * minutes * 60 : 0
-  const readingSeconds = reading
-    ? READING_ROUNDS[minutes] * (READING_ROUND_SECONDS + pauseSeconds)
-    : 0
-  const exerciseSeconds = minutes * 60 - songSeconds - readingSeconds
+  const { rounds, melodies, sightLevel } = planReading(minutes, now, sight, reading)
+  const readingSeconds = rounds * (READING_ROUND_SECONDS + pauseSeconds)
+  const melodySeconds = sightLevel ? (MELODY_BEATS * 60) / sightLevel.bpm : 0
+  const sightSeconds = melodies * (melodySeconds + pauseSeconds)
+  const exerciseSeconds = minutes * 60 - songSeconds - readingSeconds - sightSeconds
   const reviewSeconds = learning.length > 0 ? REVIEW_SECONDS : exerciseSeconds / reviews.length
   const learningSeconds = (exerciseSeconds - reviews.length * reviewSeconds) / learning.length
 
@@ -221,7 +264,7 @@ export function createSession({
       ...learning.map((exercise) =>
         createExercisePart(exercise, progress[exercise.id] ? 'current' : 'new', learningSeconds),
       ),
-      ...(reading
+      ...(reading && rounds > 0
         ? [
             createPart(
               {
@@ -231,6 +274,19 @@ export function createSession({
               },
               'reading',
               readingSeconds,
+            ),
+          ]
+        : []),
+      ...(sightLevel && melodies > 0
+        ? [
+            createPart(
+              {
+                id: getSongIdOfLevel(sightLevel),
+                source: 'generated',
+                duration: melodySeconds,
+              },
+              'sight',
+              sightSeconds,
             ),
           ]
         : []),
@@ -298,6 +354,8 @@ export function isSessionCurrent({ startedAt, finishedAt }: Session, now: number
 
 export function getPartPath({ id, source, kind }: SessionPart, randomSeed?: number): string {
   if (kind === 'reading') return `/notes?level=${id}`
+  const sightLevel = kind === 'sight' ? getLevelOfSong(id) : undefined
+  if (sightLevel) return getMelodyPath(sightLevel)
   const exercise = source === 'builtin' ? getExercise(id) : undefined
   return exercise
     ? getExercisePath(exercise, randomSeed)

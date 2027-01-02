@@ -40,6 +40,10 @@ export function HandsFreeBreak({
   const [isStopped, setStopped] = useState(isNothingPlayed)
   const [seconds, setSeconds] = useState(BREAK_SECONDS)
   const secondsLeft = useSessionClock(session, !isStopped)
+  // At sight, the next run is another melody, unless this one wasn't played.
+  const isSight = getCurrentPart(session)?.kind === 'sight' && !isNothingPlayed
+  const getLabel = (step: HandsFreeStep) =>
+    (isSight && texts.sightSteps[step as keyof typeof texts.sightSteps]) || texts.steps[step]
   const otherStep = getOtherStep(session, step)
 
   const ignoreUntil = useRef(0)
@@ -110,7 +114,7 @@ export function HandsFreeBreak({
           <p role="status" className="text-lg font-medium text-violet-900">
             {isStopped ? (isNothingPlayed ? texts.nothingPlayed : texts.stopped) : texts.next}
           </p>
-          <p className="mt-1 text-3xl font-semibold">{texts.steps[step]}</p>
+          <p className="mt-1 text-3xl font-semibold">{getLabel(step)}</p>
           {next && (
             <p className="mt-1 text-xl">
               <PartTitle part={next} />
@@ -130,12 +134,12 @@ export function HandsFreeBreak({
       <div className="mt-5 grid grid-cols-2 gap-3">
         <KeyButton
           keyName={texts.lowestKey}
-          action={isStopped ? texts.steps[otherStep] : texts.stop}
+          action={isStopped ? getLabel(otherStep) : texts.stop}
           onClick={() => handleKey('lowest')}
         />
         <KeyButton
           keyName={texts.highestKey}
-          action={isStopped ? texts.steps[step] : texts.goOn}
+          action={isStopped ? getLabel(step) : texts.goOn}
           onClick={() => handleKey('highest')}
         />
       </div>

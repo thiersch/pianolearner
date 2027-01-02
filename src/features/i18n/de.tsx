@@ -275,6 +275,7 @@ export const de: Texts = {
       current: 'Üben',
       new: 'Lernen',
       reading: 'Noten lesen',
+      sight: 'Vom Blatt',
       song: 'Spielen',
     },
     runs: (done, runs) => `${done} von ${plural(runs, 'Durchgang', 'Durchgängen')}`,
@@ -302,6 +303,11 @@ export const de: Texts = {
     next: 'Als Nächstes',
     stopped: 'Angehalten. Weiter geht es mit einer Taste.',
     nothingPlayed: 'Es wurde nichts gespielt, deshalb wartet die Einheit auf dich.',
+    sightSteps: {
+      repeat: 'Neue Melodie',
+      faster: 'Neue Melodie, schneller',
+      slower: 'Neue Melodie, langsamer',
+    },
     steps: {
       repeat: 'Noch einmal',
       faster: 'Noch einmal, schneller',

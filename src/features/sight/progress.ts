@@ -61,6 +61,16 @@ export const getSuggestedSightLevel = (progress: SightProgress): SightLevel =>
 export const countUnknownNotes = (level: SightLevel, reading: ReadingProgress): number =>
   getSightNotes(level).filter((note) => !isKnown(reading, note)).length
 
+/** The first level to work on whose notes can be read already. If all are mastered, the last one. */
+export function getReadySightLevel(
+  progress: SightProgress,
+  reading: ReadingProgress,
+): SightLevel | undefined {
+  const open = SIGHT_LEVELS.filter(({ id }) => !progress[id]?.mastered)
+  if (open.length === 0) return SIGHT_LEVELS[SIGHT_LEVELS.length - 1]
+  return open.find((level) => countUnknownNotes(level, reading) === 0)
+}
+
 /** Checks progress from a file. Returns undefined if anything about it is wrong. */
 export function parseSightProgress(value: unknown): SightProgress | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined

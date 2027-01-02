@@ -41,6 +41,7 @@ import {
   getMelodyPath,
   saveMelody,
   SIGHT_LEVELS,
+  type SightLevel,
   type SightProgress,
 } from '@/features/sight'
 import {
@@ -505,9 +506,13 @@ function PlaySong() {
   useEffect(() => {
     isHandsFreeRef.current = isHandsFree
   })
+  const loadConfig = (song: Song) => {
+    const saved = getSongSettings(settingsId, song)
+    return sightLevel ? getMelodySettings(saved, song) : saved
+  }
   const secondsLeft = useSessionClock(part && session, playerState.playing)
   const startHandsFree = (song: Song) => {
-    const config = getSongSettings(settingsId, song)
+    const config = loadConfig(song)
     // Not the step from above, because the settings may not have arrived there yet.
     const step =
       part?.kind === 'song' && hasSongProgress
@@ -605,8 +610,7 @@ function PlaySong() {
   useEffect(() => {
     if (!song) return
     // TODO: handle invalid song. Pipe up not-found midi for 400s etc.
-    const saved = getSongSettings(settingsId, song)
-    const config = sightLevel ? getMelodySettings(saved, song) : saved
+    const config = loadConfig(song)
     setSongConfig(config)
     player.setSong(song, config)
   }, [song, setSongConfig, settingsId, sightLevel, player])
@@ -819,9 +823,20 @@ function PlaySong() {
     setStartRequest((count) => count + 1)
   }
 
+  const openMelody = (level: SightLevel) => {
+    player.stop()
+    navigate(getMelodyPath(level))
+  }
+
   const handleHandsFreeStep = (step: HandsFreeStep) => {
     setNothingPlayed(false)
     setLoopBreak(false)
+    // Once played, a melody isn't new anymore.
+    if (sightLevel && summary && (step === 'repeat' || step === 'faster' || step === 'slower')) {
+      const change = step === 'faster' ? SPEED_STEP : step === 'slower' ? -SPEED_STEP : 0
+      if (change) player.setBpmModifier(Math.min(1, Math.max(MIN_PRACTICE_SPEED, speed + change)))
+      return openMelody(sightLevel)
+    }
     switch (step) {
       case 'lesson':
         return lessonStep ? handlePracticeStep(lessonStep) : handlePlaySong()
@@ -906,7 +921,7 @@ function PlaySong() {
             }
             onClickBack={() => {
               player.stop()
-              navigate(sightLevel ? '/notes' : exercise || part ? '/exercises' : '/')
+              navigate(sightLevel && !part ? '/notes' : exercise || part ? '/exercises' : '/')
             }}
             onClickMidi={(e) => {
               e.stopPropagation()
@@ -1051,11 +1066,9 @@ function PlaySong() {
                 sightLevel && {
                   level: sightLevel,
                   progress: sightProgress?.[sightLevel.id],
-                  nextLevel: SIGHT_LEVELS[SIGHT_LEVELS.indexOf(sightLevel) + 1],
-                  onPlay: (level) => {
-                    player.stop()
-                    navigate(getMelodyPath(level))
-                  },
+                  // The session already decides what comes next.
+                  nextLevel: part ? undefined : SIGHT_LEVELS[SIGHT_LEVELS.indexOf(sightLevel) + 1],
+                  onPlay: openMelody,
                 }
               }
               session={

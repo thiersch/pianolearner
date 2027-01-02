@@ -29,7 +29,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 18. Schwierigkeit der Lieder
 - [x] 18b. Vier Melodien aus dem Fußballstadion
 - [x] 19. Vom Blatt spielen
-- [ ] 19b. Vom Blatt spielen in der täglichen Einheit
+- [x] 19b. Vom Blatt spielen in der täglichen Einheit
 - [ ] 20. Gehör
 - [ ] 21. Haltepedal
 
@@ -499,3 +499,6 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Übungstag und Übungszeit zählen, im Verlauf stehen die Melodien nicht einzeln.
   - Nur mit simulierten Noten in Chromium geprüft. Ob das Grundtempo (50 bis 60) für Anfänger passt, muss sich zeigen.
 - **Schneller prüfen:** `bun test` in vier Teilen gleichzeitig starten; im Browser alle Stufen in parallelen Tabs mit `setBpmModifier(3)`.
+- **Schritt 19b:** Teil der Art `sight` in `session.ts`, seine `id` ist `sight/<Stufe>`. Er kommt erst, wenn alle Noten der nächsten offenen Stufe bekannt sind (`getReadySightLevel`), und gehört zum Schalter „Mit Notenlesen“.
+  - 15 und 20 Minuten: eine Runde Notenlesen und zwei oder drei Melodien. Bei 10 Minuten wechseln sich beide täglich ab. Sind alle Noten bekannt, kommen nur noch Melodien.
+  - Im Freihandmodus öffnet „noch einmal“ eine neue Melodie, bei unter 70 % langsamer. Wurde gar nichts gespielt, bleibt es bei derselben.

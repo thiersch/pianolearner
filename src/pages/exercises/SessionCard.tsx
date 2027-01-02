@@ -20,6 +20,7 @@ import {
 } from '@/features/session'
 import { PartTitle } from '@/features/session/PartTitle'
 import { useHandsFree } from '@/features/session/useHandsFree'
+import { loadSightProgress } from '@/features/sight'
 import { loadSongsProgress } from '@/features/song-progress'
 import type { SongMetadata } from '@/types'
 import { getKey } from '@/utils'
@@ -84,7 +85,10 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
     const now = Date.now()
     const song = chosen ?? pick(now)
     const reading = hasReading ? loadReadingProgress() : undefined
-    onChange(createSession({ progress, now, minutes, song, reading, hasRandomPart, isHandsFree }))
+    const sight = loadSightProgress()
+    onChange(
+      createSession({ progress, now, minutes, song, reading, sight, hasRandomPart, isHandsFree }),
+    )
   }
 
   return (

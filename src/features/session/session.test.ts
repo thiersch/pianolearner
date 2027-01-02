@@ -1,5 +1,7 @@
 import { getExercise } from '@/features/exercises'
 import { PRACTICE_PATHS, type ExerciseProgress, type Progress } from '@/features/progress'
+import { READING_LEVELS, type ReadingProgress } from '@/features/reading'
+import { SIGHT_LEVELS } from '@/features/sight'
 import type { SongProgress } from '@/features/song-progress'
 import manifest from '@/manifest.json'
 import { getDay, getStreak, parseDays } from './days'
@@ -94,6 +96,43 @@ describe('session', () => {
       expect(total).toBeLessThanOrEqual(1.3 * minutes)
     }
     expect(kinds(allMastered(1), { reading: {} }).slice(-2)).toEqual(['reading', 'song'])
+  })
+
+  it('adds melodies to play at sight once their notes are known', () => {
+    const know = (level: number): ReadingProgress =>
+      Object.fromEntries(
+        READING_LEVELS[level].notes.map(({ id }) => [
+          id,
+          { answers: 3, lastPlayed: NOW, mistakes: 0, time: 1000 },
+        ]),
+      )
+    for (const minutes of [15, 20] as const) {
+      const { parts } = create({}, { minutes, reading: know(0) })
+      expect(parts.map(({ kind }) => kind)).toEqual(['new', 'new', 'reading', 'sight', 'song'])
+      expect(parts[2].runs).toBe(1)
+      expect(parts[3]).toMatchObject({ id: 'sight/right', source: 'generated' })
+      expect(parts[3].runs).toBe(minutes === 15 ? 2 : 3)
+      expect(getPartPath(parts[3])).toMatch(/^\/play\?source=generated&id=sight\/right&random=\d+$/)
+      const total = parts.reduce((sum, part) => sum + part.minutes, 0)
+      expect(total).toBeGreaterThanOrEqual(0.6 * minutes)
+      expect(total).toBeLessThanOrEqual(1.3 * minutes)
+    }
+    // Only time for one of them, so they take turns.
+    const short = [0, 1].map((days) =>
+      kinds({}, { minutes: 10, now: NOW + days * DAY, reading: know(0) }).at(-2),
+    )
+    expect(short.sort()).toEqual(['reading', 'sight'])
+
+    const mastered = (ids: string[]) =>
+      Object.fromEntries(
+        ids.map((id) => [id, { melodies: 3, lastPlayed: NOW, seed: 1, streak: 3, mastered: true }]),
+      )
+    // The left hand has to wait until the bass clef is known.
+    expect(kinds({}, { reading: know(0), sight: mastered(['right']) })).not.toContain('sight')
+    const all = create({}, { reading: know(3), sight: mastered(SIGHT_LEVELS.map((l) => l.id)) })
+    expect(all.parts.map(({ kind }) => kind)).toEqual(['new', 'new', 'sight', 'song'])
+    expect(all.parts[2].id).toBe('sight/keys')
+    expect(kinds({}, { sight: {} })).not.toContain('sight')
   })
 
   it('leads from part to part until the end', () => {

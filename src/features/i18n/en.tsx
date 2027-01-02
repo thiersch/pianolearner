@@ -298,6 +298,7 @@ export const en = {
       current: 'Practice',
       new: 'Learn',
       reading: 'Read notes',
+      sight: 'At sight',
       song: 'Play',
     },
     runs: (done: number, runs: number) => `${done} of ${plural(runs, 'run', 'runs')}`,
@@ -323,6 +324,11 @@ export const en = {
     next: 'Coming up',
     stopped: 'Stopped. Press a key to go on.',
     nothingPlayed: 'Nothing was played, so the session is waiting for you.',
+    sightSteps: {
+      repeat: 'A new melody',
+      faster: 'A new melody, faster',
+      slower: 'A new melody, slower',
+    },
     steps: {
       repeat: 'Once more',
       faster: 'Once more, faster',
