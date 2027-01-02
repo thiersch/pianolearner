@@ -5,12 +5,14 @@ import { isSessionCurrent, type Session } from './session'
 export { mergeDays, parseDays } from './days'
 export {
   countHardMeasures,
+  countLoop,
   countRun,
   createSession,
   getCurrentPart,
   getPartPath,
   goToNextPart,
   isPartDone,
+  isPartStarted,
   pickSong,
   SESSION_MINUTES,
   type PartKind,

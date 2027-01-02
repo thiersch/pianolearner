@@ -1,4 +1,4 @@
-import { applyStep, getBreakKey, getOtherStep, planStep } from './hands-free'
+import { applyStep, getBreakKey, getOtherStep, isLoopOver, planStep } from './hands-free'
 import { getCurrentPart, type PartKind, type Session } from './session'
 
 const NOW = 1_800_000_000_000
@@ -60,6 +60,23 @@ describe('the step after a run', () => {
     expect(plan({ isTimeUp: true })).toBe('song')
     expect(plan({ isTimeUp: true, session: create(KINDS, 3) })).toBe('finish')
     expect(plan({ isTimeUp: true, session: create(['review', 'new']) })).toBe('finish')
+  })
+
+  it('goes on learning the song until its time is over', () => {
+    const song = create(KINDS, 3)
+    expect(plan({ session: song, hasLesson: true, accuracy: 20 })).toBe('lesson')
+    expect(plan({ session: create(KINDS, 3, 3), hasLesson: true })).toBe('finish')
+    expect(getOtherStep(song, 'lesson')).toBe('finish')
+
+    const loop = (loopSeconds: number): Session => {
+      const session = create(KINDS, 3, 0)
+      return { ...session, parts: session.parts.map((part) => ({ ...part, loopSeconds })) }
+    }
+    expect(isLoopOver(loop(70), false)).toBe(false)
+    expect(isLoopOver(loop(120), false)).toBe(true)
+    // Even if the other parts took too long, there is some time for the song.
+    expect(isLoopOver(loop(50), true)).toBe(false)
+    expect(isLoopOver(loop(70), true)).toBe(true)
   })
 
   it('has an alternative', () => {

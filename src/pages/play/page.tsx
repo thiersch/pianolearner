@@ -18,9 +18,10 @@ import { useTexts } from '@/features/i18n'
 import midiState from '@/features/midi'
 import { getSettingsId, usePersistedState } from '@/features/persist'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
-import { usePlayer, type Attempt } from '@/features/player'
+import { usePlayer, type Attempt, type LoopPass } from '@/features/player'
 import { saveRun, type Advice } from '@/features/progress'
 import {
+  countLoop,
   countRun,
   getCurrentPart,
   getPartPath,
@@ -32,13 +33,16 @@ import {
   type Session,
 } from '@/features/session'
 import { loadSecondsLeft, useSessionClock } from '@/features/session/clock'
-import { applyStep, planStep, type HandsFreeStep } from '@/features/session/hands-free'
+import { applyStep, isLoopOver, planStep, type HandsFreeStep } from '@/features/session/hands-free'
 import { HandsFreeBreak } from '@/features/session/HandsFreeBreak'
 import { useHandsFree } from '@/features/session/useHandsFree'
 import {
+  getLessonStep,
   getNextStep,
   getPracticeStep,
   getStepRange,
+  isLessonStep,
+  isLessonStepDone,
   isStepDone,
   loadSongsProgress,
   savePass,
@@ -73,7 +77,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { SettingsPanel, TopBar } from './components'
 import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
-import { PracticeHint } from './components/PracticeHint'
+import { LessonText, PracticeHint } from './components/PracticeHint'
 import { StatsPopup } from './components/StatsPopup'
 import { SummaryModal } from './components/SummaryModal'
 import { TempoNotice } from './components/TempoNotice'
@@ -82,6 +86,8 @@ import TransportBar from './components/TransportBar'
 
 const MIN_PRACTICE_SPEED = 0.4
 const SPEED_STEP = 0.2
+/** Without any key for so long, a loop doesn't go on by itself. */
+const IDLE_LOOP_MS = 60_000
 
 function RequiresPermissionPrompt({
   onGrantPermission,
@@ -324,8 +330,8 @@ function PlaySong() {
   const [startedStep, setStartedStep] = useState<PracticeStep>()
   const [isHintClosed, setHintClosed] = useState(false)
   const loopRange = songConfig.loop?.range
-  const { currentStep, isCurrentStepDone, nextStep } = useMemo(() => {
-    if (!song || !hasSongProgress || !songProgress) return {}
+  const { currentStep, isCurrentStepDone, hardStep, lessonStep } = useMemo(() => {
+    if (!song || !hasSongProgress) return {}
     const tracksOfHands = getHands({ tracks } as SongConfig)
     // Until the user changes the loop or the hand
     const range = startedStep && getStepRange(startedStep, song)
@@ -337,17 +343,17 @@ function PlaySong() {
     const currentStep = isCurrent ? startedStep : undefined
     return {
       currentStep,
-      isCurrentStepDone: !!currentStep && isStepDone(songProgress, currentStep),
-      nextStep: currentStep
-        ? getNextStep(songProgress, currentStep, song, tracksOfHands)
-        : getPracticeStep(songProgress, song, tracksOfHands),
+      isCurrentStepDone: isLessonStep(currentStep)
+        ? isLessonStepDone(songProgress, currentStep, song, tracksOfHands)
+        : !!currentStep && !!songProgress && isStepDone(songProgress, currentStep),
+      hardStep:
+        currentStep && !isLessonStep(currentStep) && songProgress
+          ? getNextStep(songProgress, currentStep, song, tracksOfHands)
+          : getPracticeStep(songProgress, song, tracksOfHands),
+      lessonStep: getLessonStep(songProgress, song, tracksOfHands),
     }
   }, [song, hasSongProgress, songProgress, tracks, startedStep, isLooping, hand, loopRange])
-  const isStopped = !playerState.playing && !playerState.countingDown
-  const isHintVisible =
-    !isHintClosed &&
-    !summary &&
-    (currentStep ? isCurrentStepDone : isStopped && !isLooping && !!nextStep)
+  const [hasPlayed, setHasPlayed] = useState(false)
 
   // The daily session, if this is its current part.
   const [session, setSession] = useState(loadSession)
@@ -358,6 +364,13 @@ function PlaySong() {
     saveSession(session)
     setSession(session)
   }
+
+  // While learning a song step by step, also as a part of the session, the next step comes first.
+  const isLearning = part?.kind === 'song' || isLessonStep(startedStep)
+  const nextStep = isLearning ? (lessonStep ?? hardStep) : (hardStep ?? lessonStep)
+  const hasLesson = part?.kind === 'song' && !!lessonStep
+  const isPartOver = !!part && isPartDone(part, {})
+
   const countedAttempt = useRef<Attempt | null>(null)
   useEffect(() => {
     if (!finishedAttempt || countedAttempt.current === finishedAttempt) return
@@ -365,6 +378,16 @@ function PlaySong() {
     savePracticeDay()
     if (session && part) changeSession(countRun(session))
   }, [finishedAttempt, session, part])
+  // The pass whose results are part of the session and the progress of the song
+  const [countedPass, setCountedPass] = useState<LoopPass | null>(null)
+  useEffect(() => {
+    if (!finishedPass || countedPass === finishedPass) return
+    setCountedPass(finishedPass)
+    savePracticeDay()
+    if (session && part && range) {
+      changeSession(countLoop(session, (range[1] - range[0]) / finishedPass.speed))
+    }
+  }, [finishedPass, countedPass, session, part, range])
   // The speed stays the same from song to song, but a new part starts at full speed.
   const isNewPart = part?.runsDone === 0
   useEffect(() => {
@@ -428,12 +451,16 @@ function PlaySong() {
 
   // Starts only after the effects above have applied the new settings to the player.
   const [startRequest, setStartRequest] = useState(0)
+  const handledStartRequest = useRef(0)
+  const { canPlay } = playerState
   useEffect(() => {
-    if (startRequest === 0) return
+    // Waits until the sounds are loaded.
+    if (!canPlay || startRequest === handledStartRequest.current) return
+    handledStartRequest.current = startRequest
     if (isHandsFreeRef.current) player.applyCountdownConfig(true)
     player.restart()
     player.play()
-  }, [startRequest, player])
+  }, [startRequest, canPlay, player])
 
   // Hands-free: after one click, the whole session runs by itself.
   const handsFree = useHandsFree()
@@ -444,8 +471,14 @@ function PlaySong() {
   })
   const secondsLeft = useSessionClock(part && session, playerState.playing)
   const startHandsFree = (song: Song) => {
-    // In a loop, a run would never end.
     const config = getSongSettings(settingsId, song)
+    // Not the step from above, because the settings may not have arrived there yet.
+    const step =
+      part?.kind === 'song' && hasSongProgress
+        ? getLessonStep(songProgress, song, getHands(config))
+        : undefined
+    if (step) return startStep(step, config)
+    // In a loop, a run would never end.
     setSongConfig({ ...config, loop: { ...config.loop, enabled: false } })
     setStartRequest((count) => count + 1)
   }
@@ -463,6 +496,29 @@ function PlaySong() {
     return player.store.sub(player.state, startIfReady)
   }, [song, isHandsFree, handsFree.isStarted, player])
 
+  // Loops have no end, so they stop when the step or the time for the song is done.
+  const [isLoopBreak, setLoopBreak] = useState(false)
+  useEffect(() => {
+    if (!countedPass || !session || !isHandsFree || !isLessonStep(currentStep)) return
+    if (isCurrentStepDone || isLoopOver(session, loadSecondsLeft(session) === 0)) {
+      player.pause()
+      setLoopBreak(true)
+    }
+  }, [countedPass])
+
+  const isHintVisible =
+    !isHintClosed &&
+    !summary &&
+    (currentStep
+      ? (isCurrentStepDone || isPartOver) && !(isHandsFree && isLessonStep(currentStep))
+      : !playerState.playing &&
+        !playerState.countingDown &&
+        !isHandsFree &&
+        // A lesson is only offered at the beginning, or if it was interrupted.
+        (isLessonStep(nextStep)
+          ? !hasPlayed || isLessonStep(startedStep)
+          : !!nextStep && !isLooping))
+
   // A run without any key has no summary and doesn't count. The user may be gone, so stop there.
   const [isNothingPlayed, setNothingPlayed] = useState(false)
   const wasPlaying = useRef(false)
@@ -473,13 +529,40 @@ function PlaySong() {
       // Starting it in the usual way is as good as the button for hands-free.
       hasAutoStarted.current = true
       setStarted(true)
+      setHasPlayed(true)
       setNothingPlayed(false)
+      setLoopBreak(false)
     } else if (wasPlaying.current) {
       wasPlaying.current = false
       const isAtEnd = player.currentSongTime > 0 && player.currentSongTime >= player.getDuration()
-      setNothingPlayed(isAtEnd && !player.store.get(player.finishedAttempt))
+      if (isAtEnd && !player.store.get(player.finishedAttempt)) setNothingPlayed(true)
     }
   }, [playerState.playing, player, setStarted])
+
+  // The same for a loop, which would go on forever.
+  const isPlayingLesson =
+    (playerState.playing || playerState.countingDown) &&
+    isHandsFree &&
+    isLooping &&
+    isLessonStep(startedStep)
+  useEffect(() => {
+    if (!isPlayingLesson) return
+    const stop = () => {
+      player.pause()
+      setNothingPlayed(true)
+    }
+    let timeout = setTimeout(stop, IDLE_LOOP_MS)
+    const handleMidiEvent = ({ type }: MidiStateEvent) => {
+      if (type !== 'down') return
+      clearTimeout(timeout)
+      timeout = setTimeout(stop, IDLE_LOOP_MS)
+    }
+    midiState.subscribe(handleMidiEvent)
+    return () => {
+      clearTimeout(timeout)
+      midiState.unsubscribe(handleMidiEvent)
+    }
+  }, [isPlayingLesson, player])
 
   useOnUnmount(() => player.stop())
 
@@ -663,24 +746,28 @@ function PlaySong() {
     player.play()
   }
 
-  const handlePracticeStep = (step: PracticeStep) => {
+  const startStep = (step: PracticeStep, config: SongConfig) => {
+    // The last step of a lesson is a run with a summary instead of a loop.
+    const isWholeSong = isLessonStep(step) && step.lesson.kind === 'song'
     const range = song && getStepRange(step, song)
     if (!range) return
     player.pause()
     player.setBpmModifier(step.speed)
     changeSongConfig({
-      ...songConfig,
+      ...config,
       left: step.hand !== 'right',
       right: step.hand !== 'left',
       waiting: false,
       autoTempo: true,
       practiceFingers: [],
-      loop: { enabled: true, range },
+      loop: isWholeSong ? { ...config.loop, enabled: false } : { enabled: true, range },
     })
     setStartedStep(step)
     setHintClosed(false)
     setStartRequest((count) => count + 1)
   }
+
+  const handlePracticeStep = (step: PracticeStep) => startStep(step, songConfig)
 
   const handlePlaySong = () => {
     player.pause()
@@ -697,7 +784,10 @@ function PlaySong() {
 
   const handleHandsFreeStep = (step: HandsFreeStep) => {
     setNothingPlayed(false)
+    setLoopBreak(false)
     switch (step) {
+      case 'lesson':
+        return lessonStep ? handlePracticeStep(lessonStep) : handlePlaySong()
       case 'repeat':
         return handleRepeat()
       case 'faster':
@@ -833,6 +923,18 @@ function PlaySong() {
             <PracticeHint
               done={currentStep}
               next={nextStep}
+              lesson={lessonStep}
+              sessionNext={
+                session && isPartOver
+                  ? {
+                      label:
+                        session.index === session.parts.length - 1
+                          ? texts.session.finish
+                          : texts.session.nextPart,
+                      onClick: handleNextPart,
+                    }
+                  : undefined
+              }
               onPractice={handlePracticeStep}
               onPlaySong={handlePlaySong}
               onClose={() => setHintClosed(true)}
@@ -926,7 +1028,9 @@ function PlaySong() {
                       waiting,
                       canSlowDown: speed > MIN_PRACTICE_SPEED,
                       isTimeUp: loadSecondsLeft(session) === 0,
+                      hasLesson,
                     })}
+                    details={hasLesson && lessonStep && <LessonText step={lessonStep} />}
                     onStep={handleHandsFreeStep}
                   />
                 )
@@ -939,8 +1043,33 @@ function PlaySong() {
               onRepeatWithoutWaiting={handleRepeatWithoutWaiting}
               onPracticePassage={handlePracticePassage}
               practiceStep={nextStep}
+              isSongLearned={isLessonStep(startedStep) && !lessonStep}
               onPracticeStep={handlePracticeStep}
             />
+          )}
+          {session && isHandsFree && isLoopBreak && !summary && (
+            <Modal show onClose={() => setLoopBreak(false)} modalClassName="max-w-2xl">
+              <div className="flex flex-col gap-5 p-6 pt-14">
+                {isCurrentStepDone && isLessonStep(currentStep) && (
+                  <h2 className="text-3xl font-semibold text-gray-900">
+                    {texts.lesson.done(currentStep)}
+                  </h2>
+                )}
+                <HandsFreeBreak
+                  session={session}
+                  step={planStep({
+                    session,
+                    speed,
+                    waiting,
+                    canSlowDown: false,
+                    isTimeUp: loadSecondsLeft(session) === 0,
+                    hasLesson: true,
+                  })}
+                  details={lessonStep && <LessonText step={lessonStep} />}
+                  onStep={handleHandsFreeStep}
+                />
+              </div>
+            </Modal>
           )}
           {session && isHandsFree && isNothingPlayed && !summary && (
             <Modal show onClose={() => setNothingPlayed(false)} modalClassName="max-w-2xl">

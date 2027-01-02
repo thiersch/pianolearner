@@ -23,6 +23,8 @@ type HandsFreeBreakProps = {
   step: HandsFreeStep
   /** Nothing was played, so the user may be gone. Waits for a key instead of counting down. */
   isNothingPlayed?: boolean
+  /** More about the step than the title of the song. */
+  details?: React.ReactNode
   onStep: (step: HandsFreeStep) => void
 }
 
@@ -31,6 +33,7 @@ export function HandsFreeBreak({
   session,
   step,
   isNothingPlayed = false,
+  details,
   onStep,
 }: HandsFreeBreakProps) {
   const texts = useTexts().handsFree
@@ -113,6 +116,7 @@ export function HandsFreeBreak({
               <PartTitle part={next} />
             </p>
           )}
+          {details && <div className="text-xl">{details}</div>}
         </div>
         {!isStopped && (
           <div

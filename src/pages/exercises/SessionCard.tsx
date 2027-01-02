@@ -10,6 +10,7 @@ import {
   getCurrentPart,
   getPartPath,
   goToNextPart,
+  isPartStarted,
   loadStreak,
   pickSong,
   SESSION_MINUTES,
@@ -133,7 +134,7 @@ function RunningSession({
   const texts = useTexts()
   const current = getCurrentPart(session)
   const { setStarted } = useHandsFree()
-  const hasStarted = session.index > 0 || !!current?.runsDone
+  const hasStarted = session.index > 0 || (!!current && isPartStarted(current))
   const isLast = session.index === session.parts.length - 1
   return (
     <>
@@ -158,9 +159,11 @@ function RunningSession({
             <span className="ml-2 font-normal text-gray-500">
               {part.runsDone > 0
                 ? texts.session.runs(part.runsDone, part.runs)
-                : i < session.index
-                  ? texts.session.skipped
-                  : texts.session.about(part.minutes)}
+                : part.loopSeconds
+                  ? texts.session.practiced(Math.ceil(part.loopSeconds / 60))
+                  : i < session.index
+                    ? texts.session.skipped
+                    : texts.session.about(part.minutes)}
             </span>
           </li>
         ))}
@@ -213,7 +216,7 @@ function HandsFreeSwitch() {
 
 function FinishedSession({ session, onClose }: { session: Session; onClose: () => void }) {
   const texts = useTexts()
-  const played = session.parts.filter((part) => part.runsDone > 0)
+  const played = session.parts.filter(isPartStarted)
   const runs = played.reduce((sum, part) => sum + part.runsDone, 0)
   return (
     <>

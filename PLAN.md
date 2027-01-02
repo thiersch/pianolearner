@@ -25,7 +25,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 15b. Lied „When the Saints Go Marching In“
 - [x] 15c. Lieder „Bruder Jakob“, „Hejo, spann den Wagen an“ und „Kuckuck, Kuckuck, ruft’s aus dem Wald“
 - [x] 16. Übungsverlauf
-- [ ] 17. Ein Lied Schritt für Schritt lernen
+- [x] 17. Ein Lied Schritt für Schritt lernen
 - [ ] 18. Schwierigkeit der Lieder
 - [ ] 19. Vom Blatt spielen
 - [ ] 20. Gehör
@@ -460,3 +460,13 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Gezählt werden auch Schleifen mit automatischem Tempo, einzelne Hände und ausgewählte Finger, in den Kurven stehen aber nur Durchgänge mit allen Noten. Im Wartemodus gibt es kein Tempo (gespeichert als 0).
   - Die Zeit läuft beim Spielen und beim Notenlesen (`usePracticeTime`), ab der ersten Taste und bis 60 Sekunden nach der letzten. Freies Spiel zählt nicht.
   - Neue Routen kennt der Entwicklungsserver erst nach einem Neustart. Für Schritt 19 und 20: Runden dort ebenfalls mit `usePracticeTime` zählen.
+- **Schritt 17:** Ablauf als reine Funktionen in `src/features/song-progress/lesson.ts` (`getLessonStep`, `isLessonStepDone`), Anzeige in `PracticeHint.tsx`, `SummaryModal.tsx` und der Pause im Freihandmodus.
+  - Nichts wird eigens gespeichert. Jede Art von Schritt hat ein höheres Zieltempo als die vorige (Abschnitt 80 %, zwei verbundene Abschnitte 90 %, ganzes Lied 100 %), deshalb reicht der Liederfortschritt, um den Stand zu erkennen. Wer die Tempi in `TEMPOS` ändert, muss diese Reihenfolge erhalten.
+  - Abschnitte haben etwa 4 Takte, ohne Rücksicht auf Phrasen oder Taktlänge. Nach jedem neuen Abschnitt wird er mit dem vorigen verbunden. Was schon klappt, wird übersprungen; gehen Takte später wieder schief, führt das Lied dorthin zurück.
+  - Das Angebot erscheint beim Öffnen eines Lieds, bis es ganz gelernt ist. Weggeklickt ist es nur bis zum nächsten Öffnen. Gibt es schwierige Takte, kommen außerhalb der Einheit diese zuerst, mit „Schritt für Schritt“ als zweitem Knopf.
+  - Tägliche Einheit: Ein Lied, das noch nicht ganz klappt, beginnt beim nächsten Schritt statt mit einem Durchgang. Schleifen mit automatischem Tempo zählen jetzt als Übungstag und mit ihrer Zeit für den Teil (`loopSeconds`), auch bei Übungen.
+  - `pickSong` bleibt bei den zwei zuletzt gespielten angefangenen Liedern (nicht mehr bei allen mit schwierigen Takten), sonst würde keines fertig. Angefangen heißt: schwierige Takte, nur einzelne Hände oder unter 100 % Tempo (`isInProgress`).
+  - Freihandmodus: Ist ein Schritt geschafft oder die Zeit um, endet die Schleife mit einer Pause. Nach 60 Sekunden ohne Taste hält sie an.
+  - Ein Klick auf „Starten“, bevor die Klänge geladen sind, wird jetzt nachgeholt.
+  - Geprüft mit simulierten Noten in Chromium am Kuckuckslied: Schritte 1 bis 7 mit Neuladen dazwischen, dann mit vorbereitetem Stand die letzten zwei. Alle mitgelieferten Lieder nur als Test der Logik.
+  - Browserprüfung im Zeitraffer: `Player.prototype.playLoop_` umhüllen, mehrmals je Aufruf mit festem `lastIntervalFiredTime` laufen lassen und davor die Tasten drücken; `/soundfonts/` mit `{}` beantworten, das Dekodieren dauert sonst bei mehreren Browsern sehr lange.

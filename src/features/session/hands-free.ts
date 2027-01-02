@@ -9,13 +9,18 @@ const HIGHEST_KEYS = 84
 
 const SLOWER_BELOW = 70
 const FASTER_FROM = 90
+const MIN_LOOP_SECONDS = 60
 
-/** What comes after a run. 'song' skips the other parts, because the time is up. */
+/**
+ * What comes after a run. 'song' skips the other parts, because the time is up. 'lesson' is the next
+ * step of learning the song.
+ */
 export type HandsFreeStep =
   | 'repeat'
   | 'faster'
   | 'slower'
   | 'without-waiting'
+  | 'lesson'
   | 'next-part'
   | 'song'
   | 'finish'
@@ -32,12 +37,21 @@ type Result = {
   waiting: boolean
   canSlowDown: boolean
   isTimeUp: boolean
+  /** There is more to learn in the song, step by step. */
+  hasLesson?: boolean
 }
 
 const getSongIndex = ({ parts, index }: Session) =>
   parts.findIndex((part, i) => i > index && part.kind === 'song')
 
 const isLastPart = ({ parts, index }: Session) => index >= parts.length - 1
+
+/** Whether to stop looping. When the time is up, a song still gets a few passes. */
+export function isLoopOver(session: Session, isTimeUp: boolean): boolean {
+  const part = session.parts[session.index]
+  if (!part) return true
+  return isPartDone(part, {}) || (isTimeUp && (part.loopSeconds ?? 0) >= MIN_LOOP_SECONDS)
+}
 
 /** Decides what to play after a run. Expects the session after the run was counted. */
 export function planStep(result: Result): HandsFreeStep {
@@ -47,6 +61,7 @@ export function planStep(result: Result): HandsFreeStep {
   if (!part || isPartDone(part, { advice, isLevelKnown })) {
     return isLastPart(session) ? 'finish' : 'next-part'
   }
+  if (result.hasLesson) return 'lesson'
   if (advice?.type === 'stop-waiting') return 'without-waiting'
   // While waiting for the right keys, the tempo says nothing.
   if (accuracy === undefined || waiting) return 'repeat'

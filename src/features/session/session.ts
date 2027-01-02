@@ -15,7 +15,11 @@ import {
   type Progress,
 } from '@/features/progress'
 import { getSuggestedLevel, type ReadingProgress } from '@/features/reading'
-import { getSongStatus, type SongsProgress } from '@/features/song-progress/song-progress'
+import {
+  getSongStatus,
+  isInProgress,
+  type SongsProgress,
+} from '@/features/song-progress/song-progress'
 import type { SongMetadata } from '@/types'
 import { getDay } from './days'
 
@@ -30,6 +34,8 @@ export type SessionPart = Pick<SongMetadata, 'id' | 'source'> & {
   minutes: number
   runs: number
   runsDone: number
+  /** How long parts of it were looped, which counts like complete runs. */
+  loopSeconds?: number
 }
 export type Session = {
   startedAt: number
@@ -65,7 +71,9 @@ const EASY_SONGS = 3
 /** So many mastered exercises make the next song available. */
 const EXERCISES_PER_SONG = 6
 
-/** If only one song has hard measures, every so many days there is another one. */
+/** Stays with the songs played last, otherwise none of them would ever be finished. */
+const SONGS_IN_PROGRESS = 2
+/** If only one song is in progress, every so many days there is another one. */
 const DAYS_PER_OTHER_SONG = 3
 
 const REVIEWS: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 3 }
@@ -78,6 +86,8 @@ const SONG_SHARE = 0.3
 const PAUSE_SECONDS = 12
 /** Without hands, the summary is shown for a fixed time. */
 const HANDS_FREE_PAUSE_SECONDS = 14
+/** For the countdown of every pass through a loop. */
+const LOOP_PAUSE_SECONDS = 3
 /** More in a row gets boring. */
 const MAX_RUNS = 8
 /** If everything is mastered, there is more time to refresh. */
@@ -95,7 +105,7 @@ export function countHardMeasures(
 }
 
 /**
- * Another song every day: one with hard measures if there is any, whether it's built in or not.
+ * Another song every day: one that was started but doesn't work yet, whether it's built in or not.
  * Otherwise one out of a list that grows with the progress.
  */
 export function pickSong<T extends SessionSong>(
@@ -112,13 +122,19 @@ export function pickSong<T extends SessionSong>(
   const dayNumber = Date.UTC(year, month - 1, day) / (24 * 60 * 60 * 1000)
   const pick = (from: T[], turn: number): T | undefined => from[turn % from.length]
 
-  const hard = songs.filter((song) => countHardMeasures(songsProgress, song) > 0)
-  if (hard.length === 0) return pick(available, dayNumber)
-  if (hard.length === 1 && dayNumber % DAYS_PER_OTHER_SONG === 0) {
-    const others = available.filter((song) => song !== hard[0])
-    return pick(others, dayNumber / DAYS_PER_OTHER_SONG) ?? hard[0]
+  const getProgress = ({ id, source }: T) => songsProgress[getSettingsId(id, source)]
+  const latest = songs
+    .filter((song) => getProgress(song) && isInProgress(getProgress(song)))
+    .sort((a, b) => getProgress(b).lastPlayed - getProgress(a).lastPlayed)
+    .slice(0, SONGS_IN_PROGRESS)
+  // In the order of the list, so that playing one doesn't change whose turn it is.
+  const started = songs.filter((song) => latest.includes(song))
+  if (started.length === 0) return pick(available, dayNumber)
+  if (started.length === 1 && dayNumber % DAYS_PER_OTHER_SONG === 0) {
+    const others = available.filter((song) => song !== started[0])
+    return pick(others, dayNumber / DAYS_PER_OTHER_SONG) ?? started[0]
   }
-  return pick(hard, dayNumber)
+  return pick(started, dayNumber)
 }
 
 type SessionOptions = {
@@ -215,14 +231,27 @@ export function createSession({
 export const getCurrentPart = (session: Session): SessionPart | undefined =>
   session.parts[session.index]
 
-export function countRun(session: Session): Session {
-  return {
-    ...session,
-    parts: session.parts.map((part, i) =>
-      i === session.index ? { ...part, runsDone: part.runsDone + 1 } : part,
-    ),
-  }
-}
+const changeCurrentPart = (
+  session: Session,
+  change: (part: SessionPart) => Partial<SessionPart>,
+): Session => ({
+  ...session,
+  parts: session.parts.map((part, i) =>
+    i === session.index ? { ...part, ...change(part) } : part,
+  ),
+})
+
+export const countRun = (session: Session): Session =>
+  changeCurrentPart(session, ({ runsDone }) => ({ runsDone: runsDone + 1 }))
+
+/** Counts a pass through a loop that took so many seconds. */
+export const countLoop = (session: Session, seconds: number): Session =>
+  changeCurrentPart(session, ({ loopSeconds = 0 }) => ({
+    loopSeconds: loopSeconds + seconds + LOOP_PAUSE_SECONDS,
+  }))
+
+export const isPartStarted = ({ runsDone, loopSeconds = 0 }: SessionPart): boolean =>
+  runsDone > 0 || loopSeconds > 0
 
 /** Going beyond the last part finishes the session. */
 export function goToPart(session: Session, index: number, now: number): Session {
@@ -236,10 +265,15 @@ export const goToNextPart = (session: Session, now: number): Session =>
 
 /** Done after all runs, or earlier if more of them make no sense. */
 export function isPartDone(
-  { runs, runsDone }: SessionPart,
+  { runs, runsDone, minutes, loopSeconds = 0 }: SessionPart,
   { advice, isLevelKnown = false }: { advice?: Advice; isLevelKnown?: boolean },
 ): boolean {
-  return runsDone >= runs || isLevelKnown || advice?.type === 'move-on' || advice?.type === 'change'
+  return (
+    runsDone / runs + loopSeconds / (minutes * 60) >= 1 ||
+    isLevelKnown ||
+    advice?.type === 'move-on' ||
+    advice?.type === 'change'
+  )
 }
 
 export const getSessionMinutes = ({ minutes, parts }: Session): number =>

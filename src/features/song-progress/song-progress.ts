@@ -2,17 +2,17 @@ import type { Song, SongNote } from '@/types'
 import { clamp, round } from '@/utils'
 
 type HandName = 'left' | 'right'
-const HANDS = ['left', 'right'] as const
+export const HANDS = ['left', 'right'] as const
 
 /** How well one hand plays a measure. */
-type Stat = {
+export type Stat = {
   /** The share of notes that went wrong, from 0 to 1. Newer passes count more. */
   mistakes: number
   /** The fastest tempo this is about. 1 = the tempo of the song, 0 = the app waited for the keys. */
   speed: number
 }
 type Hands = { left?: Stat; right?: Stat }
-type MeasureProgress = {
+export type MeasureProgress = {
   /** When playing with both hands. */
   together?: Hands
   /** When playing only this hand. */
@@ -61,10 +61,10 @@ const HARD = 0.2
 /** How much the latest pass counts. */
 const WEIGHT = 0.5
 const MAX_MEASURES = 4
-const SLOWER = 0.2
-const MIN_SPEED = 0.4
+export const SLOWER = 0.2
+export const MIN_SPEED = 0.4
 
-const isHard = (stat: Stat | undefined): boolean => !!stat && stat.mistakes >= HARD
+export const isHard = (stat: Stat | undefined): boolean => !!stat && stat.mistakes >= HARD
 
 function updateStat(before: Stat | undefined, mistakes: number, speed: number): Stat | undefined {
   // Mistakes while trying it even faster don't matter.
@@ -241,6 +241,12 @@ export function getSongStatus({ measures }: SongProgress): SongStatus {
     HANDS.flatMap((hand) => together?.[hand]?.speed ?? []),
   )
   return speeds.length > 0 ? { type: 'good', speed: Math.min(...speeds) } : { type: 'hands-alone' }
+}
+
+/** Started, but not everything works at the tempo of the song yet. */
+export function isInProgress(progress: SongProgress): boolean {
+  const status = getSongStatus(progress)
+  return status.type !== 'good' || status.speed < 1
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

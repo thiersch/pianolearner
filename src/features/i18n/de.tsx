@@ -269,6 +269,7 @@ export const de: Texts = {
       song: 'Spielen',
     },
     runs: (done, runs) => `${done} von ${plural(runs, 'Durchgang', 'Durchgängen')}`,
+    practiced: (minutes) => `${minutes} Min. geübt`,
     skipped: 'übersprungen',
     about: (minutes) => `etwa ${minutes} Min.`,
     start: 'Starten',
@@ -276,7 +277,10 @@ export const de: Texts = {
     nextPart: 'Nächster Teil',
     finish: 'Einheit beenden',
     cancel: 'Einheit abbrechen',
-    played: (runs) => `Du hast ${plural(runs, 'Durchgang', 'Durchgänge')} gespielt:`,
+    played: (runs) =>
+      runs === 0
+        ? 'Du hast geübt:'
+        : `Du hast ${plural(runs, 'Durchgang', 'Durchgänge')} gespielt:`,
     allSkipped: 'Diesmal hast du alles übersprungen.',
     new: 'Neue Einheit',
   },
@@ -294,6 +298,7 @@ export const de: Texts = {
       faster: 'Noch einmal, schneller',
       slower: 'Noch einmal, langsamer',
       'without-waiting': 'Noch einmal, ohne Warten',
+      lesson: 'Weiter im Lied',
       'next-part': 'Nächster Teil',
       song: 'Weiter zum Lied',
       finish: 'Einheit beenden',
@@ -413,6 +418,22 @@ export const de: Texts = {
           : withHand(step)
       } üben`,
     playSong: 'Das ganze Lied spielen',
+  },
+
+  lesson: {
+    title: 'Dieses Lied Schritt für Schritt lernen',
+    intro: 'Erst jede Hand einzeln, dann beide, immer nur wenige Takte.',
+    progress: (number, total) => `Schritt ${number} von ${total}`,
+    describe: (step) => {
+      if (step.lesson.kind === 'song') return 'Das ganze Lied'
+      const text = `${measures(step)}${withHand(step)}`
+      return step.lesson.kind === 'join' ? `${text} im Zusammenhang` : text
+    },
+    done: (step) => `${measures(step)}${withHand(step)}: geschafft!`,
+    start: 'Starten',
+    next: 'Nächster Schritt',
+    stepByStep: 'Schritt für Schritt',
+    learned: 'Du hast dieses Lied gelernt!',
   },
 
   summary: {

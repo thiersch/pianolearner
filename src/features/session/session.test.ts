@@ -5,11 +5,14 @@ import manifest from '@/manifest.json'
 import { getDay, getStreak, parseDays } from './days'
 import {
   countHardMeasures,
+  countLoop,
   countRun,
   createSession,
   getCurrentPart,
   getPartPath,
   goToNextPart,
+  isPartDone,
+  isPartStarted,
   isSessionCurrent,
   pickSong,
   SESSION_MINUTES,
@@ -105,6 +108,19 @@ describe('session', () => {
     expect(session.finishedAt).toBe(NOW + count - 1)
   })
 
+  it('counts loops by their time', () => {
+    let session = { ...create({}), index: 2 }
+    const getPart = () => getCurrentPart(session)!
+    const { minutes, runs } = getPart()
+    expect(isPartStarted(getPart())).toBe(false)
+    session = countLoop(session, minutes * 30)
+    expect(isPartStarted(getPart())).toBe(true)
+    expect(isPartDone(getPart(), {})).toBe(false)
+    expect(isPartDone({ ...getPart(), runsDone: Math.ceil(runs / 2) }, {})).toBe(true)
+    session = countLoop(session, minutes * 30)
+    expect(isPartDone(getPart(), {})).toBe(true)
+  })
+
   it('is forgotten after a while', () => {
     const session = create({})
     expect(isSessionCurrent(session, NOW + DAY / 3)).toBe(true)
@@ -164,10 +180,24 @@ describe('session', () => {
       expect(new Set(pickDays({ 'local/my song.mid': withMistakes(1) }, [local])).size).toBe(1)
     })
 
-    it('picks as usual if nothing is hard or the song is gone', () => {
+    it('picks as usual if everything works or the song is gone', () => {
       const usual = pickDays({})
       expect(pickDays({ 'fur-elise.mid': withMistakes(0, 0.1) })).toEqual(usual)
       expect(pickDays({ 'local/other.mid': withMistakes(1) })).toEqual(usual)
+    })
+
+    it('goes on with the two songs that were started last', () => {
+      const started = (daysAgo: number): SongProgress => ({
+        lastPlayed: NOW - daysAgo * DAY,
+        measures: { 1: { alone: { right: { mistakes: 0, speed: 0.8 } } } },
+      })
+      const ids = pickDays({
+        'fur-elise.mid': started(3),
+        'swan-lake.mid': started(1),
+        'ode-to-joy.mid': started(2),
+      })
+      expect(count(ids, 'swan-lake.mid')).toBe(30)
+      expect(count(ids, 'ode-to-joy.mid')).toBe(30)
     })
 
     it('counts the hard measures', () => {

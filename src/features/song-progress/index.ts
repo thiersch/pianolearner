@@ -1,6 +1,7 @@
 import Storage from '@/features/persist/storage'
 import { recordPass, type HandTracks, type Pass, type SongsProgress } from './song-progress'
 
+export { getLessonStep, isLessonStep, isLessonStepDone, type LessonStep } from './lesson'
 export {
   getNextStep,
   getPracticeStep,

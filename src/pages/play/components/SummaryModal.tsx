@@ -11,10 +11,11 @@ import {
 import { useTexts, type Texts } from '@/features/i18n'
 import { usePersistedState } from '@/features/persist'
 import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
-import type { PracticeStep } from '@/features/song-progress'
+import { isLessonStep, type PracticeStep } from '@/features/song-progress'
 import { getAccuracy, type PracticeSummary } from '@/features/summary'
 import clsx from 'clsx'
 import { useNavigate } from 'react-router'
+import { LessonText } from './PracticeHint'
 
 type SessionStep = {
   part: number
@@ -41,8 +42,10 @@ type SummaryModalProps = {
   onRepeatFaster: () => void
   onRepeatWithoutWaiting: () => void
   onPracticePassage: (from: number, to: number) => void
-  /** The hardest measures of a song, also from earlier runs. */
+  /** The hardest measures of a song, also from earlier runs, or the next step of learning it. */
   practiceStep?: PracticeStep
+  /** The user has just finished the last step of learning the song. */
+  isSongLearned: boolean
   onPracticeStep: (step: PracticeStep) => void
 }
 
@@ -60,6 +63,7 @@ export function SummaryModal({
   onRepeatWithoutWaiting,
   onPracticePassage,
   practiceStep,
+  isSongLearned,
   onPracticeStep,
 }: SummaryModalProps) {
   const navigate = useNavigate()
@@ -174,14 +178,30 @@ export function SummaryModal({
           {exerciseId && !advice && <p className="mt-3 text-gray-600">{texts.incomplete}</p>}
         </div>
 
-        {practiceStep && (
+        {isSongLearned && (
+          <p className="rounded-lg bg-green-50 p-4 font-medium text-green-900">
+            {allTexts.lesson.learned}
+          </p>
+        )}
+
+        {isLessonStep(practiceStep) ? (
           <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
-            <h3 className="font-medium text-violet-900">{texts.hardMeasures}</h3>
-            <p className="mt-1">{texts.hardMeasuresText(practiceStep)}</p>
+            <h3 className="font-medium text-violet-900">{allTexts.lesson.stepByStep}</h3>
+            <LessonText step={practiceStep} />
             <TipButton onClick={() => onPracticeStep(practiceStep)}>
-              {allTexts.hint.practice(practiceStep)}
+              {allTexts.lesson.next}
             </TipButton>
           </div>
+        ) : (
+          practiceStep && (
+            <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
+              <h3 className="font-medium text-violet-900">{texts.hardMeasures}</h3>
+              <p className="mt-1">{texts.hardMeasuresText(practiceStep)}</p>
+              <TipButton onClick={() => onPracticeStep(practiceStep)}>
+                {allTexts.hint.practice(practiceStep)}
+              </TipButton>
+            </div>
+          )
         )}
 
         {session && (
@@ -207,7 +227,7 @@ export function SummaryModal({
           {recommendation && canSlowDown && (
             <ActionButton onClick={onRepeatSlower}>{texts.againSlower}</ActionButton>
           )}
-          {passage && !practiceStep && (
+          {passage && (!practiceStep || isLessonStep(practiceStep)) && (
             <ActionButton onClick={() => onPracticePassage(passage.from, passage.to)}>
               {texts.loop(passage.from, passage.to)}
             </ActionButton>

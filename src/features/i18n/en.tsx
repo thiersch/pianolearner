@@ -2,6 +2,7 @@ import type { ExerciseGroup, ExerciseLevel } from '@/features/exercises/exercise
 import type { Finger } from '@/features/fingering/types'
 import type { PathId } from '@/features/progress/paths'
 import type { ReadingLevelId } from '@/features/reading/reading'
+import type { LessonStep } from '@/features/song-progress/lesson'
 import type { PracticeStep, SongStatus } from '@/features/song-progress/song-progress'
 import type { RhythmFinding, TouchFinding } from '@/features/summary/playing'
 import type { Skill } from '@/features/summary/skill'
@@ -290,6 +291,7 @@ export const en = {
       song: 'Play',
     },
     runs: (done: number, runs: number) => `${done} of ${plural(runs, 'run', 'runs')}`,
+    practiced: (minutes: number) => `practiced for ${minutes} min`,
     skipped: 'skipped',
     about: (minutes: number) => `about ${minutes} min`,
     start: 'Start',
@@ -297,7 +299,8 @@ export const en = {
     nextPart: 'Next part',
     finish: 'Finish session',
     cancel: 'Cancel session',
-    played: (runs: number) => `You played ${plural(runs, 'run', 'runs')}:`,
+    played: (runs: number) =>
+      runs === 0 ? 'You practiced:' : `You played ${plural(runs, 'run', 'runs')}:`,
     allSkipped: 'You skipped everything this time.',
     new: 'New session',
   },
@@ -315,6 +318,7 @@ export const en = {
       faster: 'Once more, faster',
       slower: 'Once more, slower',
       'without-waiting': 'Once more, without waiting',
+      lesson: 'On with the song',
       'next-part': 'Next part',
       song: 'On to the song',
       finish: 'Finish session',
@@ -424,6 +428,22 @@ export const en = {
           : withHand(step)
       }`,
     playSong: 'Play the whole song',
+  },
+
+  lesson: {
+    title: 'Learn this song step by step',
+    intro: 'First each hand alone, then both, a few measures at a time.',
+    progress: (number: number, total: number) => `Step ${number} of ${total}`,
+    describe: (step: LessonStep) => {
+      if (step.lesson.kind === 'song') return 'The whole song'
+      const text = `${measures(step.from, step.to)}${withHand(step)}`
+      return step.lesson.kind === 'join' ? `${text}, joined together` : text
+    },
+    done: (step: LessonStep) => `${measures(step.from, step.to)}${withHand(step)}: done!`,
+    start: 'Start',
+    next: 'Next step',
+    stepByStep: 'Step by step',
+    learned: 'You have learned this song!',
   },
 
   summary: {
