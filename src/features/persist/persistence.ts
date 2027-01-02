@@ -1,6 +1,7 @@
 import type { Song, SongConfig, SongMetadata } from '@/types'
 import * as idb from 'idb-keyval'
 import * as jotai from 'jotai'
+import { getDifficulty } from '../difficulty'
 import { parseMidi } from '../parsers'
 import * as storageKeys from './constants'
 import { getSettingsKey, migrateLocalSongSettings } from './song-settings'
@@ -173,14 +174,14 @@ async function scanFolder(dir: LocalDir): Promise<SongMetadata[]> {
 
             let buffer = await file.arrayBuffer()
             let bytes = new Uint8Array(buffer)
-            let duration = parseMidi(bytes).duration
+            const song = parseMidi(bytes)
             const songMetadata: SongMetadata = {
               id: dir.id + '/' + name,
               title,
               file: id,
               source: 'local',
-              difficulty: 0,
-              duration,
+              difficulty: getDifficulty(song),
+              duration: song.duration,
               handle: fileHandle,
             }
 

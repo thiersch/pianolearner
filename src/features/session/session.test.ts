@@ -157,22 +157,29 @@ describe('session', () => {
       ),
     })
     const local: SessionSong = { id: 'folder/my song.mid', source: 'local', duration: 60 }
-    const pickDays = (songsProgress: Record<string, SongProgress>, from = [...songs, local]) =>
-      Array.from({ length: 60 }, (_, i) => pickSong(from, {}, songsProgress, NOW + i * DAY)!.id)
+    const pickDays = (
+      songsProgress: Record<string, SongProgress>,
+      from = [...songs, local],
+      progress: Progress = {},
+    ) =>
+      Array.from(
+        { length: 60 },
+        (_, i) => pickSong(from, progress, songsProgress, NOW + i * DAY)!.id,
+      )
     const count = (ids: string[], id: string) => ids.filter((own) => own === id).length
 
     it('takes turns with the songs that have hard measures', () => {
       const ids = pickDays({
-        'fur-elise.mid': withMistakes(0.5, 0),
+        'greensleeves.mid': withMistakes(0.5, 0),
         'local/my song.mid': withMistakes(1, 1),
         'ode-to-joy.mid': withMistakes(0, 0.1),
       })
-      expect(count(ids, 'fur-elise.mid')).toBe(30)
+      expect(count(ids, 'greensleeves.mid')).toBe(30)
       expect(count(ids, local.id)).toBe(30)
     })
 
     it('picks a single hard song on most days, but not every day', () => {
-      for (const id of ['fur-elise.mid', 'ode-to-joy.mid']) {
+      for (const id of ['greensleeves.mid', 'ode-to-joy.mid']) {
         const ids = pickDays({ [id]: withMistakes(0.5) })
         expect(count(ids, id)).toBe(40)
         expect(new Set(ids).size).toBe(id === 'ode-to-joy.mid' ? 3 : 4)
@@ -186,13 +193,31 @@ describe('session', () => {
       expect(pickDays({ 'local/other.mid': withMistakes(1) })).toEqual(usual)
     })
 
+    it('leaves out a song that is much too hard until there is more progress', () => {
+      const tried = { 'rondo-alla-turca.mid': withMistakes(1), 'fur-elise.mid': withMistakes(1) }
+      expect(pickDays(tried)).toEqual(pickDays({}))
+      const later = pickDays(tried, undefined, allMastered(1))
+      expect(count(later, 'fur-elise.mid')).toBeGreaterThan(30)
+      // Another hard song that works shows that this one is possible.
+      const learned = { ...tried, 'clair-de-lune.mid': withMistakes(0) }
+      expect(count(pickDays(learned), 'fur-elise.mid')).toBe(40)
+      expect(count(pickDays(learned), 'rondo-alla-turca.mid')).toBe(0)
+    })
+
+    it('treats local songs in the same way', () => {
+      const tried = { 'local/my song.mid': withMistakes(1) }
+      const pick = (difficulty: number) => pickDays(tried, [...songs, { ...local, difficulty }])
+      expect(count(pick(9), local.id)).toBe(0)
+      expect(count(pick(2), local.id)).toBe(40)
+    })
+
     it('goes on with the two songs that were started last', () => {
       const started = (daysAgo: number): SongProgress => ({
         lastPlayed: NOW - daysAgo * DAY,
         measures: { 1: { alone: { right: { mistakes: 0, speed: 0.8 } } } },
       })
       const ids = pickDays({
-        'fur-elise.mid': started(3),
+        'la-cucaracha.mid': started(3),
         'swan-lake.mid': started(1),
         'ode-to-joy.mid': started(2),
       })

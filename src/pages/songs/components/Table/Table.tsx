@@ -1,3 +1,4 @@
+import { DIFFICULTY_LEVELS, getDifficultyLevel, type DifficultyLevel } from '@/features/difficulty'
 import { useTexts } from '@/features/i18n'
 import { getSettingsId } from '@/features/persist'
 import { getSongStatus, loadSongsProgress, type SongStatus } from '@/features/song-progress'
@@ -17,7 +18,7 @@ type SongsTableProps = {
 }
 
 type SortState = {
-  column: 'title' | 'duration'
+  column: 'title' | 'difficulty' | 'duration'
   direction: 'ascending' | 'descending'
 }
 
@@ -31,6 +32,25 @@ function StatusBadge({ status }: { status: SongStatus }) {
       )}
     >
       {texts.songs.status(status)}
+    </span>
+  )
+}
+
+function Difficulty({ level }: { level: DifficultyLevel | undefined }) {
+  const texts = useTexts().songs
+  const label = level ? texts.levels[level] : texts.unknownLevel
+  const count = level ? DIFFICULTY_LEVELS.indexOf(level) + 1 : 0
+  return (
+    <span className="flex items-center gap-2" title={label}>
+      <span aria-hidden className="flex shrink-0 gap-0.5">
+        {DIFFICULTY_LEVELS.map((own, i) => (
+          <span
+            key={own}
+            className={clsx('h-3 w-1.5 rounded-sm', i < count ? 'bg-violet-600' : 'bg-gray-200')}
+          />
+        ))}
+      </span>
+      <span className="sr-only text-gray-500 sm:not-sr-only sm:truncate">{label}</span>
     </span>
   )
 }
@@ -60,8 +80,8 @@ export default function Table({ rows, search, onSelectRow }: SongsTableProps) {
     const { column, direction } = sortDescriptor
     next.sort((a, b) => {
       let cmp = 0
-      if (column === 'duration') {
-        cmp = a.duration - b.duration
+      if (column !== 'title') {
+        cmp = (a[column] ?? 0) - (b[column] ?? 0)
         if (cmp === 0) {
           cmp = collator.compare(a.title, b.title)
         }
@@ -114,9 +134,27 @@ export default function Table({ rows, search, onSelectRow }: SongsTableProps) {
               )}
             </Column>
             <Column
+              id="difficulty"
+              allowsSorting
+              className="w-26 border-b border-gray-200 px-4 py-2 text-left text-sm font-semibold tracking-wider text-gray-500 uppercase sm:w-44"
+            >
+              {({ sortDirection }) => (
+                <div className="relative flex items-center">
+                  <span className="truncate pr-[var(--sort-icon-gap)]">{texts.columnLevel}</span>
+                  <span className="absolute right-0 flex h-4 w-4 items-center justify-center">
+                    {sortDirection && (
+                      <ChevronDown
+                        className={clsx('h-4 w-4', sortDirection === 'descending' && 'rotate-180')}
+                      />
+                    )}
+                  </span>
+                </div>
+              )}
+            </Column>
+            <Column
               id="duration"
               allowsSorting
-              className="w-30 border-b border-gray-200 px-4 py-2 text-right text-sm font-semibold tracking-wider text-gray-500 uppercase"
+              className="hidden w-30 border-b border-gray-200 px-4 py-2 text-right text-sm font-semibold tracking-wider text-gray-500 uppercase sm:table-cell"
             >
               {({ sortDirection }) => (
                 <div className="relative flex items-center justify-end">
@@ -155,8 +193,11 @@ export default function Table({ rows, search, onSelectRow }: SongsTableProps) {
                       {status && <StatusBadge status={status} />}
                     </div>
                   </Cell>
+                  <Cell className="w-26 border-b border-gray-200 px-4 py-2 sm:w-44">
+                    <Difficulty level={getDifficultyLevel(item.difficulty)} />
+                  </Cell>
                   <Cell
-                    className="border-b border-gray-200 px-4 py-2 text-right text-gray-500"
+                    className="hidden w-30 border-b border-gray-200 px-4 py-2 text-right text-gray-500 sm:table-cell"
                     style={{ paddingRight: 'calc(1rem + var(--sort-icon-gap))' }}
                   >
                     {formatTime(Number(item.duration))}
@@ -185,7 +226,10 @@ export function TableSkeleton() {
             <div className="table-cell border-b border-gray-200 px-4 py-2 text-sm font-semibold tracking-wider text-gray-500 uppercase">
               {texts.columnTitle}
             </div>
-            <div className="table-cell border-b border-gray-200 px-4 py-2 text-right text-sm font-semibold tracking-wider text-gray-500 uppercase">
+            <div className="table-cell w-26 border-b border-gray-200 px-4 py-2 text-sm font-semibold tracking-wider text-gray-500 uppercase sm:w-44">
+              {texts.columnLevel}
+            </div>
+            <div className="hidden w-30 border-b border-gray-200 px-4 py-2 text-right text-sm font-semibold tracking-wider text-gray-500 uppercase sm:table-cell">
               {texts.columnLength}
             </div>
           </div>
@@ -197,7 +241,10 @@ export function TableSkeleton() {
                 <div className="table-cell border-b border-gray-200 px-4 py-2 align-middle">
                   <div className="shimmer h-4 w-[65%] rounded bg-gray-200" />
                 </div>
-                <div className="table-cell border-b border-gray-200 px-4 py-2 text-right align-middle">
+                <div className="table-cell w-26 border-b border-gray-200 px-4 py-2 align-middle sm:w-44">
+                  <div className="shimmer h-4 w-12 rounded bg-gray-200" />
+                </div>
+                <div className="hidden w-30 border-b border-gray-200 px-4 py-2 text-right align-middle sm:table-cell">
                   <div className="shimmer ml-auto h-4 w-12 rounded bg-gray-200" />
                 </div>
               </div>

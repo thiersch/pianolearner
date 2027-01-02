@@ -81,7 +81,16 @@ export const de: Texts = {
     folders: 'Ordner',
     table: 'Lieder',
     columnTitle: 'Titel',
+    columnLevel: 'Stufe',
     columnLength: 'Länge',
+    levels: {
+      'very-easy': 'Sehr leicht',
+      easy: 'Leicht',
+      medium: 'Mittel',
+      hard: 'Schwer',
+      'very-hard': 'Sehr schwer',
+    },
+    unknownLevel: 'Unbekannt',
     noResults: 'Nichts gefunden',
     count: (count) => plural(count, 'Lied', 'Lieder'),
     status: (status) => {

@@ -3,9 +3,12 @@ import type { SongMetadata } from '@/types'
 
 /** Only those that differ from the English ones. */
 const GERMAN_TITLES: Record<string, string> = {
+  'aida-triumphal-march.mid': 'Triumphmarsch aus Aida - Giuseppe Verdi',
   'canon-in-d.mid': 'Kanon in D - Johann Pachelbel',
+  'coming-round-the-mountain.mid': 'Von den blauen Bergen kommen wir - Traditionell',
   'frere-jacques.mid': 'Bruder Jakob - Traditionell',
   'fur-elise.mid': 'Für Elise - Ludwig van Beethoven',
+  'glory-glory-hallelujah.mid': 'Glory, Glory, Hallelujah - Traditionell',
   'greensleeves.mid': 'Greensleeves - Unbekannt',
   'gymnopedie-no1.mid': 'Gymnopédie Nr. 1 - Erik Satie',
   'hejo-spann-den-wagen-an.mid': 'Hejo, spann den Wagen an - Traditionell',
@@ -18,6 +21,7 @@ const GERMAN_TITLES: Record<string, string> = {
   'ode-to-joy.mid': 'Ode an die Freude - Ludwig van Beethoven',
   'sonata-no-11.mid': 'Klaviersonate Nr. 11 - Wolfgang Amadeus Mozart',
   'swan-lake.mid': 'Schwanensee - Pjotr Iljitsch Tschaikowski',
+  'toreador.mid': 'Auf in den Kampf, Torero - Georges Bizet',
   'twinkle-twinkle-little-star.mid': 'Funkel, funkel, kleiner Stern',
   'when-the-saints-go-marching-in.mid': 'When the Saints Go Marching In - Traditionell',
 }

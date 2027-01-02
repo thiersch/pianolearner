@@ -2,21 +2,12 @@ import { InstrumentName } from '@/features/synth'
 import type { FingeringMode, FingerOverrides, HandFinger } from './features/fingering/types'
 import { KEY_SIGNATURE, NOTE_LABELS } from './features/theory'
 
-export type DifficultyLabel =
-  | 'Easiest'
-  | 'Easier'
-  | 'Easy'
-  | 'Medium'
-  | 'Hard'
-  | 'Hardest'
-  // "-" stands for Unknown
-  | '-'
-
 export type SongSource = 'local' | 'builtin' | 'generated' | 'base64'
 export type SongMetadata = {
   id: string
   file: string
   title: string
+  /** From 0 to 10, see `features/difficulty`. 0 = unknown. */
   difficulty: number
   duration: number
   source: SongSource

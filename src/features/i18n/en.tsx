@@ -1,3 +1,4 @@
+import type { DifficultyLevel } from '@/features/difficulty'
 import type { ExerciseGroup, ExerciseLevel } from '@/features/exercises/exercises'
 import type { Finger } from '@/features/fingering/types'
 import type { PathId } from '@/features/progress/paths'
@@ -142,7 +143,16 @@ export const en = {
     folders: 'Folders',
     table: 'Songs',
     columnTitle: 'Title',
+    columnLevel: 'Level',
     columnLength: 'Length',
+    levels: {
+      'very-easy': 'Very easy',
+      easy: 'Easy',
+      medium: 'Medium',
+      hard: 'Hard',
+      'very-hard': 'Very hard',
+    } satisfies Record<DifficultyLevel, string>,
+    unknownLevel: 'Unknown',
     noResults: 'No results',
     count: (count: number) => `Showing ${plural(count, 'song', 'songs')}`,
     status: (status: SongStatus): string => {

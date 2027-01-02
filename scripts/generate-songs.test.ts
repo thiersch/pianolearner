@@ -87,6 +87,21 @@ describe('arranged songs', () => {
     })
   }
 
+  it('has the whole melody of the songs that football fans sing', () => {
+    const getMelody = (id: string, until: number) =>
+      parseMidi(ARRANGED_SONGS[id]())
+        .notes.filter((n) => n.track === 0 && n.measure <= until)
+        .map((n) => n.midiNote)
+    expect(getMelody('glory-glory-hallelujah.mid', 4)).toEqual([67, 65, 64, 67, 72, 74, 76, 72])
+    expect(getMelody('toreador.mid', 2)).toEqual([72, 74, 72, 69, 69, 69, 67, 69, 70, 69])
+    const aida = parseMidi(ARRANGED_SONGS['aida-triumphal-march.mid']())
+    expect(aida.keySignature).toBe('G')
+    expect(aida.measures.length).toBe(25)
+    // A triplet ends exactly with its beat.
+    expect(aida.notes.find((n) => n.measure === 3)!.time).toBeCloseTo(aida.measures[2].time, 5)
+    expect(getShifts('aida-triumphal-march.mid').filter((s) => s.startsWith('right'))).toEqual([])
+  })
+
   it('plays the saints with hardly any moves', () => {
     const id = 'when-the-saints-go-marching-in.mid'
     const song = parseMidi(ARRANGED_SONGS[id]())

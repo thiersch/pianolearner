@@ -29,6 +29,9 @@ const HEJO_LEFT: Position[] = [
   { 52: 5, 54: 4, 55: 3, 57: 2, 59: 1 },
 ]
 
+/** The thumb takes the G or the A. */
+const LEFT_C: Position = { 48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 1 }
+
 /** For songs in which the hands rarely move: their positions, for each track. */
 const POSITIONS: Record<string, Positions[]> = {
   'when-the-saints-go-marching-in.mid': [
@@ -68,6 +71,13 @@ const POSITIONS: Record<string, Positions[]> = {
       19: HEJO_LEFT[0],
       21: HEJO_LEFT[1],
     },
+  ],
+  // The right hand moves, its fingers are computed.
+  'glory-glory-hallelujah.mid': [{}, { 1: LEFT_C }],
+  'coming-round-the-mountain.mid': [{}, { 1: LEFT_C }],
+  'aida-triumphal-march.mid': [
+    { 1: { 62: 1, 67: 2, 69: 3, 71: 4, 72: 5 } },
+    { 1: { 50: 5, 52: 5, 54: 3, 55: 2, 57: 1, 59: 1, 60: 1 } },
   ],
 }
 

@@ -6,7 +6,8 @@
     "id": "arabesques.mid",
     "duration": 212,
     "url": "https://musescore.com/user/37070508/scores/6607208",
-    "license": "https://creativecommons.org/licenses/by/4.0/"
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "difficulty": 9.1
   },
   {
     "file": "music/songs/canon-in-d.mid",
@@ -15,7 +16,8 @@
     "id": "canon-in-d.mid",
     "duration": 127,
     "url": "https://musescore.com/user/3349846/scores/1376056",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 4.2
   },
   {
     "file": "music/songs/clair-de-lune.mid",
@@ -24,7 +26,8 @@
     "id": "clair-de-lune.mid",
     "duration": 245,
     "url": "https://musescore.com/user/36583375/scores/6502523",
-    "license": "https://creativecommons.org/licenses/by/4.0/"
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "difficulty": 8.4
   },
   {
     "file": "music/songs/fur-elise.mid",
@@ -33,7 +36,8 @@
     "id": "fur-elise.mid",
     "duration": 148,
     "url": "https://musescore.com/user/94627/scores/111107",
-    "license": "https://creativecommons.org/licenses/by/4.0/"
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "difficulty": 7.7
   },
   {
     "file": "music/songs/greensleeves.mid",
@@ -42,7 +46,8 @@
     "id": "greensleeves.mid",
     "duration": 73,
     "url": "https://musescore.com/lonli_girl/scores/1951286",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 3
   },
   {
     "file": "music/songs/gymnopedie-no1.mid",
@@ -51,7 +56,8 @@
     "id": "gymnopedie-no1.mid",
     "duration": 184,
     "url": "https://musescore.com/user/110059/scores/980686",
-    "license": "https://creativecommons.org/licenses/by/4.0/"
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "difficulty": 4.2
   },
   {
     "file": "music/songs/in-the-hall-of-the-mountain-king.mid",
@@ -60,7 +66,8 @@
     "id": "in-the-hall-of-the-mountain-king.mid",
     "duration": 97,
     "url": "https://musescore.com/fortepiano11/scores/5009055",
-    "license": "https://creativecommons.org/licenses/by/4.0/"
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "difficulty": 7
   },
   {
     "file": "music/songs/la-cucaracha.mid",
@@ -69,7 +76,8 @@
     "id": "la-cucaracha.mid",
     "duration": 46,
     "url": "https://musescore.com/user/20144407/scores/4546239",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 1.3
   },
   {
     "file": "music/songs/march-in-d-major.mid",
@@ -78,7 +86,8 @@
     "id": "march-in-d-major.mid",
     "duration": 73,
     "url": "https://musescore.com/user/9292486/scores/2086206",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 5.1
   },
   {
     "file": "music/songs/minuet-in-g-major.mid",
@@ -87,7 +96,8 @@
     "id": "minuet-in-g-major.mid",
     "duration": 91,
     "url": "https://musescore.com/user/9292486/scores/2086106",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 3.9
   },
   {
     "file": "music/songs/moonlight-sonata.mid",
@@ -96,7 +106,8 @@
     "id": "moonlight-sonata.mid",
     "duration": 293,
     "url": "https://musescore.com/user/32106469/scores/5924566",
-    "license": "https://creativecommons.org/licenses/by/4.0/"
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "difficulty": 6.2
   },
   {
     "file": "music/songs/ode-to-joy.mid",
@@ -105,7 +116,8 @@
     "id": "ode-to-joy.mid",
     "duration": 31,
     "url": "https://musescore.com/user/20805137/scores/4603207",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 0.9
   },
   {
     "file": "music/songs/sonata-no-11.mid",
@@ -114,7 +126,8 @@
     "id": "sonata-no-11.mid",
     "duration": 53,
     "url": "https://musescore.com/user/452226/scores/445346",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 7.1
   },
   {
     "file": "music/songs/rondo-alla-turca.mid",
@@ -123,7 +136,8 @@
     "id": "rondo-alla-turca.mid",
     "duration": 232,
     "url": "https://musescore.com/user/938326/scores/1050521",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 10
   },
   {
     "file": "music/songs/swan-lake.mid",
@@ -132,7 +146,8 @@
     "id": "swan-lake.mid",
     "duration": 49,
     "url": "https://musescore.com/user/9292486/scores/2086106",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 1.4
   },
   {
     "file": "music/songs/the-entertainer.mid",
@@ -141,7 +156,8 @@
     "id": "the-entertainer.mid",
     "duration": 71,
     "url": "https://musescore.com/arw-music/scores/98457",
-    "license": "https://creativecommons.org/publicdomain/mark/1.0/"
+    "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "difficulty": 4.4
   },
   {
     "file": "music/songs/twinkle-twinkle-little-star.mid",
@@ -150,7 +166,8 @@
     "id": "twinkle-twinkle-little-star.mid",
     "duration": 23,
     "url": "https://musescore.com/user/29786779/scores/5246287",
-    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "difficulty": 0.7
   },
   {
     "file": "music/songs/when-the-saints-go-marching-in.mid",
@@ -159,7 +176,8 @@
     "id": "when-the-saints-go-marching-in.mid",
     "duration": 60,
     "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
-    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.2
   },
   {
     "file": "music/songs/kuckuck.mid",
@@ -168,7 +186,8 @@
     "id": "kuckuck.mid",
     "duration": 37,
     "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
-    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 2.3
   },
   {
     "file": "music/songs/frere-jacques.mid",
@@ -177,7 +196,8 @@
     "id": "frere-jacques.mid",
     "duration": 42,
     "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
-    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 2.1
   },
   {
     "file": "music/songs/hejo-spann-den-wagen-an.mid",
@@ -186,6 +206,47 @@
     "id": "hejo-spann-den-wagen-an.mid",
     "duration": 53,
     "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
-    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.1
+  },
+  {
+    "file": "music/songs/glory-glory-hallelujah.mid",
+    "title": "Glory, Glory, Hallelujah - Traditional",
+    "source": "builtin",
+    "id": "glory-glory-hallelujah.mid",
+    "duration": 47,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.3
+  },
+  {
+    "file": "music/songs/coming-round-the-mountain.mid",
+    "title": "She'll Be Coming 'Round the Mountain - Traditional",
+    "source": "builtin",
+    "id": "coming-round-the-mountain.mid",
+    "duration": 46,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.3
+  },
+  {
+    "file": "music/songs/aida-triumphal-march.mid",
+    "title": "Triumphal March from Aida - Giuseppe Verdi",
+    "source": "builtin",
+    "id": "aida-triumphal-march.mid",
+    "duration": 60,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.5
+  },
+  {
+    "file": "music/songs/toreador.mid",
+    "title": "Toreador Song - Georges Bizet",
+    "source": "builtin",
+    "id": "toreador.mid",
+    "duration": 53,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.8
   }
 ]

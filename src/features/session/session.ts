@@ -46,7 +46,8 @@ export type Session = {
   /** The current part. */
   index: number
 }
-export type SessionSong = Pick<SongMetadata, 'id' | 'source' | 'duration'>
+export type SessionSong = Pick<SongMetadata, 'id' | 'source' | 'duration'> &
+  Partial<Pick<SongMetadata, 'difficulty'>>
 
 /** Roughly from the easiest to the hardest. */
 const SONGS = [
@@ -57,7 +58,11 @@ const SONGS = [
   'frere-jacques.mid',
   'hejo-spann-den-wagen-an.mid',
   'la-cucaracha.mid',
+  'glory-glory-hallelujah.mid',
+  'coming-round-the-mountain.mid',
+  'aida-triumphal-march.mid',
   'greensleeves.mid',
+  'toreador.mid',
   'minuet-in-g-major.mid',
   'swan-lake.mid',
   'march-in-d-major.mid',
@@ -69,12 +74,14 @@ const SONGS = [
 ]
 const EASY_SONGS = 3
 /** So many mastered exercises make the next song available. */
-const EXERCISES_PER_SONG = 6
+const EXERCISES_PER_SONG = 4
 
 /** Stays with the songs played last, otherwise none of them would ever be finished. */
 const SONGS_IN_PROGRESS = 2
 /** If only one song is in progress, every so many days there is another one. */
 const DAYS_PER_OTHER_SONG = 3
+/** How much harder a song may be than those that are available or already work. */
+const MAX_STEP = 1.5
 
 const REVIEWS: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 3 }
 const REVIEW_SECONDS = 90
@@ -106,7 +113,8 @@ export function countHardMeasures(
 
 /**
  * Another song every day: one that was started but doesn't work yet, whether it's built in or not.
- * Otherwise one out of a list that grows with the progress.
+ * Otherwise one out of a list that grows with the progress. Songs that are much too hard have to
+ * wait, even if they were tried once.
  */
 export function pickSong<T extends SessionSong>(
   songs: T[],
@@ -123,8 +131,12 @@ export function pickSong<T extends SessionSong>(
   const pick = (from: T[], turn: number): T | undefined => from[turn % from.length]
 
   const getProgress = ({ id, source }: T) => songsProgress[getSettingsId(id, source)]
+  const learned = songs.filter((song) => getProgress(song) && !isInProgress(getProgress(song)))
+  const maxDifficulty =
+    Math.max(0, ...[...available, ...learned].map(({ difficulty = 0 }) => difficulty)) + MAX_STEP
   const latest = songs
     .filter((song) => getProgress(song) && isInProgress(getProgress(song)))
+    .filter(({ difficulty = 0 }) => difficulty <= maxDifficulty)
     .sort((a, b) => getProgress(b).lastPlayed - getProgress(a).lastPlayed)
     .slice(0, SONGS_IN_PROGRESS)
   // In the order of the list, so that playing one doesn't change whose turn it is.

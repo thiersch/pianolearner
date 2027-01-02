@@ -26,7 +26,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 15c. Lieder „Bruder Jakob“, „Hejo, spann den Wagen an“ und „Kuckuck, Kuckuck, ruft’s aus dem Wald“
 - [x] 16. Übungsverlauf
 - [x] 17. Ein Lied Schritt für Schritt lernen
-- [ ] 18. Schwierigkeit der Lieder
+- [x] 18. Schwierigkeit der Lieder
+- [x] 18b. Vier Melodien aus dem Fußballstadion
 - [ ] 19. Vom Blatt spielen
 - [ ] 20. Gehör
 - [ ] 21. Haltepedal
@@ -470,3 +471,12 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Ein Klick auf „Starten“, bevor die Klänge geladen sind, wird jetzt nachgeholt.
   - Geprüft mit simulierten Noten in Chromium am Kuckuckslied: Schritte 1 bis 7 mit Neuladen dazwischen, dann mit vorbereitetem Stand die letzten zwei. Alle mitgelieferten Lieder nur als Test der Logik.
   - Browserprüfung im Zeitraffer: `Player.prototype.playLoop_` umhüllen, mehrmals je Aufruf mit festem `lastIntervalFiredTime` laufen lassen und davor die Tasten drücken; `/soundfonts/` mit `{}` beantworten, das Dekodieren dauert sonst bei mehreren Browsern sehr lange.
+- **Schritt 18:** `getDifficulty` und `getDifficultyLevel` in `src/features/difficulty`, Wert von 0 bis 10 (0 = unbekannt), fünf Stufen. Gewichte und Grenzen sind an den mitgelieferten Liedern eingestellt.
+  - Gemessen wird in Fenstern von 4 Sekunden; es zählen die schwereren Stellen (80 %). Nur die zwei Spuren der Hände werden bewertet.
+  - Die Werte mitgelieferter Lieder schreibt `bun scripts/generate-songs.ts` in `src/manifest.json`, bei eigenen Liedern auch die Dauer. Ein Test meldet veraltete Werte. Lokale Lieder werden bei jedem Einlesen berechnet.
+  - `pickSong`: Angefangene Lieder entfallen, wenn sie mehr als 1,5 (`MAX_STEP`) über dem schwersten verfügbaren oder schon gelernten Lied liegen. Wer ein solches Lied trotzdem täglich üben will, wählt es auf der Karte fest aus.
+  - Weil `SONGS` jetzt 20 Lieder hat, kommt schon je 4 gemeisterte Übungen eines dazu (vorher 6), sonst würden die letzten nie frei.
+  - `SONGS` bleibt von Hand sortiert, weil die Werte Lieder mit nur einer Hand recht niedrig einstufen.
+  - Unter 640 px Breite fehlt in der Liederliste die Spalte mit der Länge, und die Stufe steht dort nur als Balken.
+- **Schritt 18b:** Wunsch des Nutzers vom 02.01.2027: Glory Glory Hallelujah, Von den blauen Bergen, Triumphmarsch aus Aida, Auf in den Kampf. Nur gemeinfreie Melodien; „Seven Nation Army“, „Yellow Submarine“, „Go West“, „You’ll Never Walk Alone“ und „Olé, Olé, Olé“ sind noch geschützt.
+  - Melodien mit Dateien von flutetunes.com verglichen, Begleitung selbst gesetzt. In `generate-songs.ts` bedeutet die Länge `t` einen Ton einer Triole.
