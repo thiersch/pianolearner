@@ -1,9 +1,11 @@
+import { Switch } from '@/components/Switch'
 import { useSongManifest } from '@/features/data/library'
 import { getExercise } from '@/features/exercises'
 import { useExerciseTexts } from '@/features/exercises/texts'
 import { useTexts } from '@/features/i18n'
 import { usePersistedState } from '@/features/persist'
 import type { Progress } from '@/features/progress'
+import { loadReadingProgress, READING_LEVELS } from '@/features/reading'
 import {
   createSession,
   getCurrentPart,
@@ -63,6 +65,7 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
   const texts = useTexts()
   const songs = useSongManifest()
   const [songKey, setSongKey] = usePersistedState('practice/song', '')
+  const [hasReading, setHasReading] = usePersistedState('practice/reading', true)
   const getSongKey = (song: SongMetadata) => getKey(song.id, song.source)
   // The song may be gone, e.g. if its folder was removed.
   const chosen = songs.find((song) => getSongKey(song) === songKey)
@@ -70,7 +73,8 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
   const start = (minutes: SessionMinutes) => {
     const now = Date.now()
     const song = chosen ?? pickSong(songs, progress, now)
-    onChange(createSession({ progress, now, minutes, song, hasRandomPart }))
+    const reading = hasReading ? loadReadingProgress() : undefined
+    onChange(createSession({ progress, now, minutes, song, reading, hasRandomPart }))
   }
 
   return (
@@ -83,6 +87,9 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
           </button>
         ))}
       </div>
+      <Switch className="mt-4" size="md" isSelected={hasReading} onChange={setHasReading}>
+        {texts.session.withReading}
+      </Switch>
       <label className="mt-4 flex flex-wrap items-center gap-2 text-sm text-gray-700">
         {texts.session.song}
         <select
@@ -191,6 +198,10 @@ function FinishedSession({ session, onClose }: { session: Session; onClose: () =
 function PartTitle({ part }: { part: SessionPart }) {
   const songs = useSongManifest()
   const getText = useExerciseTexts()
+  const { levels } = useTexts().notes
+  const level =
+    part.kind === 'reading' ? READING_LEVELS.find(({ id }) => id === part.id) : undefined
+  if (level) return <>{levels[level.id].title}</>
   const exercise = part.source === 'builtin' ? getExercise(part.id) : undefined
   const song = songs.find(({ id, source }) => id === part.id && source === part.source)
   return <>{exercise ? getText(exercise).title : (song?.title ?? part.id)}</>

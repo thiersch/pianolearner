@@ -1,6 +1,7 @@
 import {
   countKnown,
   getReadingNoteName,
+  getSuggestedLevel,
   isKnown,
   mergeReadingProgress,
   parseReadingProgress,
@@ -10,6 +11,7 @@ import {
   ROUND_LENGTH,
   startRound,
   summarizeRound,
+  type ReadingLevel,
   type ReadingProgress,
 } from './reading'
 
@@ -43,6 +45,17 @@ function playRound(
 }
 
 describe('levels', () => {
+  it('suggests the first level with notes to learn, or the last one', () => {
+    const knowing = (level: ReadingLevel) =>
+      Object.fromEntries(
+        level.notes.map(({ id }) => [id, { answers: 3, lastPlayed: 1, mistakes: 0, time: 1000 }]),
+      )
+    expect(getSuggestedLevel({})).toBe(treble)
+    expect(getSuggestedLevel(knowing(treble))).toBe(bass)
+    expect(getSuggestedLevel({ ...knowing(treble), ...knowing(bass) })).toBe(accidentals)
+    expect(getSuggestedLevel(knowing(accidentals))).toBe(accidentals)
+  })
+
   it('contain the notes of their clefs', () => {
     expect(treble.notes.map((note) => getReadingNoteName(note, 'en')).join(' ')).toBe(
       'C4 D4 E4 F4 G4 A4 B4 C5 D5 E5 F5 G5 A5',

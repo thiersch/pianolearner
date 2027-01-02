@@ -15,22 +15,54 @@ import {
   type ReadingLevel,
   type Round,
 } from '@/features/reading'
+import {
+  countRun,
+  getCurrentPart,
+  getPartPath,
+  goToNextPart,
+  loadSession,
+  savePracticeDay,
+  saveSession,
+  type Session,
+} from '@/features/session'
 import { useSynth } from '@/features/synth'
 import { getNoteNameWithOctave } from '@/features/theory'
 import { useEventListener } from '@/hooks'
 import type { MidiStateEvent } from '@/types'
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Piano } from './Piano'
 import { Staff } from './Staff'
 
 const BUTTON =
   'rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700'
 
+const SECONDARY_BUTTON =
+  'rounded-md border border-violet-300 px-4 py-2 text-sm font-medium text-violet-900 hover:bg-violet-100'
+
+/** The current part of the daily session, if it's about reading notes. */
+function getReadingPart(session: Session | undefined) {
+  const part = session && getCurrentPart(session)
+  return part?.kind === 'reading' ? part : undefined
+}
+
 export default function NotesPage() {
   const texts = useTexts().notes
   const { synth } = useSynth('acoustic_grand_piano')
   const [levelId, setLevelId] = usePersistedState('reading/level', READING_LEVELS[0].id)
-  const level = READING_LEVELS.find(({ id }) => id === levelId) ?? READING_LEVELS[0]
+  const [searchParams] = useSearchParams()
+  // The daily session asks for a level, until the user chooses another one.
+  const [requestedId, setRequestedId] = useState(searchParams.get('level'))
+  const findLevel = (wanted: string | null) => READING_LEVELS.find(({ id }) => id === wanted)
+  const level = findLevel(requestedId) ?? findLevel(levelId) ?? READING_LEVELS[0]
+  const chooseLevel = (level: ReadingLevel) => {
+    setRequestedId(null)
+    setLevelId(level.id)
+  }
+  const navigate = useNavigate()
+  const [hasRandomPart] = usePersistedState('exercises/random-part', false)
+  const [session, setSession] = useState(loadSession)
+  const part = getReadingPart(session)
   const [progress, setProgress] = useState(loadReadingProgress)
   const [round, setRound_] = useState<Round>()
   // Two keys can arrive before the next render.
@@ -41,8 +73,17 @@ export default function NotesPage() {
   }
 
   const start = (level: ReadingLevel) => {
-    setLevelId(level.id)
+    chooseLevel(level)
     setRound(startRound(loadReadingProgress(), level, Date.now(), Math.random))
+  }
+
+  const handleNextPart = () => {
+    if (!session) return
+    const newSession = goToNextPart(session, Date.now())
+    const next = getCurrentPart(newSession)
+    saveSession(newSession)
+    const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
+    navigate(next ? getPartPath(next, seed) : '/exercises')
   }
 
   useEffect(() => {
@@ -52,7 +93,7 @@ export default function NotesPage() {
         return
       }
       synth.playNote(note, velocity)
-      if (!roundRef.current) return
+      if (!roundRef.current || roundRef.current.isFinished) return
       const before = loadReadingProgress()
       const next = playKey(roundRef.current, before, note, Date.now(), Math.random)
       if (next.progress !== before) {
@@ -60,6 +101,14 @@ export default function NotesPage() {
         setProgress(next.progress)
       }
       setRound(next.round)
+      if (!next.round.isFinished) return
+      savePracticeDay()
+      const session = loadSession()
+      if (session && getReadingPart(session)?.id === next.round.level.id) {
+        const counted = countRun(session)
+        saveSession(counted)
+        setSession(counted)
+      }
     }
     midiState.subscribe(handleMidiEvent)
     return () => midiState.unsubscribe(handleMidiEvent)
@@ -82,7 +131,15 @@ export default function NotesPage() {
             <RoundView round={round} onStop={() => setRound(undefined)} />
           ) : (
             <>
-              {round && <Result round={round} isKnown={isComplete(round.level)} onStart={start} />}
+              {round && (
+                <Result
+                  round={round}
+                  isKnown={isComplete(round.level)}
+                  onStart={start}
+                  session={part?.id === round.level.id ? session : undefined}
+                  onNextPart={handleNextPart}
+                />
+              )}
               <p className="mt-1 text-sm text-gray-600">{texts.intro(ROUND_LENGTH)}</p>
               <div role="group" aria-label={texts.level} className="mt-6 grid gap-3 sm:grid-cols-2">
                 {READING_LEVELS.map((option) => (
@@ -91,7 +148,7 @@ export default function NotesPage() {
                     level={option}
                     known={countKnown(progress, option)}
                     isSelected={option === level}
-                    onClick={() => setLevelId(option.id)}
+                    onClick={() => chooseLevel(option)}
                   />
                 ))}
               </div>
@@ -190,15 +247,27 @@ function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
   )
 }
 
-type ResultProps = { round: Round; isKnown: boolean; onStart: (level: ReadingLevel) => void }
+type ResultProps = {
+  round: Round
+  isKnown: boolean
+  onStart: (level: ReadingLevel) => void
+  /** Only if this is its current part. */
+  session?: Session
+  onNextPart: () => void
+}
 
-function Result({ round, isKnown, onStart }: ResultProps) {
-  const texts = useTexts().notes
-  const { playAgain } = useTexts().common
+function Result({ round, isKnown, onStart, session, onNextPart }: ResultProps) {
+  const allTexts = useTexts()
+  const texts = allTexts.notes
+  const { playAgain } = allTexts.common
   const language = useLanguage()
   const { level } = round
   const { right, total, time, missed } = summarizeRound(round)
-  const nextLevel = isKnown ? READING_LEVELS[READING_LEVELS.indexOf(level) + 1] : undefined
+  const part = getReadingPart(session)
+  const isPartDone = !!part && (isKnown || part.runsDone >= part.runs)
+  // The session already decides what comes next.
+  const nextLevel =
+    isKnown && !session ? READING_LEVELS[READING_LEVELS.indexOf(level) + 1] : undefined
   return (
     <section className="my-6 rounded-lg bg-violet-50 p-5">
       <h3 className="text-lg font-semibold text-gray-900">{texts.result(right, total)}</h3>
@@ -215,8 +284,31 @@ function Result({ round, isKnown, onStart }: ResultProps) {
         </p>
       )}
       {isKnown && <p className="mt-2 text-sm font-medium text-violet-900">{texts.allKnown}</p>}
+      {session && part && (
+        <p className="mt-2 text-sm text-gray-700">
+          <span className="font-medium text-violet-900">
+            {allTexts.summary.session(session.index + 1, session.parts.length)}.
+          </span>{' '}
+          {isPartDone ? allTexts.summary.partDone : allTexts.summary.run(part.runsDone, part.runs)}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <button type="button" onClick={() => onStart(nextLevel ?? level)} className={BUTTON}>
+        {session && (
+          <button
+            type="button"
+            onClick={onNextPart}
+            className={isPartDone ? BUTTON : `order-1 ${SECONDARY_BUTTON}`}
+          >
+            {session.index === session.parts.length - 1
+              ? allTexts.session.finish
+              : allTexts.session.nextPart}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onStart(nextLevel ?? level)}
+          className={isPartDone ? SECONDARY_BUTTON : BUTTON}
+        >
           {nextLevel ? texts.nextLevel(texts.levels[nextLevel.id].title) : playAgain}
         </button>
         {nextLevel && (

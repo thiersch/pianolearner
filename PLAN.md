@@ -18,6 +18,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 9. Soundfonts als reine Daten
 - [x] 10. Offline nutzen
 - [x] 11. Übungen für die schwarzen Tasten
+- [x] 12. Notenlesen in der täglichen Einheit
 
 ## Ablauf pro Sitzung
 
@@ -202,6 +203,12 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 
 **Fertig, wenn:** Die Gruppe und der Pfad auf der Übungsseite stehen, die Fingersätze durch Tests abgesichert sind und die Übungen im Browser in allen drei Ansichten richtig aussehen.
 
+### 12. Notenlesen in der täglichen Einheit
+
+**Ziel:** Die tägliche Einheit enthält vor dem Lied ein bis zwei Runden Notenlesen, abschaltbar.
+
+**Fertig, wenn:** Die Einheit über das Notenlesen zum Lied führt und ohne den Schalter wie bisher aussieht.
+
 ## Notizen
 
 - **Schritt 1:** Regeln in `src/features/player/auto-tempo.ts`, Wertung in `startPass_`/`finishPass_` im `Player`, Anzeige in `TempoNotice.tsx`.
@@ -243,7 +250,7 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Aus `training` wurde nichts übernommen: `speed` und die Übersicht `training/page.tsx` waren nicht erreichbar und sind gelöscht. `training/phrases` bleibt unverlinkt bestehen.
   - Nur die erste Antwort zählt, weiter geht es erst mit der richtigen Taste (auch die Oktave muss stimmen). Neue Noten haben Gewicht 3, sichere 1, falsche oder langsame bis 9. Zeiten sind auf 10 Sekunden begrenzt.
   - F♯ und G♭ werden getrennt gelernt. Umfang je Schlüssel bis zu einer Hilfslinie (C4 bis A5, E2 bis C4). Schmale Bildschirme zeigen nur die Tasten des gefragten Schlüssels.
-  - Schlüssel `reading/progress`, in der Sicherung enthalten. Runden zählen nicht als Übungstag und kommen in der täglichen Einheit nicht vor.
+  - Schlüssel `reading/progress`, in der Sicherung enthalten. Tägliche Einheit und Übungstage: siehe Schritt 12.
   - `id` einer Note ist der gespeicherte Schlüssel und wird nicht übersetzt, den Namen liefert `getReadingNoteName`.
 - **Schritt 8:** In einem Zug erledigt, auch Startseite, freies Spiel und „Über“. Nur das unverlinkte `training/phrases` ist noch englisch.
   - Neuer Text: in `en.tsx` und `de.tsx` eintragen (die Typprüfung meldet fehlende) und mit `useTexts()` lesen. Sätze mit Werten sind Funktionen, damit jede Sprache ihren eigenen Satzbau hat. Anrede: du.
@@ -273,6 +280,10 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Empfehlungen und tägliche Einheit übernehmen neue Übungen von selbst.
   - Nebenbei behoben (`keyToNotes` in `key-signature.ts`): In der laufenden Notenansicht standen bei B-Tonarten ab B-Dur überflüssige ♭ vor den Noten, und Auflösungszeichen fehlten oder erschienen als ♭. Englische Notennamen nennen jetzt auch die Vorzeichen der Tonart (F# statt F in G-Dur).
   - Offen: Die laufende Notenansicht schreibt den Leitton in Moll mit ♭-Vorzeichnung weiterhin als Des statt Cis (Tonleiter in d-Moll). Das Notenblatt ist richtig.
+- **Schritt 12:** Teil der Art `reading` in `session.ts`, seine `id` ist die Stufe (`getSuggestedLevel`: die erste mit unbekannten Noten, sonst Vorzeichen). Adresse `/notes?level=<Stufe>`.
+  - Eine Runde bei 10, zwei bei 15 und 20 Minuten. Der Teil ist auch fertig, sobald alle Noten der Stufe bekannt sind.
+  - Jede beendete Runde zählt jetzt als Übungstag, auch außerhalb der Einheit.
+  - Schalter „Mit Notenlesen“ auf der Karte, Schlüssel `practice/reading`, voreingestellt an, nicht in der Sicherung.
 - **Viele Tabs im Browsertest:** Ab etwa sechs offenen Spielseiten schlug das Dekodieren der Klänge fehl. Tabs nach jeder Prüfung schließen.
 - **Build mit `BASE_PATH` lokal:** In Git Bash `MSYS_NO_PATHCONV=1` voranstellen, sonst wird aus `/pianolearner/` ein Windows-Pfad und der Build bricht mit 404 ab.
 - **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).

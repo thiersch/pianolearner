@@ -117,6 +117,11 @@ export function isKnown(progress: ReadingProgress, { id }: ReadingNote): boolean
 export const countKnown = (progress: ReadingProgress, { notes }: ReadingLevel) =>
   notes.filter((note) => isKnown(progress, note)).length
 
+/** The first level with notes to learn, or the last one, which contains all others. */
+export const getSuggestedLevel = (progress: ReadingProgress): ReadingLevel =>
+  READING_LEVELS.find((level) => countKnown(progress, level) < level.notes.length) ??
+  READING_LEVELS[READING_LEVELS.length - 1]
+
 /** How often a note comes up compared to one that is read without trouble. */
 export function getWeight(progress: ReadingProgress, { id }: ReadingNote): number {
   const own = progress[id]

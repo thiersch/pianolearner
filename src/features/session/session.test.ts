@@ -77,6 +77,20 @@ describe('session', () => {
     }
   })
 
+  it('includes reading notes before the song if wanted', () => {
+    for (const minutes of SESSION_MINUTES) {
+      const { parts } = create({}, { minutes, reading: {} })
+      expect(parts.map(({ kind }) => kind)).toEqual(['new', 'new', 'reading', 'song'])
+      expect(parts[2].id).toBe('treble')
+      expect(parts[2].runs).toBe(minutes === 10 ? 1 : 2)
+      expect(getPartPath(parts[2], 5)).toBe('/notes?level=treble')
+      const total = parts.reduce((sum, part) => sum + part.minutes, 0)
+      expect(total).toBeGreaterThanOrEqual(0.6 * minutes)
+      expect(total).toBeLessThanOrEqual(1.3 * minutes)
+    }
+    expect(kinds(allMastered(1), { reading: {} }).slice(-2)).toEqual(['reading', 'song'])
+  })
+
   it('leads from part to part until the end', () => {
     let session = create({})
     const count = session.parts.length

@@ -12,13 +12,15 @@ import {
   getSuggestion,
   type Progress,
 } from '@/features/progress'
+import { getSuggestedLevel, type ReadingProgress } from '@/features/reading'
 import type { SongMetadata } from '@/types'
 import { getDay } from './days'
 
 export const SESSION_MINUTES = [10, 15, 20] as const
 export type SessionMinutes = (typeof SESSION_MINUTES)[number]
 
-export type PartKind = 'review' | 'current' | 'new' | 'song'
+export type PartKind = 'review' | 'current' | 'new' | 'reading' | 'song'
+/** The id of a part to read notes is the one of the level. */
 export type SessionPart = Pick<SongMetadata, 'id' | 'source'> & {
   kind: PartKind
   /** Estimated, for all runs together. */
@@ -56,6 +58,9 @@ const EXERCISES_PER_SONG = 6
 
 const REVIEWS: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 3 }
 const REVIEW_SECONDS = 90
+/** Rounds of reading notes. */
+const READING_ROUNDS: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 2 }
+const READING_ROUND_SECONDS = 75
 const SONG_SHARE = 0.3
 /** For the countdown and the summary of every run. */
 const PAUSE_SECONDS = 12
@@ -81,15 +86,18 @@ type SessionOptions = {
   now: number
   minutes: SessionMinutes
   song?: SessionSong
+  /** Only to include reading notes. */
+  reading?: ReadingProgress
   hasRandomPart: boolean
 }
 
-/** First something to refresh, then up to two exercises to learn, and a song at the end. */
+/** First something to refresh, then up to two exercises to learn, notes to read and a song at the end. */
 export function createSession({
   progress,
   now,
   minutes,
   song,
+  reading,
   hasRandomPart,
 }: SessionOptions): Session {
   const suggestion = getSuggestion(progress)?.exercise
@@ -105,7 +113,10 @@ export function createSession({
         )
 
   const songSeconds = song ? SONG_SHARE * minutes * 60 : 0
-  const exerciseSeconds = minutes * 60 - songSeconds
+  const readingSeconds = reading
+    ? READING_ROUNDS[minutes] * (READING_ROUND_SECONDS + PAUSE_SECONDS)
+    : 0
+  const exerciseSeconds = minutes * 60 - songSeconds - readingSeconds
   const reviewSeconds = learning.length > 0 ? REVIEW_SECONDS : exerciseSeconds / reviews.length
   const learningSeconds = (exerciseSeconds - reviews.length * reviewSeconds) / learning.length
 
@@ -138,6 +149,19 @@ export function createSession({
       ...learning.map((exercise) =>
         createExercisePart(exercise, progress[exercise.id] ? 'current' : 'new', learningSeconds),
       ),
+      ...(reading
+        ? [
+            createPart(
+              {
+                id: getSuggestedLevel(reading).id,
+                source: 'builtin',
+                duration: READING_ROUND_SECONDS,
+              },
+              'reading',
+              readingSeconds,
+            ),
+          ]
+        : []),
       ...(song ? [createPart(song, 'song', songSeconds)] : []),
     ],
   }
@@ -168,7 +192,8 @@ export function isSessionCurrent({ startedAt, finishedAt }: Session, now: number
   return finishedAt === undefined ? now - startedAt < MAX_BREAK : getDay(finishedAt) === getDay(now)
 }
 
-export function getPartPath({ id, source }: SessionPart, randomSeed?: number): string {
+export function getPartPath({ id, source, kind }: SessionPart, randomSeed?: number): string {
+  if (kind === 'reading') return `/notes?level=${id}`
   const exercise = source === 'builtin' ? getExercise(id) : undefined
   return exercise
     ? getExercisePath(exercise, randomSeed)
