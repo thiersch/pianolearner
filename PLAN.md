@@ -1,0 +1,144 @@
+# Plan: nächste Funktionen
+
+Jeder Schritt ist eine eigene Sitzung: `/clear`, dann **„Weiter mit dem nächsten Schritt aus PLAN.md“**.
+Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
+
+## Stand
+
+- [ ] 1. Automatisches Tempo
+- [ ] 2. Fortschritt sichern und übertragen
+- [ ] 3. Tägliche Übungseinheit
+- [ ] 4. Rhythmus-Auswertung
+- [ ] 5. Gleichmäßiger Anschlag
+- [ ] 6. Fortschritt für Lieder
+- [ ] 7. Noten lesen lernen
+- [ ] 8. Deutsche Oberfläche
+- [ ] 9. Offline nutzen
+
+## Ablauf pro Sitzung
+
+1. Diesen Plan lesen und den ersten offenen Schritt nehmen, nur diesen einen.
+2. Die genannten Dateien lesen. Die Vorgaben sind Vorschläge: Passt etwas nicht zum Code, anders lösen und hier notieren.
+3. Umsetzen, mit Tests für die Logik. Oberflächentexte auf Englisch (bis Schritt 8).
+4. Prüfen (siehe unten), README ergänzen, Schritt hier abhaken und unter „Notizen“ festhalten, was spätere Schritte wissen müssen.
+5. Committen und pushen: `finger-trainer` und per Fast-Forward `main` auf `origin`, nie `upstream`.
+6. Dem Nutzer kurz berichten und auf das nächste `/clear` hinweisen.
+
+## Prüfen
+
+- `npx bun run check-types`, `npx prettier --check <geänderte Dateien>`, `npx bun test` (Testdateien am besten parallel, höchstens 4 zugleich).
+- Entwicklungsserver: `node node_modules/@react-router/dev/bin.js dev --port 5199 --strictPort` (`npx react-router` funktioniert hier nicht). Am Ende beenden.
+- Im Browser: Playwright ist nicht im Projekt, aber Chromium liegt unter `%LOCALAPPDATA%/ms-playwright`. Mit `--remote-debugging-port` starten und über CDP steuern.
+- Noten simulieren: `(await import('/src/features/midi/index.tsx')).default.press(note, velocity)` und `.release(note)`. Den `Player` findet man über den React-Fiber des `canvas`, aufwärts bis zu `memoizedProps.value.currentSongTime`. `play()` wirkt erst, wenn der Song geladen ist.
+
+## Wo was liegt
+
+- `src/features/player/player.ts`: Wiedergabe, Wertung, Schleife (`playLoop_`), `Attempt` = was in einem Durchgang passiert ist
+- `src/features/summary`: wertet einen `Attempt` aus; Anzeige in `src/pages/play/components/SummaryModal.tsx`
+- `src/features/progress`: Übungspfade, Fortschritt (`exercises/progress` im localStorage), Empfehlungen
+- `src/features/exercises`: Übungen und Zufallsteil
+- `src/features/persist`: `usePersistedState` und `Storage` (localStorage mit Cache)
+- `src/pages/play/page.tsx`, `src/pages/exercises/page.tsx`: die beiden Hauptseiten
+
+## Schritte
+
+### 1. Automatisches Tempo
+
+**Ziel:** Beim Wiederholen einer Stelle steigt das Tempo nach sauberen Durchgängen und sinkt nach Fehlern.
+
+- Schalter neben der Schleife, gespeichert in den Song-Einstellungen (`SongConfig`).
+- In der Schleife jeden Durchgang einzeln werten. `finishAttempt_` ignoriert Schleifen bisher, und beim Rücksprung in `playLoop_` wird der `Attempt` nicht zurückgesetzt.
+- Auch `hitNotes` und `lateNotes` beim Rücksprung prüfen, sonst gelten Noten aus dem vorigen Durchgang als getroffen.
+- Vorschlag: ab 90 % +5 %, unter 70 % −10 %, dazwischen gleich; Grenzen 40 % und 100 %. Ohne Tastendruck (nur zuhören) nichts ändern.
+- Kurz anzeigen, was sich ändert, und melden, wenn 100 % sauber erreicht sind.
+
+**Fertig, wenn:** Eine Schleife mit simulierten Noten schneller und mit Fehlern langsamer wird, und das normale Spielen unverändert ist.
+
+### 2. Fortschritt sichern und übertragen
+
+**Ziel:** Den Fortschritt als Datei speichern und auf einem anderen Gerät laden.
+
+- Zwei Knöpfe auf der Übungsseite. JSON mit Versionsnummer.
+- Die gesicherten Schlüssel an einer Stelle auflisten, damit spätere Schritte ihre Daten nur eintragen müssen.
+- Beim Laden prüfen und zusammenführen: je Übung gewinnt der neuere Stand (`lastPlayed`), `mastered` bleibt erhalten. Kaputte Dateien ändern nichts und geben eine klare Meldung.
+
+**Fertig, wenn:** Sichern, Browserdaten löschen und Laden den Stand wiederherstellt.
+
+### 3. Tägliche Übungseinheit
+
+**Ziel:** 10, 15 oder 20 Minuten wählen, und die App stellt das Programm zusammen.
+
+- Auffrischen (`getReviews`), aktuelle Übung, eine neue (`getSuggestion`, `getNextExercise`), zum Schluss ein Lied.
+- Dauer aus Länge und Tempo der Übung schätzen, mehrere Durchgänge einplanen.
+- Die Auswahl als reine Funktion mit Tests. Die laufende Einheit speichern, damit sie ein Neuladen übersteht.
+- Die Zusammenfassung führt zum nächsten Teil der Einheit. Am Ende ein kurzer Abschluss, dazu die Übungstage in Folge.
+
+**Fertig, wenn:** Eine Einheit sich von Anfang bis Ende durchspielen lässt, auch mit leerem Fortschritt und wenn alles gemeistert ist.
+
+### 4. Rhythmus-Auswertung
+
+**Ziel:** Zeigen, ob man zu früh oder zu spät spielt, und welche Hand oder welcher Finger eilt.
+
+- Im `Attempt` für jede getroffene Note die Abweichung mit Vorzeichen in Millisekunden speichern (`processScoreData`; `calcDiff` rechnet das Tempo ein).
+- Im Wartemodus nicht auswerten, dort ist das Timing bedeutungslos.
+- Eine gleichmäßige Verschiebung kann an der Latenz des Keyboards liegen: Streuung und Unterschiede zwischen Händen und Fingern getrennt davon bewerten.
+- In der Zusammenfassung höchstens ein bis zwei verständliche Aussagen, nur bei genug Noten.
+
+**Fertig, wenn:** Simulierte frühe, späte und ungleichmäßige Durchgänge richtig beschrieben werden.
+
+### 5. Gleichmäßiger Anschlag
+
+**Ziel:** Zeigen, welche Finger zu laut oder zu leise spielen. Am besten nach Schritt 4, weil die Auswertung ähnlich ist.
+
+- `MidiStateEvent` enthält `velocity`, `processScoreData` bekommt sie aber noch nicht.
+- Finger mit dem Mittel derselben Hand vergleichen.
+- Computertastatur, Maus und Keyboards ohne Anschlagdynamik liefern feste Werte: dann nichts anzeigen.
+
+**Fertig, wenn:** Ein simuliert schwacher Ringfinger erkannt wird und bei festen Werten nichts erscheint.
+
+### 6. Fortschritt für Lieder
+
+**Ziel:** Die App merkt sich, welche Takte nicht klappen, und schlägt sie zum Üben vor.
+
+- Fehler je Takt und Hand speichern, neuere Durchgänge zählen mehr. Schlüssel aus Quelle und ID, da es auch lokale Lieder gibt.
+- Vorschlag: schwierige Takte in der Schleife, erst einzelne Hände, dann zusammen, mit automatischem Tempo (Schritt 1).
+- In der Liederliste den Stand zeigen. Daten in die Sicherung aus Schritt 2 aufnehmen.
+
+**Fertig, wenn:** Nach einem Durchgang mit Fehlern die richtigen Takte vorgeschlagen werden und nach sauberen wieder verschwinden.
+
+### 7. Noten lesen lernen
+
+**Ziel:** Eine Note erscheint, man spielt die Taste. Schwierige Noten kommen öfter.
+
+- Zuerst `src/pages/training` ansehen: Dort gibt es Ansätze (`phrases`, `speed`), die nicht verlinkt sind; in `routes.ts` haben beide denselben Pfad. Entscheiden, was sich wiederverwenden lässt.
+- Stufen: Violinschlüssel, Bassschlüssel, beide, dann Vorzeichen. Zeichnen mit `src/features/drawing/sheet.ts`.
+- Je Note Treffer und Antwortzeit speichern und die Auswahl danach gewichten. In die Sicherung aufnehmen.
+- Neue Routen auch in `.github/workflows/deploy.yml` eintragen, sonst fehlt die Seite auf GitHub Pages.
+
+**Fertig, wenn:** Eine Runde mit Keyboard und Maus funktioniert und falsch beantwortete Noten messbar öfter kommen.
+
+### 8. Deutsche Oberfläche
+
+**Ziel:** Deutsch und Englisch, umschaltbar, voreingestellt nach der Browsersprache.
+
+- Kleine eigene Lösung mit typgeprüften Schlüsseln statt einer großen Bibliothek.
+- Auch Übungstitel, Beschreibungen, Empfehlungen und die zusammengesetzten Sätze in `describeSkill` übersetzen. Diese als ganze Sätze je Sprache, nicht Wort für Wort.
+- Deutsche Notennamen mit H und B (`noteLabels`).
+- Umfangreich: bei Bedarf in 8a (Grundlage, Übungen, Spielseite) und 8b (übrige Seiten) teilen.
+
+**Fertig, wenn:** Auf Übungs-, Spiel- und Liederseite im deutschen Modus kein englischer Text mehr steht.
+
+### 9. Offline nutzen
+
+**Ziel:** Die App auf dem Tablet installieren und ohne Internet verwenden.
+
+- `src/pages/manifest.json` gibt es, aber `root.tsx` verlinkt es nicht. Pfade müssen mit `BASE_PATH` (`/pianolearner/`) funktionieren.
+- Service Worker: App, Übungen und das Klavier speichern, andere Instrumente und Lieder erst bei Benutzung.
+- Updates müssen ankommen: neue Version erkennen und nicht dauerhaft die alte zeigen.
+- Mit dem fertigen Build und `BASE_PATH` prüfen, nicht mit dem Entwicklungsserver.
+
+**Fertig, wenn:** Der Build nach einem Besuch ohne Netz lädt, eine Übung mit Ton spielt und ein neuer Build übernommen wird.
+
+## Notizen
+
+Noch keine.
