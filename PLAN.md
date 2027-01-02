@@ -6,7 +6,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 ## Stand
 
 - [x] 1. Automatisches Tempo
-- [ ] 2. Fortschritt sichern und übertragen
+- [x] 2. Fortschritt sichern und übertragen
 - [ ] 3. Tägliche Übungseinheit
 - [ ] 4. Rhythmus-Auswertung
 - [ ] 5. Gleichmäßiger Anschlag
@@ -163,4 +163,8 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Am Rand der Schleife: Zu früh gespielte erste Noten zählen zum nächsten Durchgang (`earlyKeys`, auch während des Countdowns). Letzte Noten, für die keine Zeit mehr blieb, werden nicht gewertet (`openNotes`). Für Schritt 4 beachten: Bei ihnen gibt es keine Abweichung.
   - Nebenbei behoben: Eine Schleife bis zum Ende des Songs blieb ohne Countdown stehen. `setRange` mit unverändertem Bereich springt nicht mehr.
   - Das Tempo gilt weiterhin für die ganze App und bleibt beim Wechsel des Songs erhalten. Für Schritt 3 bedenken: Eine Übung könnte langsamer beginnen als erwartet.
+- **Schritt 2:** `src/features/backup/backup.ts`. Neue Daten sichern: einen Eintrag in `SECTIONS` ergänzen (Schlüssel, `parse` zum Prüfen, `merge` zum Zusammenführen).
+  - Zusätzliche Schlüssel brauchen keine neue `VERSION`: Fehlende werden übersprungen, unbekannte ignoriert. Die Version nur erhöhen, wenn ältere Apps die Datei falsch verstehen würden.
+  - Die Knöpfe stehen unter den Übungspfaden. Nach dem Laden liest die Seite nur den Übungsfortschritt neu; zeigt sie später weitere gesicherte Daten, auch diese in `onLoaded` neu laden.
+  - Nicht gesichert werden Einstellungen der Songs, also auch korrigierte Fingersätze (`<Datei>/settings`).
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

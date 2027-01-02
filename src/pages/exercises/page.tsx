@@ -1,5 +1,6 @@
 import { AppBar, MarketingFooter } from '@/components'
 import { Switch } from '@/components/Switch'
+import { downloadBackup, loadBackup, type RestoreResult } from '@/features/backup'
 import {
   EXERCISE_GROUPS,
   EXERCISE_LEVELS,
@@ -25,7 +26,8 @@ import {
   type PracticePath,
   type Progress,
 } from '@/features/progress'
-import { useState } from 'react'
+import { Download, Upload } from '@/icons'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 const LEVEL_COLORS: Record<ExerciseLevel, string> = {
@@ -52,8 +54,8 @@ export default function ExercisesPage() {
   // A new random part with every visit, but the same one after reloading an exercise.
   const [now] = useState(() => Date.now())
   const randomSeed = hasRandomPart ? now % 1_000_000 : undefined
-  // Exercises are played on another page, so this can't change while it's shown.
-  const [progress] = useState(loadProgress)
+  // Exercises are played on another page, so only loading a backup changes this.
+  const [progress, setProgress] = useState(loadProgress)
   const suggestion = getSuggestion(progress)
   const currentPath = suggestion && getPathOf(suggestion.exercise.id)
   return (
@@ -101,6 +103,7 @@ export default function ExercisesPage() {
                   randomSeed={randomSeed}
                 />
               ))}
+              <BackupButtons onLoaded={() => setProgress(loadProgress())} />
             </>
           )}
           {view === 'all' && (
@@ -201,6 +204,70 @@ function NextCard({ progress, now, randomSeed }: ProgressProps) {
           ))}
         </p>
       )}
+    </section>
+  )
+}
+
+const BACKUP_MESSAGES: Record<RestoreResult, string> = {
+  restored: 'Your progress was loaded and merged with the progress in this browser.',
+  unchanged: 'Nothing to add: this browser already has everything from this file.',
+  invalid: 'This file is damaged or not a progress file. Nothing was changed.',
+  'too-new':
+    'This file comes from a newer version of the app. Reload this page and try again. Nothing was changed.',
+}
+
+function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [result, setResult] = useState<RestoreResult>()
+  const isError = result === 'invalid' || result === 'too-new'
+
+  async function handleFile(input: HTMLInputElement) {
+    const file = input.files?.[0]
+    if (!file) return
+    setResult(undefined)
+    const loaded = await loadBackup(file)
+    // Otherwise choosing the same file again does nothing.
+    input.value = ''
+    setResult(loaded)
+    if (loaded === 'restored') onLoaded()
+  }
+
+  return (
+    <section className="mt-8">
+      <h3 className="text-lg font-medium text-gray-900">Back up or move your progress</h3>
+      <p className="mt-1 text-sm text-gray-600">
+        Save your progress as a file and load it on another device. Nothing gets lost: the newer
+        state of every exercise is kept.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={downloadBackup}
+          className={`${PILL} inline-flex items-center gap-2`}
+        >
+          <Download aria-hidden className="size-4" />
+          Save progress
+        </button>
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className={`${PILL} inline-flex items-center gap-2`}
+        >
+          <Upload aria-hidden className="size-4" />
+          Load progress
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".json,application/json"
+          aria-label="Progress file"
+          className="hidden"
+          onChange={(e) => handleFile(e.currentTarget)}
+        />
+      </div>
+      <p role="status" className={`mt-3 text-sm ${isError ? 'text-red-700' : 'text-green-700'}`}>
+        {result && BACKUP_MESSAGES[result]}
+      </p>
     </section>
   )
 }

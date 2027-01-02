@@ -140,3 +140,33 @@ export function getAdvice(progress: Progress, id: string, run: Run): Advice {
   if (run.speed < 1) return { type: 'faster' }
   return { type: 'once-more' }
 }
+
+/** Checks progress from a file. Returns undefined if anything about it is wrong. */
+export function parseProgress(value: unknown): Progress | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  const entries: [string, ExerciseProgress][] = []
+  for (const [id, own] of Object.entries(value)) {
+    if (typeof own !== 'object' || own === null) return undefined
+    const { runs, lastPlayed, lastAccuracy, cleanRuns, failedRuns, mastered } = own
+    const numbers = [runs, lastPlayed, lastAccuracy, cleanRuns, failedRuns]
+    if (!numbers.every((number) => Number.isFinite(number) && number >= 0)) return undefined
+    if (lastAccuracy > 100 || typeof mastered !== 'boolean') return undefined
+    entries.push([id, { runs, lastPlayed, lastAccuracy, cleanRuns, failedRuns, mastered }])
+  }
+  return Object.fromEntries(entries)
+}
+
+/** The newer state of every exercise wins, but what was mastered once stays mastered. */
+export function mergeProgress(own: Progress, loaded: Progress): Progress {
+  const merged = { ...own }
+  for (const [id, other] of Object.entries(loaded)) {
+    const before = own[id]
+    merged[id] = before
+      ? {
+          ...(other.lastPlayed > before.lastPlayed ? other : before),
+          mastered: before.mastered || other.mastered,
+        }
+      : other
+  }
+  return merged
+}
