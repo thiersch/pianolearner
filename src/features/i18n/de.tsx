@@ -240,6 +240,31 @@ export const de: Texts = {
     new: 'Neue Einheit',
   },
 
+  handsFree: {
+    title: 'Freihandmodus',
+    help: 'Nach dem ersten Klick folgt ein Durchgang von selbst auf den anderen. In den Pausen ersetzen die tiefste und die höchste Taste deines Klaviers die Maus.',
+    needsKeyboard: 'Schließe ein MIDI-Keyboard mit mindestens 49 Tasten an, um ohne Maus zu üben.',
+    start: 'Freihandmodus starten',
+    next: 'Als Nächstes',
+    stopped: 'Angehalten. Weiter geht es mit einer Taste.',
+    nothingPlayed: 'Es wurde nichts gespielt, deshalb wartet die Einheit auf dich.',
+    steps: {
+      repeat: 'Noch einmal',
+      faster: 'Noch einmal, schneller',
+      slower: 'Noch einmal, langsamer',
+      'without-waiting': 'Noch einmal, ohne Warten',
+      'next-part': 'Nächster Teil',
+      song: 'Weiter zum Lied',
+      finish: 'Einheit beenden',
+    },
+    lowestKey: 'Tiefste Taste',
+    highestKey: 'Höchste Taste',
+    stop: 'Anhalten',
+    goOn: 'Sofort weiter',
+    timeLeft: (minutes) => `noch ${minutes} Min.`,
+    timeUp: 'Die Zeit ist um',
+  },
+
   notes: {
     title: 'Noten lesen',
     intro: (notes) =>

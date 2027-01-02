@@ -20,7 +20,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 11. Übungen für die schwarzen Tasten
 - [x] 12. Notenlesen in der täglichen Einheit
 - [x] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
-- [ ] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
+- [x] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
 
 ## Ablauf pro Sitzung
 
@@ -328,3 +328,10 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Wie schwer ein Lied insgesamt ist, spielt keine Rolle: Auch ein viel zu schweres, einmal versuchtes Lied wird vorgeschlagen. Abhilfe ist bisher nur ein fest gewähltes Lied.
   - Die Karte zeigt schon vor dem Start das Lied des Tages. Die Marke „noch 3 schwierige Takte“ wird bei jedem Anzeigen neu berechnet und nicht in der Einheit gespeichert.
   - Der Hinweis auf schwierige Takte erscheint auch in der Einheit. Durchgänge in der Schleife zählen dort weiterhin nicht: Wer nur schwierige Takte übt, sieht den Teil als „übersprungen“ und bekommt keinen Übungstag. Für Schritt 14 bedenken.
+- **Schritt 14:** Ablauf als reine Funktionen in `src/features/session/hands-free.ts` (`planStep`, `getOtherStep`, `applyStep`), Pause in `HandsFreeBreak.tsx` (Spiel- und Notenseite), Übungszeit in `clock.ts`, Schalter und „schon geklickt“ in `useHandsFree.ts`. `isPartDone` steht jetzt in `session.ts`.
+  - Tasten in der Pause: alles bis C2 gilt als tiefste, alles ab C6 als höchste Taste. Das passt ab 49 Tasten, kleinere Keyboards erreichen sie nicht. Höchste = sofort weiter, tiefste = anhalten; angehalten wählt die tiefste das jeweils andere (nächster Teil oder noch einmal). In den ersten 1,5 Sekunden zählt keine Taste.
+  - Abweichend vom Vorschlag wird unter 70 % auch langsamer wiederholt (−20 %) und ab 90 % wieder schneller, auch bei Liedern, weil man das Tempo ohne Maus sonst nicht ändern kann.
+  - Ist die Zeit um, endet der laufende Durchgang, dann folgt das Lied mit einem Durchgang oder der Abschluss. Die Zeit zählt nur beim Spielen und in der Pause, nach 60 Sekunden ohne Taste hält sie an. Schlüssel `practice/session-clock` und `practice/hands-free`, nicht in der Sicherung.
+  - Beim Start im Freihandmodus wird eine gespeicherte Schleife ausgeschaltet, sonst endet der Durchgang nie. Wer in der Einheit von Hand eine Schleife startet, muss sie auch von Hand beenden.
+  - Lokale Lieder, für die der Browser erst eine Freigabe verlangt, halten die Einheit an, bis man klickt.
+  - Geprüft mit nachgebildetem MIDI-Gerät in Chromium, nicht mit einem echten Keyboard oder Tablet.

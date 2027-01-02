@@ -13,6 +13,7 @@ import { usePersistedState } from '@/features/persist'
 import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
 import type { PracticeStep } from '@/features/song-progress'
 import { getAccuracy, type PracticeSummary } from '@/features/summary'
+import clsx from 'clsx'
 import { useNavigate } from 'react-router'
 
 type SessionStep = {
@@ -20,6 +21,7 @@ type SessionStep = {
   parts: number
   run: number
   runs: number
+  isDone: boolean
   onNext: () => void
 }
 
@@ -30,6 +32,8 @@ type SummaryModalProps = {
   advice?: Advice
   /** Only if this is the current part of the daily session. */
   session?: SessionStep
+  /** Only hands-free: what comes next, above everything else. */
+  handsFreeBreak?: React.ReactNode
   canSlowDown: boolean
   onClose: () => void
   onRepeat: () => void
@@ -47,6 +51,7 @@ export function SummaryModal({
   exerciseId,
   advice,
   session,
+  handsFreeBreak,
   canSlowDown,
   onClose,
   onRepeat,
@@ -73,9 +78,6 @@ export function SummaryModal({
   }
   // The session already decides what comes next.
   const next = !session && advice && 'next' in advice ? advice.next : undefined
-  const isPartDone =
-    !!session &&
-    (session.run >= session.runs || advice?.type === 'move-on' || advice?.type === 'change')
   const nextLabel =
     session &&
     (session.part === session.parts ? allTexts.session.finish : allTexts.session.nextPart)
@@ -85,16 +87,26 @@ export function SummaryModal({
   const skill = recommendation && formatText(allTexts.skill(recommendation.skill))
 
   return (
-    <Modal show onClose={onClose}>
+    <Modal show onClose={onClose} modalClassName={handsFreeBreak ? 'max-w-2xl' : undefined}>
       <div className="flex flex-col gap-5 p-6">
         <div className="pr-8">
-          <h2 className="text-xl font-semibold text-gray-900">{texts.headline(accuracy)}</h2>
-          <p className="mt-1 text-sm text-gray-600">
+          <h2
+            className={clsx(
+              'font-semibold text-gray-900',
+              // To be read from the piano
+              handsFreeBreak ? 'text-4xl' : 'text-xl',
+            )}
+          >
+            {texts.headline(accuracy)}
+          </h2>
+          <p className={clsx('mt-1 text-gray-600', handsFreeBreak ? 'text-xl' : 'text-sm')}>
             {texts.result(correct, total, accuracy)}
             {missed > 0 && ` · ${texts.missed(missed)}`}
             {wrongKeys > 0 && ` · ${texts.wrongKeys(wrongKeys)}`}
           </p>
         </div>
+
+        {handsFreeBreak}
 
         {fingers.length > 0 && (
           <div>
@@ -178,9 +190,9 @@ export function SummaryModal({
               {texts.session(session.part, session.parts)}
             </h3>
             <p className="mt-1">
-              {isPartDone ? texts.partDone : texts.run(session.run, session.runs)}
+              {session.isDone ? texts.partDone : texts.run(session.run, session.runs)}
             </p>
-            {isPartDone ? (
+            {session.isDone ? (
               <TipButton onClick={session.onNext}>{nextLabel}</TipButton>
             ) : (
               <div className="mt-3">

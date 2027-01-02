@@ -20,14 +20,19 @@ import {
   getCurrentPart,
   getPartPath,
   goToNextPart,
+  isPartDone,
   loadSession,
   savePracticeDay,
   saveSession,
   type Session,
 } from '@/features/session'
+import { loadSecondsLeft, useSessionClock } from '@/features/session/clock'
+import { applyStep, planStep, type HandsFreeStep } from '@/features/session/hands-free'
+import { HandsFreeBreak } from '@/features/session/HandsFreeBreak'
+import { useHandsFree } from '@/features/session/useHandsFree'
 import { useSynth } from '@/features/synth'
 import { getNoteNameWithOctave } from '@/features/theory'
-import { useEventListener } from '@/hooks'
+import { useEventListener, useWakeLock } from '@/hooks'
 import type { MidiStateEvent } from '@/types'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -74,16 +79,35 @@ export default function NotesPage() {
 
   const start = (level: ReadingLevel) => {
     chooseLevel(level)
+    // A click or a key after a click, so sound is allowed from now on.
+    setStarted(true)
     setRound(startRound(loadReadingProgress(), level, Date.now(), Math.random))
   }
 
-  const handleNextPart = () => {
-    if (!session) return
-    const newSession = goToNextPart(session, Date.now())
+  const openSession = (newSession: Session) => {
     const next = getCurrentPart(newSession)
     saveSession(newSession)
     const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
     navigate(next ? getPartPath(next, seed) : '/exercises')
+  }
+  const handleNextPart = () => session && openSession(goToNextPart(session, Date.now()))
+
+  // Hands-free: after one click, the whole session runs by itself.
+  useWakeLock()
+  const { isOn, isStarted, setStarted } = useHandsFree()
+  const isHandsFree = !!part && isOn
+  const hasAutoStarted = useRef(false)
+  useEffect(() => {
+    if (!isHandsFree || !isStarted || hasAutoStarted.current) return
+    hasAutoStarted.current = true
+    if (!roundRef.current) start(level)
+  }, [isHandsFree, isStarted])
+  const handleHandsFreeStep = (step: HandsFreeStep) => {
+    if (step === 'repeat') {
+      start(level)
+    } else if (session) {
+      openSession(applyStep(session, step, Date.now()))
+    }
   }
 
   useEffect(() => {
@@ -115,6 +139,7 @@ export default function NotesPage() {
   }, [synth])
 
   const isPlaying = round !== undefined && !round.isFinished
+  const secondsLeft = useSessionClock(part && session, isPlaying)
   useEventListener<KeyboardEvent>('keydown', (e) => {
     if (isPlaying) midiState.handleKeyDown(e)
   })
@@ -128,7 +153,11 @@ export default function NotesPage() {
         <div className="mx-auto w-full max-w-(--breakpoint-lg) flex-1 p-4 sm:p-6">
           <h2 className="text-2xl font-semibold text-gray-900">{texts.title}</h2>
           {isPlaying ? (
-            <RoundView round={round} onStop={() => setRound(undefined)} />
+            <RoundView
+              round={round}
+              secondsLeft={isHandsFree ? secondsLeft : undefined}
+              onStop={() => setRound(undefined)}
+            />
           ) : (
             <>
               {round && (
@@ -138,6 +167,7 @@ export default function NotesPage() {
                   onStart={start}
                   session={part?.id === round.level.id ? session : undefined}
                   onNextPart={handleNextPart}
+                  onHandsFreeStep={isHandsFree ? handleHandsFreeStep : undefined}
                 />
               )}
               <p className="mt-1 text-sm text-gray-600">{texts.intro(ROUND_LENGTH)}</p>
@@ -200,8 +230,15 @@ function LevelButton({ level, known, isSelected, onClick }: LevelButtonProps) {
   )
 }
 
-function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
-  const texts = useTexts().notes
+type RoundViewProps = {
+  round: Round
+  /** Of the daily session, only hands-free. */
+  secondsLeft?: number
+  onStop: () => void
+}
+
+function RoundView({ round, secondsLeft, onStop }: RoundViewProps) {
+  const { notes: texts, handsFree } = useTexts()
   const language = useLanguage()
   const { level, note, wrongKey, answers } = round
   const isWrong = wrongKey !== undefined
@@ -216,6 +253,11 @@ function RoundView({ round, onStop }: { round: Round; onStop: () => void }) {
             ROUND_LENGTH,
           )}
         </span>
+        {secondsLeft !== undefined && (
+          <span>
+            {secondsLeft > 0 ? handsFree.timeLeft(Math.ceil(secondsLeft / 60)) : handsFree.timeUp}
+          </span>
+        )}
         <button type="button" onClick={onStop} className="text-violet-700 underline">
           {texts.stop}
         </button>
@@ -254,9 +296,11 @@ type ResultProps = {
   /** Only if this is its current part. */
   session?: Session
   onNextPart: () => void
+  /** Only hands-free. */
+  onHandsFreeStep?: (step: HandsFreeStep) => void
 }
 
-function Result({ round, isKnown, onStart, session, onNextPart }: ResultProps) {
+function Result({ round, isKnown, onStart, session, onNextPart, onHandsFreeStep }: ResultProps) {
   const allTexts = useTexts()
   const texts = allTexts.notes
   const { playAgain } = allTexts.common
@@ -264,13 +308,33 @@ function Result({ round, isKnown, onStart, session, onNextPart }: ResultProps) {
   const { level } = round
   const { right, total, time, missed } = summarizeRound(round)
   const part = getReadingPart(session)
-  const isPartDone = !!part && (isKnown || part.runsDone >= part.runs)
+  const isDone = !!part && isPartDone(part, { isLevelKnown: isKnown })
   // The session already decides what comes next.
   const nextLevel =
     isKnown && !session ? READING_LEVELS[READING_LEVELS.indexOf(level) + 1] : undefined
   return (
     <section className="my-6 rounded-lg bg-violet-50 p-5">
-      <h3 className="text-lg font-semibold text-gray-900">{texts.result(right, total)}</h3>
+      <h3
+        className={`font-semibold text-gray-900 ${onHandsFreeStep ? 'mb-4 text-4xl' : 'text-lg'}`}
+      >
+        {texts.result(right, total)}
+      </h3>
+      {session && onHandsFreeStep && (
+        <div className="mb-4">
+          <HandsFreeBreak
+            session={session}
+            step={planStep({
+              session,
+              isLevelKnown: isKnown,
+              speed: 1,
+              waiting: false,
+              canSlowDown: false,
+              isTimeUp: loadSecondsLeft(session) === 0,
+            })}
+            onStep={onHandsFreeStep}
+          />
+        </div>
+      )}
       {time !== undefined && <p className="text-sm text-gray-700">{texts.time(time / 1000)}</p>}
       {missed.length > 0 && (
         <p className="mt-2 text-sm text-gray-700">
@@ -289,7 +353,7 @@ function Result({ round, isKnown, onStart, session, onNextPart }: ResultProps) {
           <span className="font-medium text-violet-900">
             {allTexts.summary.session(session.index + 1, session.parts.length)}.
           </span>{' '}
-          {isPartDone ? allTexts.summary.partDone : allTexts.summary.run(part.runsDone, part.runs)}
+          {isDone ? allTexts.summary.partDone : allTexts.summary.run(part.runsDone, part.runs)}
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-4">
@@ -297,7 +361,7 @@ function Result({ round, isKnown, onStart, session, onNextPart }: ResultProps) {
           <button
             type="button"
             onClick={onNextPart}
-            className={isPartDone ? BUTTON : `order-1 ${SECONDARY_BUTTON}`}
+            className={isDone ? BUTTON : `order-1 ${SECONDARY_BUTTON}`}
           >
             {session.index === session.parts.length - 1
               ? allTexts.session.finish
@@ -307,7 +371,7 @@ function Result({ round, isKnown, onStart, session, onNextPart }: ResultProps) {
         <button
           type="button"
           onClick={() => onStart(nextLevel ?? level)}
-          className={isPartDone ? SECONDARY_BUTTON : BUTTON}
+          className={isDone ? SECONDARY_BUTTON : BUTTON}
         >
           {nextLevel ? texts.nextLevel(texts.levels[nextLevel.id].title) : playAgain}
         </button>

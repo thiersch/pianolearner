@@ -1,3 +1,4 @@
+import Modal from '@/components/Modal'
 import Toast from '@/components/Toast'
 import { useSong } from '@/features/data'
 import { useSongMetadata } from '@/features/data/library'
@@ -22,11 +23,16 @@ import {
   getCurrentPart,
   getPartPath,
   goToNextPart,
+  isPartDone,
   loadSession,
   savePracticeDay,
   saveSession,
   type Session,
 } from '@/features/session'
+import { loadSecondsLeft, useSessionClock } from '@/features/session/clock'
+import { applyStep, planStep, type HandsFreeStep } from '@/features/session/hands-free'
+import { HandsFreeBreak } from '@/features/session/HandsFreeBreak'
+import { useHandsFree } from '@/features/session/useHandsFree'
 import {
   getNextStep,
   getPracticeStep,
@@ -53,7 +59,7 @@ import {
   useSongSettings,
   useWakeLock,
 } from '@/hooks'
-import { MidiStateEvent, SongConfig, SongNote, SongSource, VisualizationMode } from '@/types'
+import { MidiStateEvent, Song, SongConfig, SongNote, SongSource, VisualizationMode } from '@/types'
 import { getHands, round } from '@/utils'
 import * as RadixToast from '@radix-ui/react-toast'
 import clsx from 'clsx'
@@ -72,6 +78,7 @@ import TimelineStrip from './components/TimelineStrip'
 import TransportBar from './components/TransportBar'
 
 const MIN_PRACTICE_SPEED = 0.4
+const SPEED_STEP = 0.2
 
 function RequiresPermissionPrompt({
   onGrantPermission,
@@ -327,15 +334,14 @@ function PlaySong() {
     if (isNewPart) player.setBpmModifier(1)
   }, [isNewPart, player])
 
-  const handleNextPart = () => {
-    if (!session) return
-    const newSession = goToNextPart(session, Date.now())
+  const openSession = (newSession: Session) => {
     const next = getCurrentPart(newSession)
     saveSession(newSession)
     player.stop()
     const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
     navigate(next ? getPartPath(next, seed) : '/exercises')
   }
+  const handleNextPart = () => session && openSession(goToNextPart(session, Date.now()))
 
   const metronome = songConfig.metronome ?? getDefaultSongSettings(song ?? undefined).metronome
   const loopConfig = songConfig.loop ?? getDefaultSongSettings(song ?? undefined).loop
@@ -387,9 +393,56 @@ function PlaySong() {
   const [startRequest, setStartRequest] = useState(0)
   useEffect(() => {
     if (startRequest === 0) return
+    if (isHandsFreeRef.current) player.applyCountdownConfig(true)
     player.restart()
     player.play()
   }, [startRequest, player])
+
+  // Hands-free: after one click, the whole session runs by itself.
+  const handsFree = useHandsFree()
+  const isHandsFree = !!part && handsFree.isOn
+  const isHandsFreeRef = useRef(isHandsFree)
+  useEffect(() => {
+    isHandsFreeRef.current = isHandsFree
+  })
+  const secondsLeft = useSessionClock(part && session, playerState.playing)
+  const startHandsFree = (song: Song) => {
+    // In a loop, a run would never end.
+    const config = getSongSettings(settingsId, song)
+    setSongConfig({ ...config, loop: { ...config.loop, enabled: false } })
+    setStartRequest((count) => count + 1)
+  }
+  const hasAutoStarted = useRef(false)
+  useEffect(() => {
+    if (!song || !isHandsFree || !handsFree.isStarted) return
+    const startIfReady = () => {
+      // Until the sounds are loaded, the player still has the song before.
+      const isReady = player.getSong() === song && player.store.get(player.state) === 'Paused'
+      if (hasAutoStarted.current || !isReady) return
+      hasAutoStarted.current = true
+      startHandsFree(song)
+    }
+    startIfReady()
+    return player.store.sub(player.state, startIfReady)
+  }, [song, isHandsFree, handsFree.isStarted, player])
+
+  // A run without any key has no summary and doesn't count. The user may be gone, so stop there.
+  const [isNothingPlayed, setNothingPlayed] = useState(false)
+  const wasPlaying = useRef(false)
+  const { setStarted } = handsFree
+  useEffect(() => {
+    if (playerState.playing) {
+      wasPlaying.current = true
+      // Starting it in the usual way is as good as the button for hands-free.
+      hasAutoStarted.current = true
+      setStarted(true)
+      setNothingPlayed(false)
+    } else if (wasPlaying.current) {
+      wasPlaying.current = false
+      const isAtEnd = player.currentSongTime > 0 && player.currentSongTime >= player.getDuration()
+      setNothingPlayed(isAtEnd && !player.store.get(player.finishedAttempt))
+    }
+  }, [playerState.playing, player, setStarted])
 
   useOnUnmount(() => player.stop())
 
@@ -605,6 +658,22 @@ function PlaySong() {
     setStartRequest((count) => count + 1)
   }
 
+  const handleHandsFreeStep = (step: HandsFreeStep) => {
+    setNothingPlayed(false)
+    switch (step) {
+      case 'repeat':
+        return handleRepeat()
+      case 'faster':
+        return handleRepeat(Math.min(1, speed + SPEED_STEP))
+      case 'slower':
+        return handleRepeat(Math.max(MIN_PRACTICE_SPEED, speed - SPEED_STEP))
+      case 'without-waiting':
+        return handleRepeatWithoutWaiting()
+      default:
+        if (session) openSession(applyStep(session, step, Date.now()))
+    }
+  }
+
   const handleFingerChange = (note: SongNote, finger: Finger | undefined) => {
     const fingerOverrides = { ...songConfig.fingerOverrides }
     if (finger) {
@@ -703,6 +772,25 @@ function PlaySong() {
             </div>
           )}
           {!isRecording && <TempoNotice />}
+          {isHandsFree && playerState.playing && (
+            <p className="pointer-events-none absolute right-3 bottom-3 z-10 rounded-full bg-violet-700 px-3 py-1 text-sm font-medium text-white">
+              {secondsLeft > 0
+                ? texts.handsFree.timeLeft(Math.ceil(secondsLeft / 60))
+                : texts.handsFree.timeUp}
+            </p>
+          )}
+          {/* After reloading the page, the browser wants a click before it plays any sound. */}
+          {song && isHandsFree && !handsFree.isStarted && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+              <button
+                type="button"
+                className="pointer-events-auto cursor-pointer rounded-xl bg-violet-600 px-8 py-5 text-2xl font-semibold text-white shadow-lg hover:bg-violet-700"
+                onClick={() => setStarted(true)}
+              >
+                {texts.handsFree.start}
+              </button>
+            </div>
+          )}
           {isHintVisible && (
             <PracticeHint
               done={currentStep}
@@ -783,19 +871,50 @@ function PlaySong() {
                   parts: session.parts.length,
                   run: part.runsDone,
                   runs: part.runs,
+                  isDone: isPartDone(part, { advice }),
                   onNext: handleNextPart,
                 }
+              }
+              handsFreeBreak={
+                session &&
+                isHandsFree && (
+                  <HandsFreeBreak
+                    session={session}
+                    step={planStep({
+                      session,
+                      advice,
+                      accuracy: getAccuracy(summary),
+                      speed,
+                      waiting,
+                      canSlowDown: speed > MIN_PRACTICE_SPEED,
+                      isTimeUp: loadSecondsLeft(session) === 0,
+                    })}
+                    onStep={handleHandsFreeStep}
+                  />
+                )
               }
               canSlowDown={speed > MIN_PRACTICE_SPEED}
               onClose={() => player.resetAttempt_()}
               onRepeat={() => handleRepeat()}
-              onRepeatSlower={() => handleRepeat(Math.max(MIN_PRACTICE_SPEED, speed - 0.2))}
-              onRepeatFaster={() => handleRepeat(Math.min(1, speed + 0.2))}
+              onRepeatSlower={() => handleRepeat(Math.max(MIN_PRACTICE_SPEED, speed - SPEED_STEP))}
+              onRepeatFaster={() => handleRepeat(Math.min(1, speed + SPEED_STEP))}
               onRepeatWithoutWaiting={handleRepeatWithoutWaiting}
               onPracticePassage={handlePracticePassage}
               practiceStep={nextStep}
               onPracticeStep={handlePracticeStep}
             />
+          )}
+          {session && isHandsFree && isNothingPlayed && !summary && (
+            <Modal show onClose={() => setNothingPlayed(false)} modalClassName="max-w-2xl">
+              <div className="p-6 pt-14">
+                <HandsFreeBreak
+                  session={session}
+                  step="repeat"
+                  isNothingPlayed
+                  onStep={handleHandsFreeStep}
+                />
+              </div>
+            </Modal>
           )}
           <Toast
             open={!!toastMsg}

@@ -1,11 +1,9 @@
 import { Switch } from '@/components/Switch'
 import { useSongManifest } from '@/features/data/library'
-import { getExercise } from '@/features/exercises'
-import { useExerciseTexts } from '@/features/exercises/texts'
 import { useTexts } from '@/features/i18n'
 import { usePersistedState } from '@/features/persist'
 import type { Progress } from '@/features/progress'
-import { loadReadingProgress, READING_LEVELS } from '@/features/reading'
+import { loadReadingProgress } from '@/features/reading'
 import {
   countHardMeasures,
   createSession,
@@ -19,9 +17,12 @@ import {
   type SessionMinutes,
   type SessionPart,
 } from '@/features/session'
+import { PartTitle } from '@/features/session/PartTitle'
+import { useHandsFree } from '@/features/session/useHandsFree'
 import { loadSongsProgress } from '@/features/song-progress'
 import type { SongMetadata } from '@/types'
 import { getKey } from '@/utils'
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 
 const PRIMARY =
@@ -42,6 +43,9 @@ export function SessionCard(props: SessionCardProps) {
   const texts = useTexts()
   const { session } = props
   const streak = loadStreak()
+  const { setStarted } = useHandsFree()
+  // Back here, it only goes on after another click.
+  useEffect(() => setStarted(false), [setStarted])
   return (
     <section className="mt-6 rounded-lg bg-violet-50 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -71,6 +75,7 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
   const getSongKey = (song: SongMetadata) => getKey(song.id, song.source)
   // The song may be gone, e.g. if its folder was removed.
   const chosen = songs.find((song) => getSongKey(song) === songKey)
+  const { isOn: isHandsFree } = useHandsFree()
   const pick = (now: number) => pickSong(songs, progress, loadSongsProgress(), now)
   const song = chosen ?? pick(Date.now())
 
@@ -78,7 +83,7 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
     const now = Date.now()
     const song = chosen ?? pick(now)
     const reading = hasReading ? loadReadingProgress() : undefined
-    onChange(createSession({ progress, now, minutes, song, reading, hasRandomPart }))
+    onChange(createSession({ progress, now, minutes, song, reading, hasRandomPart, isHandsFree }))
   }
 
   return (
@@ -94,6 +99,7 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
       <Switch className="mt-4" size="md" isSelected={hasReading} onChange={setHasReading}>
         {texts.session.withReading}
       </Switch>
+      <HandsFreeSwitch />
       <label className="mt-4 flex flex-wrap items-center gap-2 text-sm text-gray-700">
         {texts.session.song}
         <select
@@ -126,6 +132,7 @@ function RunningSession({
 }: SessionCardProps & { session: Session }) {
   const texts = useTexts()
   const current = getCurrentPart(session)
+  const { setStarted } = useHandsFree()
   const hasStarted = session.index > 0 || !!current?.runsDone
   const isLast = session.index === session.parts.length - 1
   return (
@@ -158,9 +165,14 @@ function RunningSession({
           </li>
         ))}
       </ol>
+      <HandsFreeSwitch />
       <div className="mt-4 flex flex-wrap gap-2">
         {current && (
-          <Link to={getPartPath(current, randomSeed)} className={PRIMARY}>
+          <Link
+            to={getPartPath(current, randomSeed)}
+            onClick={() => setStarted(true)}
+            className={PRIMARY}
+          >
             {hasStarted ? texts.session.continue : texts.session.start}
           </Link>
         )}
@@ -175,6 +187,26 @@ function RunningSession({
           {texts.session.cancel}
         </button>
       </div>
+    </>
+  )
+}
+
+/** Going from run to run without touching anything but the piano. */
+function HandsFreeSwitch() {
+  const texts = useTexts().handsFree
+  const { isOn, setWanted, hasKeyboard } = useHandsFree()
+  return (
+    <>
+      <Switch
+        className="mt-3"
+        size="md"
+        isSelected={isOn}
+        isDisabled={!hasKeyboard}
+        onChange={setWanted}
+      >
+        <span className="text-gray-800">{texts.title}</span>
+      </Switch>
+      <p className="mt-1 text-sm text-gray-600">{hasKeyboard ? texts.help : texts.needsKeyboard}</p>
     </>
   )
 }
@@ -216,16 +248,4 @@ function HardMeasures({ song }: { song: Pick<SongMetadata, 'id' | 'source'> }) {
       {texts.session.hardMeasures(measures)}
     </span>
   )
-}
-
-function PartTitle({ part }: { part: SessionPart }) {
-  const songs = useSongManifest()
-  const getText = useExerciseTexts()
-  const { levels } = useTexts().notes
-  const level =
-    part.kind === 'reading' ? READING_LEVELS.find(({ id }) => id === part.id) : undefined
-  if (level) return <>{levels[level.id].title}</>
-  const exercise = part.source === 'builtin' ? getExercise(part.id) : undefined
-  const song = songs.find(({ id, source }) => id === part.id && source === part.source)
-  return <>{exercise ? getText(exercise).title : (song?.title ?? part.id)}</>
 }

@@ -10,6 +10,7 @@ export {
   getCurrentPart,
   getPartPath,
   goToNextPart,
+  isPartDone,
   pickSong,
   SESSION_MINUTES,
   type PartKind,

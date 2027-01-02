@@ -259,6 +259,31 @@ export const en = {
     new: 'New session',
   },
 
+  handsFree: {
+    title: 'Hands-free',
+    help: 'After the first click, one run follows the other by itself. In the breaks, the lowest and the highest key of your piano take the place of the mouse.',
+    needsKeyboard: 'Connect a MIDI keyboard with at least 49 keys to practice without the mouse.',
+    start: 'Start hands-free',
+    next: 'Coming up',
+    stopped: 'Stopped. Press a key to go on.',
+    nothingPlayed: 'Nothing was played, so the session is waiting for you.',
+    steps: {
+      repeat: 'Once more',
+      faster: 'Once more, faster',
+      slower: 'Once more, slower',
+      'without-waiting': 'Once more, without waiting',
+      'next-part': 'Next part',
+      song: 'On to the song',
+      finish: 'Finish session',
+    },
+    lowestKey: 'Lowest key',
+    highestKey: 'Highest key',
+    stop: 'Stop',
+    goOn: 'Go on now',
+    timeLeft: (minutes: number) => `${minutes} min left`,
+    timeUp: 'Time is up',
+  },
+
   notes: {
     title: 'Read notes',
     intro: (notes: number) =>

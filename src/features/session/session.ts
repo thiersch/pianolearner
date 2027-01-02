@@ -11,6 +11,7 @@ import {
   getNextExercise,
   getReviews,
   getSuggestion,
+  type Advice,
   type Progress,
 } from '@/features/progress'
 import { getSuggestedLevel, type ReadingProgress } from '@/features/reading'
@@ -33,6 +34,8 @@ export type SessionPart = Pick<SongMetadata, 'id' | 'source'> & {
 export type Session = {
   startedAt: number
   finishedAt?: number
+  /** As chosen by the user. Missing in sessions of older versions. */
+  minutes?: number
   parts: SessionPart[]
   /** The current part. */
   index: number
@@ -69,6 +72,8 @@ const READING_ROUND_SECONDS = 75
 const SONG_SHARE = 0.3
 /** For the countdown and the summary of every run. */
 const PAUSE_SECONDS = 12
+/** Without hands, the summary is shown for a fixed time. */
+const HANDS_FREE_PAUSE_SECONDS = 14
 /** More in a row gets boring. */
 const MAX_RUNS = 8
 /** If everything is mastered, there is more time to refresh. */
@@ -120,6 +125,7 @@ type SessionOptions = {
   /** Only to include reading notes. */
   reading?: ReadingProgress
   hasRandomPart: boolean
+  isHandsFree?: boolean
 }
 
 /** First something to refresh, then up to two exercises to learn, notes to read and a song at the end. */
@@ -130,7 +136,9 @@ export function createSession({
   song,
   reading,
   hasRandomPart,
+  isHandsFree = false,
 }: SessionOptions): Session {
+  const pauseSeconds = isHandsFree ? HANDS_FREE_PAUSE_SECONDS : PAUSE_SECONDS
   const suggestion = getSuggestion(progress)?.exercise
   const learning: Exercise[] = suggestion
     ? [suggestion, getNextExercise(progress, suggestion.id)].filter((exercise) => !!exercise)
@@ -145,7 +153,7 @@ export function createSession({
 
   const songSeconds = song ? SONG_SHARE * minutes * 60 : 0
   const readingSeconds = reading
-    ? READING_ROUNDS[minutes] * (READING_ROUND_SECONDS + PAUSE_SECONDS)
+    ? READING_ROUNDS[minutes] * (READING_ROUND_SECONDS + pauseSeconds)
     : 0
   const exerciseSeconds = minutes * 60 - songSeconds - readingSeconds
   const reviewSeconds = learning.length > 0 ? REVIEW_SECONDS : exerciseSeconds / reviews.length
@@ -156,7 +164,7 @@ export function createSession({
     kind: PartKind,
     seconds: number,
   ): SessionPart => {
-    const runSeconds = duration + PAUSE_SECONDS
+    const runSeconds = duration + pauseSeconds
     const runs = Math.min(MAX_RUNS, Math.max(1, Math.round(seconds / runSeconds)))
     return {
       id,
@@ -174,6 +182,7 @@ export function createSession({
   }
   return {
     startedAt: now,
+    minutes,
     index: 0,
     parts: [
       ...reviews.map((exercise) => createExercisePart(exercise, 'review', reviewSeconds)),
@@ -211,12 +220,26 @@ export function countRun(session: Session): Session {
   }
 }
 
-export function goToNextPart(session: Session, now: number): Session {
-  const index = Math.min(session.index + 1, session.parts.length)
-  return index === session.parts.length
-    ? { ...session, index, finishedAt: now }
+/** Going beyond the last part finishes the session. */
+export function goToPart(session: Session, index: number, now: number): Session {
+  return index >= session.parts.length
+    ? { ...session, index: session.parts.length, finishedAt: now }
     : { ...session, index }
 }
+
+export const goToNextPart = (session: Session, now: number): Session =>
+  goToPart(session, session.index + 1, now)
+
+/** Done after all runs, or earlier if more of them make no sense. */
+export function isPartDone(
+  { runs, runsDone }: SessionPart,
+  { advice, isLevelKnown = false }: { advice?: Advice; isLevelKnown?: boolean },
+): boolean {
+  return runsDone >= runs || isLevelKnown || advice?.type === 'move-on' || advice?.type === 'change'
+}
+
+export const getSessionMinutes = ({ minutes, parts }: Session): number =>
+  minutes ?? parts.reduce((sum, part) => sum + part.minutes, 0)
 
 /** Whether to offer going on with it, or to show that it's done. Otherwise it's forgotten. */
 export function isSessionCurrent({ startedAt, finishedAt }: Session, now: number): boolean {

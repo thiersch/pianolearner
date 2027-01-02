@@ -1,0 +1,18 @@
+import { useSongManifest } from '@/features/data/library'
+import { getExercise } from '@/features/exercises'
+import { useExerciseTexts } from '@/features/exercises/texts'
+import { useTexts } from '@/features/i18n'
+import { READING_LEVELS } from '@/features/reading'
+import type { SessionPart } from './session'
+
+export function PartTitle({ part }: { part: SessionPart }) {
+  const songs = useSongManifest()
+  const getText = useExerciseTexts()
+  const { levels } = useTexts().notes
+  const level =
+    part.kind === 'reading' ? READING_LEVELS.find(({ id }) => id === part.id) : undefined
+  if (level) return <>{levels[level.id].title}</>
+  const exercise = part.source === 'builtin' ? getExercise(part.id) : undefined
+  const song = songs.find(({ id, source }) => id === part.id && source === part.source)
+  return <>{exercise ? getText(exercise).title : (song?.title ?? part.id)}</>
+}
