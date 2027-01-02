@@ -77,6 +77,13 @@ export function getReviews(progress: Progress, now: number): Exercise[] {
     .sort((a, b) => progress[a.id].lastPlayed - progress[b.id].lastPlayed)
 }
 
+/** All exercises that were ever played, the one that wasn't played for the longest time first. */
+export function getLeastRecentlyPlayed(progress: Progress): Exercise[] {
+  return PRACTICE_PATHS.flatMap((path) => path.exercises)
+    .filter(({ id }) => progress[id])
+    .sort((a, b) => progress[a.id].lastPlayed - progress[b.id].lastPlayed)
+}
+
 /**
  * What to play after an exercise: first what was started in its path but isn't mastered yet, then the
  * next new one, then those that were skipped, then the other paths.

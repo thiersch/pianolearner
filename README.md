@@ -15,6 +15,7 @@ Based on the last open-source version of Sightread (GPL-3.0). It adds:
 - **Summary**: at the end of a song or exercise you see which fingers and measures went wrong, and which exercise trains exactly that.
 - **Automatic tempo**: turn on *Auto tempo* next to *Loop*. Each pass through the loop is rated: from 90 % right notes it gets 5 % faster, below 70 % it gets 10 % slower, between 40 % and full tempo.
 - **Practice paths**: the exercises in a recommended order, with your progress saved in the browser. After each run the app tells you whether to repeat, play faster, move on or try something else, and it reminds you to refresh what you haven't played for a week. The paths are defined in `src/features/progress`. Save your progress and the settings of your songs (including corrected fingers) as a file at the end of the exercises page to keep them or to load them on another device.
+- **Daily session**: choose 10, 15 or 20 minutes on the exercises page, and the app puts together what to refresh, what to practice, something new and a song at the end. It leads from part to part and counts your days of practice in a row. See `src/features/session`.
 - **Score**: engraved sheet music with a cursor, rendered by [Verovio](https://www.verovio.org) (LGPL-3.0). Click a note to correct its finger or to play from there.
 
 Choose the view and the fingering in the settings of a song, or press `Shift` + `'` to switch views.

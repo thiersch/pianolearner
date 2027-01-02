@@ -12,11 +12,21 @@ import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
 import { getAccuracy, type PracticeSummary } from '@/features/summary'
 import { useNavigate } from 'react-router'
 
+type SessionStep = {
+  part: number
+  parts: number
+  run: number
+  runs: number
+  onNext: () => void
+}
+
 type SummaryModalProps = {
   summary: PracticeSummary
   exerciseId?: string
   /** Only for complete runs through an exercise. */
   advice?: Advice
+  /** Only if this is the current part of the daily session. */
+  session?: SessionStep
   canSlowDown: boolean
   onClose: () => void
   onRepeat: () => void
@@ -37,6 +47,7 @@ export function SummaryModal({
   summary,
   exerciseId,
   advice,
+  session,
   canSlowDown,
   onClose,
   onRepeat,
@@ -54,9 +65,15 @@ export function SummaryModal({
     const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
     navigate(getExercisePath(exercise, seed))
   }
-  const next = advice && 'next' in advice ? advice.next : undefined
+  // The session already decides what comes next.
+  const next = !session && advice && 'next' in advice ? advice.next : undefined
+  const isPartDone =
+    !!session &&
+    (session.run >= session.runs || advice?.type === 'move-on' || advice?.type === 'change')
+  const nextLabel = session && (session.part === session.parts ? 'Finish session' : 'Next part')
   // One button is enough if both lead to the same exercise.
-  const hasOwnTip = recommendation && !isSameExercise && recommendation.exercise !== next
+  const hasOwnTip =
+    !session && recommendation && !isSameExercise && recommendation.exercise !== next
 
   return (
     <Modal show onClose={onClose}>
@@ -85,7 +102,7 @@ export function SummaryModal({
           <h3 className="font-medium text-violet-900">{advice ? 'What next?' : 'Tip'}</h3>
           {advice ? (
             <>
-              <p className="mt-1">{describeAdvice(advice)}</p>
+              <p className="mt-1">{describeAdvice(advice, !!session)}</p>
               {next && <TipButton onClick={() => openExercise(next)}>Open {next.title}</TipButton>}
               {advice.type === 'faster' && (
                 <TipButton onClick={onRepeatFaster}>Again, faster</TipButton>
@@ -113,14 +130,19 @@ export function SummaryModal({
                 {!isSameExercise && <strong>{recommendation.exercise.title}</strong>}. It trains{' '}
                 {recommendation.reason}.
               </p>
-              {!isSameExercise && (
+              {!isSameExercise && !session && (
                 <TipButton onClick={() => openExercise(recommendation.exercise)}>
                   Open this exercise
                 </TipButton>
               )}
             </>
           ) : (
-            <p className="mt-1">No mistakes. Try it a bit faster, or move on to something new.</p>
+            <p className="mt-1">
+              No mistakes.{' '}
+              {session
+                ? 'Once more, or go on with your session.'
+                : 'Try it a bit faster, or move on to something new.'}
+            </p>
           )}
           {exerciseId && !advice && (
             <p className="mt-3 text-gray-600">
@@ -128,6 +150,26 @@ export function SummaryModal({
             </p>
           )}
         </div>
+
+        {session && (
+          <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
+            <h3 className="font-medium text-violet-900">
+              Daily session: part {session.part} of {session.parts}
+            </h3>
+            <p className="mt-1">
+              {isPartDone
+                ? 'This part is done.'
+                : `Run ${session.run} of ${session.runs}. You can also go on right away.`}
+            </p>
+            {isPartDone ? (
+              <TipButton onClick={session.onNext}>{nextLabel}</TipButton>
+            ) : (
+              <div className="mt-3">
+                <ActionButton onClick={session.onNext}>{nextLabel}</ActionButton>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <ActionButton onClick={onRepeat}>Play again</ActionButton>
@@ -147,13 +189,15 @@ export function SummaryModal({
   )
 }
 
-function describeAdvice(advice: Advice): string {
+function describeAdvice(advice: Advice, isInSession: boolean): string {
   switch (advice.type) {
     case 'move-on':
+      if (isInSession) return 'You have mastered this exercise.'
       return advice.next
         ? 'You have mastered this exercise and can move on.'
         : 'You have mastered this exercise and all others. Time for a new song!'
     case 'change':
+      if (isInSession) return 'This one is still too hard. Go on and come back to it later.'
       return advice.next
         ? 'This one is still too hard. Practice something else first and come back later.'
         : 'This one is still hard. Play it much slower, or one hand at a time.'

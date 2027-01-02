@@ -19,6 +19,12 @@ export function getExercise(id: string): Exercise | undefined {
   return exercisesById.get(id)
 }
 
+/** In seconds at full speed, including the rest of the last measure. */
+export function getExerciseDuration({ left, right, beatsPerMeasure, bpm }: Exercise): number {
+  const end = Math.max(...[...left, ...right].map((note) => note.beat + note.beats))
+  return (Math.ceil(end / beatsPerMeasure) * beatsPerMeasure * 60) / bpm
+}
+
 /** With a seed, the exercise gets a random part at the end. */
 export function getExercisePath(exercise: Exercise, randomSeed?: number): string {
   const random = randomSeed === undefined ? '' : `&random=${randomSeed}`

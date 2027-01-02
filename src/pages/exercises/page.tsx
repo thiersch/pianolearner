@@ -26,9 +26,11 @@ import {
   type PracticePath,
   type Progress,
 } from '@/features/progress'
+import { loadSession, saveSession, type Session } from '@/features/session'
 import { Download, Upload } from '@/icons'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { SessionCard } from './SessionCard'
 
 const LEVEL_COLORS: Record<ExerciseLevel, string> = {
   Easy: 'bg-green-100 text-green-800',
@@ -56,6 +58,11 @@ export default function ExercisesPage() {
   const randomSeed = hasRandomPart ? now % 1_000_000 : undefined
   // Exercises are played on another page, so only loading a backup changes this.
   const [progress, setProgress] = useState(loadProgress)
+  const [session, setSession] = useState(loadSession)
+  const changeSession = (session: Session | undefined) => {
+    saveSession(session)
+    setSession(session)
+  }
   const suggestion = getSuggestion(progress)
   const currentPath = suggestion && getPathOf(suggestion.exercise.id)
   return (
@@ -72,7 +79,17 @@ export default function ExercisesPage() {
           <Switch className="mt-4" size="md" isSelected={hasRandomPart} onChange={setHasRandomPart}>
             Add a random part with the same fingers at the end
           </Switch>
-          <NextCard progress={progress} now={now} randomSeed={randomSeed} />
+          <SessionCard
+            session={session}
+            onChange={changeSession}
+            progress={progress}
+            hasRandomPart={hasRandomPart}
+            randomSeed={randomSeed}
+          />
+          {/* One thing to do next is enough. */}
+          {(!session || session.finishedAt) && (
+            <NextCard progress={progress} now={now} randomSeed={randomSeed} />
+          )}
           <div role="group" aria-label="View" className="mt-8 flex flex-wrap gap-2">
             {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((option) => (
               <button

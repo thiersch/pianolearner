@@ -11,10 +11,20 @@ import {
   HandFinger,
 } from '@/features/fingering'
 import midiState from '@/features/midi'
-import { getSettingsId } from '@/features/persist'
+import { getSettingsId, usePersistedState } from '@/features/persist'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
 import { usePlayer, type Attempt } from '@/features/player'
 import { saveRun, type Advice } from '@/features/progress'
+import {
+  countRun,
+  getCurrentPart,
+  getPartPath,
+  goToNextPart,
+  loadSession,
+  savePracticeDay,
+  saveSession,
+  type Session,
+} from '@/features/session'
 import {
   getDefaultSongSettings,
   getHandSettings,
@@ -168,6 +178,7 @@ function PlaySong() {
   const [toastKey, setToastKey] = useState<string>('')
   const toastKeyRef = useRef(toastKey)
 
+  const [hasRandomPart] = usePersistedState('exercises/random-part', false)
   const [songConfig, setSongConfig] = useSongSettings(settingsId)
   const isRecording = !!recording
   const isLooping = songConfig.loop?.enabled ?? false
@@ -230,6 +241,38 @@ function PlaySong() {
     const run = { accuracy: getAccuracy(summary), speed, waiting }
     setAdvice(isComplete ? saveRun(exercise.id, run) : undefined)
   }, [exercise, song, summary, finishedAttempt, speed, waiting])
+
+  // The daily session, if this is its current part.
+  const [session, setSession] = useState(loadSession)
+  const currentPart = session && getCurrentPart(session)
+  const part =
+    currentPart?.id === id && currentPart.source === source && !recording ? currentPart : undefined
+  const changeSession = (session: Session) => {
+    saveSession(session)
+    setSession(session)
+  }
+  const countedAttempt = useRef<Attempt | null>(null)
+  useEffect(() => {
+    if (!finishedAttempt || countedAttempt.current === finishedAttempt) return
+    countedAttempt.current = finishedAttempt
+    savePracticeDay()
+    if (session && part) changeSession(countRun(session))
+  }, [finishedAttempt, session, part])
+  // The speed stays the same from song to song, but a new part starts at full speed.
+  const isNewPart = part?.runsDone === 0
+  useEffect(() => {
+    if (isNewPart) player.setBpmModifier(1)
+  }, [isNewPart, player])
+
+  const handleNextPart = () => {
+    if (!session) return
+    const newSession = goToNextPart(session, Date.now())
+    const next = getCurrentPart(newSession)
+    saveSession(newSession)
+    player.stop()
+    const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
+    navigate(next ? getPartPath(next, seed) : '/exercises')
+  }
 
   const metronome = songConfig.metronome ?? getDefaultSongSettings(song ?? undefined).metronome
   const loopConfig = songConfig.loop ?? getDefaultSongSettings(song ?? undefined).loop
@@ -521,7 +564,7 @@ function PlaySong() {
             title={exercise?.title ?? songMeta?.title}
             onClickBack={() => {
               player.stop()
-              navigate(exercise ? '/exercises' : '/')
+              navigate(exercise || part ? '/exercises' : '/')
             }}
             onClickMidi={(e) => {
               e.stopPropagation()
@@ -613,6 +656,16 @@ function PlaySong() {
               summary={summary}
               exerciseId={exercise?.id}
               advice={advice}
+              session={
+                session &&
+                part && {
+                  part: session.index + 1,
+                  parts: session.parts.length,
+                  run: part.runsDone,
+                  runs: part.runs,
+                  onNext: handleNextPart,
+                }
+              }
               canSlowDown={speed > MIN_PRACTICE_SPEED}
               onClose={() => player.resetAttempt_()}
               onRepeat={() => handleRepeat()}

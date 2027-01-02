@@ -5,6 +5,8 @@ export { getPathOf, PRACTICE_PATHS, type PracticePath } from './paths'
 export {
   CLEAN_ACCURACY,
   CLEAN_RUNS_NEEDED,
+  getLeastRecentlyPlayed,
+  getNextExercise,
   getReviews,
   getStatus,
   getSuggestion,

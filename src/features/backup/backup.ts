@@ -6,6 +6,7 @@ import {
   type SavedSongSettings,
 } from '@/features/persist/song-settings'
 import { mergeProgress, parseProgress, PROGRESS_KEY } from '@/features/progress'
+import { DAYS_KEY, mergeDays, parseDays } from '@/features/session'
 
 const APP = 'pianolearner'
 /** Raise it only if older versions of the app would misread the file, not for additional keys. */
@@ -65,7 +66,11 @@ const songSettings: Section = {
 }
 
 /** Everything that belongs in a backup. */
-const SECTIONS = [section(PROGRESS_KEY, parseProgress, mergeProgress), songSettings]
+const SECTIONS = [
+  section(PROGRESS_KEY, parseProgress, mergeProgress),
+  section(DAYS_KEY, parseDays, mergeDays),
+  songSettings,
+]
 
 export type Store = {
   get: (key: string) => unknown

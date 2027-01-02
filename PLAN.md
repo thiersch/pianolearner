@@ -8,7 +8,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 1. Automatisches Tempo
 - [x] 2. Fortschritt sichern und übertragen
 - [x] 2b. Song-Einstellungen übertragen
-- [ ] 3. Tägliche Übungseinheit
+- [x] 3. Tägliche Übungseinheit
 - [ ] 4. Rhythmus-Auswertung
 - [ ] 5. Gleichmäßiger Anschlag
 - [ ] 6. Fortschritt für Lieder
@@ -185,4 +185,10 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Auf der Spielseite ändert der Nutzer Einstellungen über `changeSongConfig` (setzt `changedAt`). `setSongConfig` ist nur für Voreinstellungen.
   - Lokale Lieder heißen in den Einstellungen `local/<Dateiname>` (`getSettingsId`), alte Schlüssel werden beim Start umgezogen. Gleichnamige Dateien aus verschiedenen Ordnern teilen sich die Einstellungen. Für Schritt 6 dieselbe ID verwenden.
   - Ein gelöschter Fingersatz kommt zurück, wenn die geladene Datei ihn noch enthält.
+- **Schritt 3:** `src/features/session` (`session.ts` stellt zusammen, `days.ts` zählt die Übungstage), Anzeige in `src/pages/exercises/SessionCard.tsx` und in der Zusammenfassung.
+  - Die Spielseite erkennt den aktuellen Teil an Quelle und ID, ein eigener Parameter in der Adresse ist nicht nötig. Jeder neue Teil beginnt mit vollem Tempo.
+  - Ein Teil gilt als fertig, wenn die geplanten Durchgänge gespielt sind oder die Übung gemeistert oder zu schwer ist. Wer schnell meistert, ist also früher fertig als gewählt.
+  - Durchgänge in der Schleife zählen nicht mit, weil es dafür keine Zusammenfassung gibt. Für Schritt 6 beachten: Übungstage werden ebenfalls nur bei einem beendeten Durchgang gespeichert.
+  - Lied am Ende: täglich ein anderes aus der von Hand sortierten Liste `SONGS` (mehr Auswahl mit mehr gemeisterten Übungen) oder fest gewählt. Schritt 6 kann hier Lieder mit schwierigen Takten bevorzugen.
+  - Die Übungstage sind in der Sicherung, die laufende Einheit und das gewählte Lied nicht.
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

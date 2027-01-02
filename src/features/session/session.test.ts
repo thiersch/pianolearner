@@ -1,0 +1,138 @@
+import { getExercise } from '@/features/exercises'
+import { PRACTICE_PATHS, type ExerciseProgress, type Progress } from '@/features/progress'
+import manifest from '@/manifest.json'
+import { getDay, getStreak, parseDays } from './days'
+import {
+  countRun,
+  createSession,
+  getCurrentPart,
+  getPartPath,
+  goToNextPart,
+  isSessionCurrent,
+  pickSong,
+  SESSION_MINUTES,
+  type SessionSong,
+} from './session'
+
+const DAY = 24 * 60 * 60 * 1000
+const NOW = new Date(2027, 0, 20, 18).getTime()
+const songs = manifest as unknown as SessionSong[]
+const song = songs.find(({ id }) => id === 'ode-to-joy.mid')!
+const all = PRACTICE_PATHS.flatMap((path) => path.exercises.map(({ id }) => id))
+const played = (daysAgo: number, mastered: boolean): ExerciseProgress => ({
+  runs: 2,
+  lastPlayed: NOW - daysAgo * DAY,
+  lastAccuracy: 95,
+  cleanRuns: mastered ? 2 : 0,
+  failedRuns: 0,
+  mastered,
+})
+const options = { now: NOW, minutes: 15 as const, song, hasRandomPart: false }
+const create = (progress: Progress, more = {}) => createSession({ ...options, progress, ...more })
+const kinds = (progress: Progress, more = {}) =>
+  create(progress, more).parts.map(({ kind }) => kind)
+const allMastered = (daysAgo: number) =>
+  Object.fromEntries(all.map((id, i) => [id, played(daysAgo + i / 1000, true)]))
+
+describe('session', () => {
+  it('starts with the first exercises without any progress', () => {
+    const { parts } = create({})
+    expect(parts.map(({ kind }) => kind)).toEqual(['new', 'new', 'song'])
+    expect(parts.map(({ id }) => id)).toEqual([all[0], all[1], song.id])
+  })
+
+  it('refreshes, continues, learns something new and ends with a song', () => {
+    const progress = {
+      [all[0]]: played(20, true),
+      [all[1]]: played(30, true),
+      [all[2]]: played(1, false),
+    }
+    const { parts } = create(progress)
+    expect(parts.map(({ kind }) => kind)).toEqual(['review', 'review', 'current', 'new', 'song'])
+    expect(parts.map(({ id }) => id)).toEqual([all[1], all[0], all[2], all[3], song.id])
+    expect(kinds(progress, { minutes: 10 })).toEqual(['review', 'current', 'new', 'song'])
+  })
+
+  it('refreshes what was not played for the longest time if everything is mastered', () => {
+    for (const daysAgo of [1, 20]) {
+      const { parts } = create(allMastered(daysAgo))
+      expect(parts.map(({ kind }) => kind)).toEqual([...Array(4).fill('review'), 'song'])
+      expect(parts[0].id).toBe(all[all.length - 1])
+      expect(new Set(parts.map(({ id }) => id)).size).toBe(parts.length)
+    }
+  })
+
+  it('takes about as long as chosen', () => {
+    const halfway = Object.fromEntries(all.slice(0, 30).map((id) => [id, played(9, true)]))
+    for (const progress of [{}, halfway, allMastered(1)]) {
+      for (const minutes of SESSION_MINUTES) {
+        for (const hasRandomPart of [false, true]) {
+          const { parts } = create(progress, { minutes, hasRandomPart })
+          const total = parts.reduce((sum, part) => sum + part.minutes, 0)
+          expect(parts.every(({ runs }) => runs >= 1)).toBe(true)
+          expect(total).toBeGreaterThanOrEqual(0.6 * minutes)
+          expect(total).toBeLessThanOrEqual(1.3 * minutes)
+        }
+      }
+    }
+  })
+
+  it('leads from part to part until the end', () => {
+    let session = create({})
+    const count = session.parts.length
+    for (let i = 0; i < count; i++) {
+      expect(getCurrentPart(session)).toBe(session.parts[i])
+      session = goToNextPart(countRun(session), NOW + i)
+    }
+    expect(getCurrentPart(session)).toBeUndefined()
+    expect(session.parts.every(({ runsDone }) => runsDone === 1)).toBe(true)
+    expect(session.finishedAt).toBe(NOW + count - 1)
+  })
+
+  it('is forgotten after a while', () => {
+    const session = create({})
+    expect(isSessionCurrent(session, NOW + DAY / 3)).toBe(true)
+    expect(isSessionCurrent(session, NOW + DAY)).toBe(false)
+    const finished = { ...session, finishedAt: NOW }
+    expect(isSessionCurrent(finished, NOW + DAY / 8)).toBe(true)
+    expect(isSessionCurrent(finished, NOW + DAY / 3)).toBe(false)
+  })
+
+  it('opens exercises and songs', () => {
+    const [exercise, , last] = create({}).parts
+    expect(getPartPath(exercise, 5)).toBe(`/play?source=builtin&id=${all[0]}&random=5`)
+    expect(getPartPath(last, 5)).toBe('/play?source=builtin&id=ode-to-joy.mid')
+    const local = { ...last, source: 'local' as const, id: 'folder/a & b.mid' }
+    expect(new URL(getPartPath(local), 'http://x').searchParams.get('id')).toBe(local.id)
+  })
+
+  it('picks an easy song first, another one every day, and more with progress', () => {
+    const pick = (progress: Progress) =>
+      new Set(Array.from({ length: 60 }, (_, i) => pickSong(songs, progress, NOW + i * DAY)?.id))
+    expect(pick({}).size).toBe(3)
+    expect(pick(allMastered(1)).size).toBeGreaterThan(8)
+    expect([...pick(allMastered(1))].some((id) => !id || getExercise(id))).toBe(false)
+    expect(pickSong([], {}, NOW)).toBeUndefined()
+  })
+})
+
+describe('practice days', () => {
+  const daysAgo = (...days: number[]) => days.map((n) => getDay(NOW - n * DAY)).sort()
+
+  it('counts the days in a row', () => {
+    expect(getStreak([], NOW)).toBe(0)
+    expect(getStreak(daysAgo(0), NOW)).toBe(1)
+    expect(getStreak(daysAgo(0, 1, 2, 4), NOW)).toBe(3)
+    expect(getStreak(daysAgo(1, 2), NOW)).toBe(2)
+    expect(getStreak(daysAgo(2, 3), NOW)).toBe(0)
+  })
+
+  it('checks days from a file', () => {
+    expect(parseDays(['2027-01-02', '2027-01-01', '2027-01-02'])).toEqual([
+      '2027-01-01',
+      '2027-01-02',
+    ])
+    expect(parseDays(['yesterday'])).toBeUndefined()
+    expect(parseDays({})).toBeUndefined()
+  })
+})
