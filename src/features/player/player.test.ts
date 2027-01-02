@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { SongNote } from '@/types'
+import { Midi } from '@tonejs/midi'
 import { createStore } from 'jotai'
 import { getFingerMap, getPracticeNotes } from '../fingering'
 import { parseMidi } from '../parsers'
@@ -283,5 +284,58 @@ describe('the automatic tempo', () => {
     while (!tick()) {}
     expect(player.currentSongTime).toBe(0)
     expect(player.isPlaying()).toBe(true)
+  })
+})
+
+describe('the pedal in a MIDI file', () => {
+  /** C with the pedal until 2 s, again at 1.5 s, and E without the pedal. */
+  async function setupPedal() {
+    const midi = new Midi()
+    const track = midi.addTrack()
+    track.addNote({ midi: 60, time: 0, duration: 0.5 })
+    track.addNote({ midi: 60, time: 1.5, duration: 0.25 })
+    track.addNote({ midi: 64, time: 3, duration: 0.5 })
+    track.addCC({ number: 64, value: 1, time: 0.1 })
+    track.addCC({ number: 64, value: 0, time: 2 })
+    const song = parseMidi(midi.toArray())
+    const player = new Player(createStore())
+    await player.setSong(song, { ...getDefaultSongSettings(song), countdownEnabled: false })
+    const log: string[] = []
+    player.synths = [
+      {
+        playNote: (note: number) => log.push(`+${note}`),
+        stopNote: (note: number) => log.push(`-${note}`),
+      } as any,
+    ]
+    const state = { isPlaying: true }
+    player.isPlaying = () => state.isPlaying
+    const advanceTo = (time: number) => {
+      while (player.currentSongTime < time) {
+        player.lastIntervalFiredTime = performance.now() - 10
+        player.playLoop_()
+      }
+      return log.splice(0).join(' ')
+    }
+    return { player, log, advanceTo }
+  }
+
+  it('holds notes until the pedal is up or the key is played again', async () => {
+    const { advanceTo } = await setupPedal()
+    expect(advanceTo(1.4)).toBe('+60')
+    expect(advanceTo(1.9)).toBe('-60 +60')
+    expect(advanceTo(2.5)).toBe('-60')
+    expect(advanceTo(3.3)).toBe('+64')
+  })
+
+  it('leaves nothing sounding after a pause or a jump', async () => {
+    const { player, log, advanceTo } = await setupPedal()
+    advanceTo(1)
+    player.seek(2.5)
+    expect(log.splice(0)).toEqual(['-60'])
+    player.seek(0)
+    advanceTo(1)
+    player.pause()
+    expect(log).toEqual(['-60'])
+    expect(player.ringing.size).toBe(0)
   })
 })

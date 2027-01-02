@@ -32,6 +32,11 @@ const EMPTY_MONITOR: MidiMonitor = {
 }
 export const midiMonitorAtom = atom<MidiMonitor>(EMPTY_MONITOR)
 
+/** The devices whose sustain pedal is down. */
+const pedalSourcesAtom = atom<ReadonlySet<unknown>>(new Set<unknown>())
+/** Whether any sustain pedal is down. */
+export const sustainPedalAtom = atom((get) => get(pedalSourcesAtom).size > 0)
+
 let accessPromise: Promise<MIDIAccess | null> | null = null
 
 // One shared access object, so that every part of the app sees the same device objects.
@@ -138,6 +143,7 @@ function detachInputMidiDevice(id: string): MIDIInput | undefined {
   setEnabledIds(enabledInputIdsAtom, id, false)
   // The device can no longer tell us when its keys are released.
   store.get(midiMonitorAtom).heldNotes.forEach((note) => midiState.release(note))
+  midiState.setPedal(false, device)
   store.set(midiMonitorAtom, EMPTY_MONITOR)
   return device
 }
@@ -148,6 +154,10 @@ export function disableOutputMidiDevice(deviceParam: MIDIOutput) {
     return
   }
   device.removeEventListener('midimessage', onMidiMessage as any)
+  if (device.state === 'connected') {
+    // All notes off, since the device won't hear when they end.
+    device.send([0xb0, 123, 0])
+  }
   device.close()
   enabledOutputDevices.delete(device.id)
   setEnabledIds(enabledOutputIdsAtom, device.id, false)
@@ -231,6 +241,21 @@ function parseMidiMessage(event: MIDIMessageEvent): MidiEvent | null {
     velocity: data[2],
     timeStamp: event.timeStamp,
   }
+}
+
+const SUSTAIN_PEDAL = 64
+const RESET_ALL_CONTROLLERS = 121
+
+/** Whether the sustain pedal is down after this message. Null if it's about something else. */
+function parsePedalMessage(data: Uint8Array | null): boolean | null {
+  if (!data || data.length !== 3 || data[0] >>> 4 !== 0xb) {
+    return null
+  }
+  if (data[1] === RESET_ALL_CONTROLLERS) {
+    return false
+  }
+  // Some pedals also send the positions in between.
+  return data[1] === SUSTAIN_PEDAL ? data[2] >= 64 : null
 }
 
 function getKeyConfig() {
@@ -356,6 +381,21 @@ class MidiState {
     }
   }
 
+  /** Listen to `sustainPedalAtom` for changes. With several devices, each has its own pedal. */
+  setPedal(isDown: boolean, source: unknown = null) {
+    const sources = store.get(pedalSourcesAtom)
+    if (sources.has(source) === isDown) {
+      return
+    }
+    const next = new Set(sources)
+    if (isDown) {
+      next.add(source)
+    } else {
+      next.delete(source)
+    }
+    store.set(pedalSourcesAtom, next)
+  }
+
   notify(e: MidiStateEvent) {
     this.listeners.forEach((fn) => fn(e))
   }
@@ -376,6 +416,10 @@ function onMidiMessage(e: MIDIMessageEvent) {
   const monitor = store.get(midiMonitorAtom)
   const msg: MidiEvent | null = parseMidiMessage(e)
   if (!msg) {
+    const isPedalDown = parsePedalMessage(e.data)
+    if (isPedalDown !== null) {
+      midiState.setPedal(isPedalDown, e.target)
+    }
     // 0xF8 and above are sent constantly by some devices (clock, active sensing).
     if (!monitor.otherSignal && e.data && e.data[0] < 0xf8) {
       store.set(midiMonitorAtom, { ...monitor, otherSignal: true })
@@ -401,9 +445,11 @@ function onMidiMessage(e: MIDIMessageEvent) {
 
 connectMidi()
 
+type PedalEvent = { isDown: boolean; timeStamp: number }
+
 // This function doesn't yet handle notes left open when record was clicked. It
 // should close those notes.
-function midiEventsToMidi(events: MidiEvent[]) {
+function midiEventsToMidi(events: MidiEvent[], pedalEvents: PedalEvent[]) {
   const midi = new tonejs.Midi()
   const track = midi.addTrack()
   const openNotes = new Map<number, MidiEvent>()
@@ -421,10 +467,13 @@ function midiEventsToMidi(events: MidiEvent[]) {
         midi: start.note,
         time: start.timeStamp / 1000,
         duration: (end.timeStamp - start.timeStamp) / 1000,
-        velocity: start.velocity,
-        noteOffVelocity: end.velocity,
+        velocity: start.velocity / 127,
+        noteOffVelocity: end.velocity / 127,
       })
     }
+  }
+  for (const { isDown, timeStamp } of pedalEvents) {
+    track.addCC({ number: SUSTAIN_PEDAL, value: isDown ? 1 : 0, time: timeStamp / 1000 })
   }
 
   return midi.toArray()
@@ -432,11 +481,15 @@ function midiEventsToMidi(events: MidiEvent[]) {
 
 export function record(midiState: MidiState) {
   const recording: MidiEvent[] = []
+  const pedalEvents: PedalEvent[] = []
   // Offset times so first note in the recording occurs at ts=0
   let initialTime: number | null = null
   function listener(midiStateEvent: MidiStateEvent) {
     if (initialTime === null) {
       initialTime = midiStateEvent.time
+      if (store.get(sustainPedalAtom)) {
+        pedalEvents.push({ isDown: true, timeStamp: 0 })
+      }
     }
     const midiEvent: MidiEvent = {
       type: midiStateEvent.type === 'down' ? 'on' : 'off',
@@ -447,10 +500,19 @@ export function record(midiState: MidiState) {
     recording.push(midiEvent)
   }
   midiState.subscribe(listener)
+  const unsubscribePedal = store.sub(sustainPedalAtom, () => {
+    if (initialTime !== null) {
+      pedalEvents.push({
+        isDown: store.get(sustainPedalAtom),
+        timeStamp: Date.now() - initialTime,
+      })
+    }
+  })
   return () => {
     midiState.unsubscribe(listener)
+    unsubscribePedal()
     if (recording.length > 0) {
-      return midiEventsToMidi(recording)
+      return midiEventsToMidi(recording, pedalEvents)
     }
     return null
   }

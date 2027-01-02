@@ -778,6 +778,7 @@ export const en = {
     offHelp: 'Switch it on under “Inputs” in the MIDI settings (top bar).',
     noKeyYet: 'Connected, but no piano key yet',
     noKeyYetHelp: 'A button, slider or pedal was received. Now press a piano key.',
+    pedal: 'Sustain pedal',
     press: 'Press a key on your keyboard',
     pressHelp: 'If nothing happens here, another program or browser may be using the keyboard.',
   },

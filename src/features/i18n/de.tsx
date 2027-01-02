@@ -768,6 +768,7 @@ export const de: Texts = {
     offHelp: 'Schalte es in den MIDI-Einstellungen (obere Leiste) unter „Eingänge“ ein.',
     noKeyYet: 'Verbunden, aber noch keine Klaviertaste',
     noKeyYetHelp: 'Ein Knopf, Regler oder Pedal wurde empfangen. Drücke jetzt eine Klaviertaste.',
+    pedal: 'Haltepedal',
     press: 'Drücke eine Taste auf deinem Keyboard',
     pressHelp:
       'Wenn hier nichts passiert, benutzt vielleicht ein anderes Programm oder ein anderer Browser das Keyboard.',

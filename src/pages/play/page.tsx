@@ -65,7 +65,7 @@ import {
   useShowStaff,
 } from '@/features/SongVisualization'
 import { getAccuracy, summarize } from '@/features/summary'
-import { getSynthStub } from '@/features/synth'
+import { getSynthStub, useKeySound } from '@/features/synth'
 import {
   useEventListener,
   useLazyStableRef,
@@ -205,7 +205,7 @@ function PlaySong() {
   const playerState = usePlayerState()
   const countdownTotal = useAtomValue(player.countdownTotal)
   const countdownRemaining = useAtomValue(player.countdownRemaining)
-  const synth = useLazyStableRef(() => getSynthStub('acoustic_grand_piano'))
+  const keySound = useKeySound(useLazyStableRef(() => getSynthStub('acoustic_grand_piano')))
   const exercise = source === 'builtin' ? getExercise(id) : undefined
   const texts = useTexts()
   const getText = useExerciseTexts()
@@ -739,9 +739,9 @@ function PlaySong() {
   useEffect(() => {
     const handleMidiEvent = ({ type, note, velocity }: MidiStateEvent) => {
       if (type === 'down') {
-        synth.playNote(note, velocity)
+        keySound.press(note, velocity)
       } else {
-        synth.stopNote(note, velocity)
+        keySound.release(note)
       }
     }
 
@@ -749,7 +749,7 @@ function PlaySong() {
     return function cleanup() {
       midiState.unsubscribe(handleMidiEvent)
     }
-  }, [synth, song, songConfig])
+  }, [keySound])
 
   const handleLoopingToggle = (enable: boolean) => {
     const duration = player.getDuration()

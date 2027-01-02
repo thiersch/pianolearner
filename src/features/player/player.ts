@@ -124,6 +124,8 @@ export class Player {
   currentIndex: number = 0
   lastIntervalFiredTime = 0
   playing: Array<SongNote> = []
+  /** Notes that are over but still sound, because of the pedal in the MIDI file. */
+  ringing: Set<SongNote> = new Set()
   synths: Array<Synth> = []
   handlers: any = {}
   range: PrimitiveAtom<null | [number, number]> = atom<null | [number, number]>(null)
@@ -685,6 +687,7 @@ export class Player {
   }
 
   playNote(note: SongNote) {
+    this.stopRinging_((other) => other.track === note.track && other.midiNote === note.midiNote)
     this.synths[note.track].playNote(this.getTransposedMidi(note.midiNote), note.velocity)
   }
 
@@ -695,6 +698,12 @@ export class Player {
     for (let note of notes) {
       this.synths[note.track].stopNote(this.getTransposedMidi(note.midiNote))
     }
+  }
+
+  stopRinging_(shouldStop: (note: SongNote) => boolean) {
+    const notes = [...this.ringing].filter(shouldStop)
+    this.stopNotes(notes)
+    notes.forEach((note) => this.ringing.delete(note))
   }
 
   updateTime_() {
@@ -747,7 +756,11 @@ export class Player {
       this.store.set(this.currentBpmIndex, increment)
     }
     const stillPlaying = (n: SongNote) => n.time + n.duration > time
-    this.stopNotes(this.playing.filter((n) => !stillPlaying(n)))
+    const isRinging = (n: SongNote) => (n.ringUntil ?? 0) > time
+    const ended = this.playing.filter((n) => !stillPlaying(n))
+    this.stopNotes(ended.filter((n) => !isRinging(n)))
+    ended.filter((n) => isRinging(n) && this.isAutoPlayed(n)).forEach((n) => this.ringing.add(n))
+    this.stopRinging_((n) => !isRinging(n))
     this.playing = this.playing.filter(stillPlaying)
 
     // Play metronome sounds
@@ -840,6 +853,7 @@ export class Player {
 
   stopAllSounds() {
     this.stopNotes(this.playing)
+    this.stopRinging_(() => true)
   }
 
   pause() {

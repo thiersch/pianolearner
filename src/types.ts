@@ -37,6 +37,8 @@ export interface SongNote {
   duration: number
   velocity?: number
   measure: number
+  /** When the sound ends, if the pedal in the MIDI file holds it beyond the note. */
+  ringUntil?: number
 }
 
 export interface Bpm {

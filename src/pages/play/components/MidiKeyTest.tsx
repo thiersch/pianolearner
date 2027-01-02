@@ -5,6 +5,7 @@ import {
   midiInputsAtom,
   midiMonitorAtom,
   midiStatusAtom,
+  sustainPedalAtom,
 } from '@/features/midi'
 import { getNoteNameWithOctave } from '@/features/theory'
 import clsx from 'clsx'
@@ -25,6 +26,7 @@ export function MidiKeyTest() {
   const result = useTestResult()
   const inputs = useAtomValue(midiInputsAtom)
   const { heldNotes } = useAtomValue(midiMonitorAtom)
+  const isPedalDown = useAtomValue(sustainPedalAtom)
 
   return (
     <div className="rounded-lg border border-white/10 bg-black/20 p-3 text-white">
@@ -45,6 +47,9 @@ export function MidiKeyTest() {
               {getNoteNameWithOctave(note, language)}
             </span>
           ))}
+        {isPedalDown && (
+          <span className="rounded bg-emerald-700 px-2 py-1 text-xs font-bold">{texts.pedal}</span>
+        )}
       </div>
       <div className="mt-2 flex items-center justify-between gap-3">
         <span className="min-w-0 truncate text-xs text-gray-500">

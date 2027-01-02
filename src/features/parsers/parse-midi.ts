@@ -32,6 +32,34 @@ function getTrackEndTicks(parsed: tonejs.Midi): number[] {
     .filter((ticks): ticks is number => typeof ticks === 'number')
 }
 
+type PedalSpan = { start: number; end: number }
+
+/** When the sustain pedal is down, in seconds. It applies to all tracks of its channel. */
+function getPedalSpans(parsed: tonejs.Midi): Map<number, PedalSpan[]> {
+  const spans = new Map<number, PedalSpan[]>()
+  for (const channel of new Set(parsed.tracks.map((track) => track.channel))) {
+    const changes = parsed.tracks
+      .filter((track) => track.channel === channel)
+      .flatMap((track) => track.controlChanges[64] ?? [])
+      .sort((a, b) => a.ticks - b.ticks)
+    const channelSpans: PedalSpan[] = []
+    let start: number | undefined
+    for (const { value, time } of changes) {
+      // The value goes from 0 to 1, and some pedals also send the positions in between.
+      const isDown = value >= 0.5
+      if (isDown && start === undefined) {
+        start = time
+      } else if (!isDown && start !== undefined) {
+        channelSpans.push({ start, end: time })
+        start = undefined
+      }
+    }
+    if (start !== undefined) channelSpans.push({ start, end: Infinity })
+    spans.set(channel, channelSpans)
+  }
+  return spans
+}
+
 function getMeasureDurationTicks(parsed: tonejs.Midi, trackEndTicks: number[]): number {
   const songDurationTicks = Math.max(parsed.durationTicks, ...trackEndTicks)
   return parsed.durationTicks > 0 ? parsed.durationTicks : songDurationTicks
@@ -128,7 +156,11 @@ export default function parseMidi(midiData: Uint8Array): Song {
     return measureStartTicks.length
   }
 
+  const pedalSpans = getPedalSpans(parsed)
   let notes: Array<SongNote> = parsed.tracks.flatMap((track, i) => {
+    const spans = pedalSpans.get(track.channel) ?? []
+    const getRingUntil = (end: number) =>
+      spans.find((span) => span.start <= end && end < span.end)?.end
     return track.notes.map((note) => ({
       type: 'note',
       midiNote: note.midi,
@@ -137,6 +169,7 @@ export default function parseMidi(midiData: Uint8Array): Song {
       duration: note.duration,
       velocity: note.velocity * 127,
       measure: getMeasureForTick(note.ticks),
+      ringUntil: getRingUntil(note.time + note.duration),
     }))
   })
   const tracks: Tracks = Object.fromEntries(

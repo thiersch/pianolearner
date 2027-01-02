@@ -31,7 +31,7 @@ import { loadSecondsLeft, useSessionClock } from '@/features/session/clock'
 import { applyStep, planStep, type HandsFreeStep } from '@/features/session/hands-free'
 import { HandsFreeBreak } from '@/features/session/HandsFreeBreak'
 import { useHandsFree } from '@/features/session/useHandsFree'
-import { useSynth } from '@/features/synth'
+import { useKeySound, useSynth } from '@/features/synth'
 import { getNoteNameWithOctave } from '@/features/theory'
 import { useEventListener, useWakeLock } from '@/hooks'
 import type { MidiStateEvent } from '@/types'
@@ -56,6 +56,7 @@ function getReadingPart(session: Session | undefined) {
 export default function NotesPage() {
   const texts = useTexts().notes
   const { synth } = useSynth('acoustic_grand_piano')
+  const keySound = useKeySound(synth)
   const [levelId, setLevelId] = usePersistedState('reading/level', READING_LEVELS[0].id)
   const [searchParams] = useSearchParams()
   // The daily session asks for a level, until the user chooses another one.
@@ -115,10 +116,10 @@ export default function NotesPage() {
   useEffect(() => {
     const handleMidiEvent = ({ type, note, velocity }: MidiStateEvent) => {
       if (type === 'up') {
-        synth.stopNote(note)
+        keySound.release(note)
         return
       }
-      synth.playNote(note, velocity)
+      keySound.press(note, velocity)
       if (!roundRef.current || roundRef.current.isFinished) return
       const before = loadReadingProgress()
       const next = playKey(roundRef.current, before, note, Date.now(), Math.random)
@@ -138,7 +139,7 @@ export default function NotesPage() {
     }
     midiState.subscribe(handleMidiEvent)
     return () => midiState.unsubscribe(handleMidiEvent)
-  }, [synth])
+  }, [keySound])
 
   const isPlaying = round !== undefined && !round.isFinished
   usePracticeTime(isPlaying)

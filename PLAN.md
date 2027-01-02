@@ -31,7 +31,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 19. Vom Blatt spielen
 - [x] 19b. Vom Blatt spielen in der täglichen Einheit
 - [x] 20. Gehör
-- [ ] 21. Haltepedal
+- [x] 21. Haltepedal
+- [ ] 21b. Übungen zum Pedalwechsel
 
 ## Ablauf pro Sitzung
 
@@ -351,9 +352,18 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - Bisher erkennt `src/features/midi` das Pedal nur als „etwas anderes als eine Taste“. Controller 64 auswerten und losgelassene Töne weiterklingen lassen, bis das Pedal oben ist.
 - Die Wertung richtet sich weiter nach den Tasten. Klingt das Keyboard selbst, darf nichts doppelt klingen.
 - Prüfen, ob Pedaldaten aus MIDI-Dateien gelesen und bei der Wiedergabe benutzt werden sollen.
-- Übungen erst, wenn der Klang stimmt: Akkorde mit Pedalwechsel verbinden. Ohne Pedal ausblenden.
 
 **Fertig, wenn:** Simuliertes Pedal Töne hält und löst, kein Ton hängen bleibt (auch beim Verlassen der Seite) und ohne Pedal alles bleibt wie bisher.
+
+### 21b. Übungen zum Pedalwechsel
+
+**Ziel:** Akkorde mit dem Pedal verbinden: gleich nach dem Anschlag wechseln, ohne Lücke und ohne Vermischung.
+
+- Erst beginnen, wenn der Nutzer den Klang aus Schritt 21 mit echtem Pedal gehört hat.
+- Den Pedalwechsel werten: Pedal hoch beim neuen Akkord, kurz danach wieder unten. Bisher kennt der `Player` das Pedal des Nutzers nicht.
+- Ohne Pedal ausblenden. Dafür merken, ob schon einmal eines benutzt wurde.
+
+**Fertig, wenn:** Eine Übung mit simuliertem Pedal gewertet wird und ohne Pedal nirgends auftaucht, auch nicht in der täglichen Einheit.
 
 ## Notizen
 
@@ -509,3 +519,11 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Übungstag und Übungszeit zählen. In der täglichen Einheit kommt das Gehör nicht vor.
   - `useQuestionSound` merkt sich, welche Töne gerade vorgespielt werden, damit das Loslassen einer Taste sie nicht abschneidet. Für Schritt 21 beachten: Das Haltepedal darf dort nicht mit dem Vorspielen durcheinanderkommen.
   - Geprüft in Chromium mit simulierten Tasten und Maus, der Klang selbst nicht gehört.
+- **Schritt 21:** Zustand in `sustainPedalAtom` (`src/features/midi`), je Gerät getrennt; simulieren mit `midiState.setPedal(true)`. Die Ereignisse der Tasten sind unverändert, die Wertung merkt vom Pedal nichts.
+  - Die Tasten des Nutzers klingen auf allen Seiten über `useKeySound` (`src/features/synth/key-sound.ts`), nicht mehr direkt über den Synthesizer. Beim Verlassen der Seite verstummt alles.
+  - `useSynth` lieferte bisher bei jedem Rendern einen neuen Synthesizer, der die Töne des alten nicht beenden konnte. Beim Notenlesen und beim Gehör klangen Töne deshalb nach dem Loslassen weiter; jetzt enden sie mit der Taste.
+  - Gehör: Beginnt eine Aufgabe, verstummen alle Tasten, auch gehaltene.
+  - Pedaldaten aus MIDI-Dateien werden bei der Wiedergabe benutzt (`ringUntil` an der Note), je Kanal. Von den mitgelieferten Dateien haben nur vier welche: Arabesque, Clair de Lune, Für Elise und Mondscheinsonate. Notenlänge, Anzeige und Wertung bleiben gleich.
+  - Aufnahmen im freien Spiel enthalten das Pedal. Nebenbei behoben: Ihre Anschlagstärke wurde falsch gespeichert.
+  - Nicht beachtet: halb getretenes Pedal (ab 64 gilt es als unten) und Pedale mit vertauschter Richtung.
+  - Geprüft mit nachgebildetem MIDI-Gerät in Chromium, nicht gehört und nicht mit echtem Pedal.

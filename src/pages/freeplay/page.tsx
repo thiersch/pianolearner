@@ -1,7 +1,7 @@
 import { useTexts } from '@/features/i18n'
 import midiState, { useRecordMidi } from '@/features/midi'
 import { SongVisualizer } from '@/features/SongVisualization'
-import { InstrumentName, useSynth } from '@/features/synth'
+import { InstrumentName, useKeySound, useSynth } from '@/features/synth'
 import { useLazyStableRef } from '@/hooks'
 import { MidiModal } from '@/pages/play/components/MidiModal'
 import { MidiStateEvent, SongConfig } from '@/types'
@@ -15,6 +15,7 @@ export default function FreePlay() {
   const texts = useTexts()
   const [instrumentName, setInstrumentName] = useState<InstrumentName>('acoustic_grand_piano')
   const synthState = useSynth(instrumentName)
+  const keySound = useKeySound(synthState.synth)
   const freePlayer = useLazyStableRef(() => new FreePlayer())
   const [isMidiModalOpen, setMidiModal] = useState(false)
   const { isRecording, startRecording, stopRecording } = useRecordMidi(midiState)
@@ -22,18 +23,18 @@ export default function FreePlay() {
 
   const handleNoteDown = useCallback(
     (note: number, velocity: number = 80) => {
-      synthState.synth.playNote(note, velocity)
+      keySound.press(note, velocity)
       freePlayer.addNote(note, velocity)
     },
-    [freePlayer, synthState.synth],
+    [freePlayer, keySound],
   )
 
   const handleNoteUp = useCallback(
     (note: number) => {
-      synthState.synth.stopNote(note)
+      keySound.release(note)
       freePlayer.releaseNote(note)
     },
-    [freePlayer, synthState.synth],
+    [freePlayer, keySound],
   )
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { getDefaultStore } from 'jotai'
+import { parseMidi } from '../parsers'
 import midiState, {
   connectMidi,
   disableInputMidiDevice,
@@ -8,6 +9,8 @@ import midiState, {
   midiInputsAtom,
   midiMonitorAtom,
   midiStatusAtom,
+  record,
+  sustainPedalAtom,
 } from './index'
 
 const store = getDefaultStore()
@@ -124,4 +127,48 @@ test('a device switched off by the user stays off until switched on', async () =
   await enableInputMidiDevice(device)
   expect(store.get(enabledInputIdsAtom).has('b')).toBe(true)
   disableInputMidiDevice(device)
+})
+
+test('each device has its own sustain pedal, which is released when unplugged', async () => {
+  const [one, two] = [new FakeInput('p1', 'One'), new FakeInput('p2', 'Two')]
+  inputs.set('p1', one)
+  inputs.set('p2', two)
+  access.onstatechange!()
+  await flush()
+  const isDown = () => store.get(sustainPedalAtom)
+  one.send(0xb0, 64, 30)
+  expect(isDown()).toBe(false)
+  one.send(0xb0, 64, 64)
+  one.send(0xb0, 64, 127)
+  two.send(0xb3, 64, 127)
+  expect(isDown()).toBe(true)
+  one.send(0xb0, 64, 0)
+  one.send(0xb0, 1, 0)
+  expect(isDown()).toBe(true)
+  inputs.delete('p2')
+  access.onstatechange!()
+  expect(isDown()).toBe(false)
+  one.send(0xb0, 64, 127)
+  one.send(0xb0, 121, 0)
+  expect(isDown()).toBe(false)
+})
+
+test('a recording contains the pedal', async () => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 30))
+  midiState.setPedal(true)
+  const stop = record(midiState)
+  midiState.press(60, 80)
+  await wait()
+  midiState.release(60)
+  await wait()
+  midiState.setPedal(false)
+  await wait()
+  midiState.press(62, 80)
+  await wait()
+  midiState.release(62)
+  const [first, second] = parseMidi(stop()!).notes
+  expect(first.ringUntil).toBeGreaterThan(first.time + first.duration)
+  expect(first.ringUntil).toBeLessThan(second.time)
+  expect(first.velocity).toBeCloseTo(80, -1)
+  expect(second.ringUntil).toBeUndefined()
 })

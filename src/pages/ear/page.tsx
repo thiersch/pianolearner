@@ -18,7 +18,7 @@ import midiState from '@/features/midi'
 import { usePersistedState } from '@/features/persist'
 import { savePracticeDay } from '@/features/session'
 import { getBreakKey } from '@/features/session/hands-free'
-import { useSynth } from '@/features/synth'
+import { useKeySound, useSynth } from '@/features/synth'
 import { useEventListener, useWakeLock } from '@/hooks'
 import type { MidiStateEvent } from '@/types'
 import { useEffect, useRef, useState } from 'react'
@@ -43,7 +43,9 @@ export default function EarPage() {
     roundRef.current = round
     setRound_(round)
   }
-  const sound = useQuestionSound(synth)
+  const keySound = useKeySound(synth)
+  // Keys held by the pedal would mix with the question, or cut off its notes when they end.
+  const sound = useQuestionSound(synth, () => keySound.stopAll())
   const soundRef = useRef(sound)
   useEffect(() => {
     soundRef.current = sound
@@ -73,8 +75,7 @@ export default function EarPage() {
       const before = roundRef.current
       const isPlaying = before && !before.isFinished
       if (type === 'up') {
-        // The question may be playing the same note.
-        if (!soundRef.current.sounding.current.has(note)) synth.stopNote(note)
+        keySound.release(note)
         return
       }
       if (isPlaying && soundRef.current.isPlayingRef.current) return
@@ -82,7 +83,7 @@ export default function EarPage() {
         listenAgainRef.current()
         return
       }
-      synth.playNote(note, velocity)
+      keySound.press(note, velocity)
       if (!isPlaying) return
       const oldProgress = loadEarProgress()
       const next = playEarKey(before, oldProgress, note, Date.now(), Math.random)
@@ -99,7 +100,7 @@ export default function EarPage() {
     }
     midiState.subscribe(handleMidiEvent)
     return () => midiState.unsubscribe(handleMidiEvent)
-  }, [synth])
+  }, [keySound])
 
   const isPlaying = round !== undefined && !round.isFinished
   useWakeLock()

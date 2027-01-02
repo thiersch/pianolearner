@@ -6,8 +6,8 @@ const NOTE_MS = 700
 const CHORD_MS = 1600
 const VELOCITY = 80
 
-/** Plays questions. Keys should be ignored while it's playing. */
-export function useQuestionSound(synth: Synth) {
+/** Plays questions. Keys should be ignored while it's playing, and silenced in `onStart`. */
+export function useQuestionSound(synth: Synth, onStart: () => void) {
   const [isPlaying, setPlaying] = useState(false)
   const isPlayingRef = useRef(false)
   /** The notes of the question that sound right now. */
@@ -34,6 +34,7 @@ export function useQuestionSound(synth: Synth) {
     stop()
     const timeouts: ReturnType<typeof setTimeout>[] = []
     const at = (ms: number, action: () => void) => timeouts.push(setTimeout(action, delay + ms))
+    at(0, onStart)
     notes.forEach((note, i) => {
       const start = isChord ? 0 : i * NOTE_MS
       at(start, () => startNote(note))
@@ -51,5 +52,5 @@ export function useQuestionSound(synth: Synth) {
   // Nothing may go on sounding after leaving the page.
   useEffect(() => () => stopRef.current(), [])
 
-  return { isPlaying, isPlayingRef, sounding, play, stop }
+  return { isPlaying, isPlayingRef, play, stop }
 }
