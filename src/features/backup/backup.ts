@@ -7,6 +7,11 @@ import {
 } from '@/features/persist/song-settings'
 import { mergeProgress, parseProgress, PROGRESS_KEY } from '@/features/progress'
 import { DAYS_KEY, mergeDays, parseDays } from '@/features/session'
+import {
+  mergeSongsProgress,
+  parseSongsProgress,
+  SONGS_PROGRESS_KEY,
+} from '@/features/song-progress'
 
 const APP = 'pianolearner'
 /** Raise it only if older versions of the app would misread the file, not for additional keys. */
@@ -70,6 +75,7 @@ const SECTIONS = [
   section(PROGRESS_KEY, parseProgress, mergeProgress),
   section(DAYS_KEY, parseDays, mergeDays),
   songSettings,
+  section(SONGS_PROGRESS_KEY, parseSongsProgress, mergeSongsProgress),
 ]
 
 export type Store = {

@@ -11,7 +11,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 3. Tägliche Übungseinheit
 - [x] 4. Rhythmus-Auswertung
 - [x] 5. Gleichmäßiger Anschlag
-- [ ] 6. Fortschritt für Lieder
+- [x] 6. Fortschritt für Lieder
+- [ ] 6b. Finger wahlweise von 0 bis 4 zählen
 - [ ] 7. Noten lesen lernen
 - [ ] 8. Deutsche Oberfläche
 - [ ] 9. Soundfonts als reine Daten
@@ -121,6 +122,18 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 
 **Fertig, wenn:** Nach einem Durchgang mit Fehlern die richtigen Takte vorgeschlagen werden und nach sauberen wieder verschwinden.
 
+### 6b. Finger wahlweise von 0 bis 4 zählen
+
+**Ziel:** Ein globaler Schalter zeigt die Finger aller Übungen als 0 bis 4 (0 = Daumen) statt 1 bis 5. Voreinstellung bleibt 1 bis 5.
+
+- Wunsch des Nutzers vom 02.01.2027. Gilt für die ganze App, nicht je Übung oder Song: Schlüssel im localStorage, Schalter auf der Übungsseite und in den Einstellungen der Spielseite.
+- Nur die Anzeige ändern. Intern, in gespeicherten Fingersätzen (`fingerOverrides`, `practiceFingers`) und in der Sicherung bleibt es bei 1 bis 5. Eine Funktion an einer Stelle (Vorschlag: `src/features/fingering`), die alle Anzeigen benutzen.
+- Sichtbare Nummern: `falling-notes.ts`, `sheet.ts`, `FingerLegend.tsx`, `ScoreView.tsx` (Auswahl), `musicxml.ts` (Notenblatt), `SettingsPanel.tsx`, `SummaryModal.tsx`, Fingerliste in `src/pages/exercises/page.tsx`.
+- Auch Texte nennen Nummern: Titel, Beschreibungen und Hinweise in `exercises.ts` und `describeSkill` in `src/features/summary/index.ts`. Diese nicht blind ersetzen, dort stehen auch andere Zahlen.
+- Auch für Lieder anwenden, sonst bedeutet dieselbe Zahl auf zwei Seiten Verschiedenes. Vor Schritt 8 erledigen, damit die Übersetzung die Nummern gleich einsetzt.
+
+**Fertig, wenn:** Nach dem Umschalten nirgends mehr eine Nummer nach der alten Zählung steht, ein korrigierter Fingersatz derselbe Finger bleibt und die Einstellung ein Neuladen übersteht.
+
 ### 7. Noten lesen lernen
 
 **Ziel:** Eine Note erscheint, man spielt die Taste. Schwierige Noten kommen öfter.
@@ -197,4 +210,11 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Mindestens 16 Noten insgesamt und 4 je Finger, sonst keine Aussage. In den kürzesten Übungen fehlen dafür einzelne Finger (Daumen, kleiner Finger).
   - Beim Anschlag braucht jede Hand mindestens 4 verschiedene Stärken, sonst gilt das Keyboard als ohne Dynamik.
   - Die Schwellen sind nur mit simulierten Noten geprüft. In Liedern kann ein lauterer Finger gewollt sein (Melodie), der Text beschreibt deshalb nur.
+- **Schritt 6:** `src/features/song-progress` (Logik in `song-progress.ts`), Anzeige in `PracticeHint.tsx`, `SummaryModal.tsx` und als Marke in der Liederliste.
+  - Je Takt und Hand ein Anteil Fehler, getrennt nach „beide Hände“ und „einzeln“, der neueste Durchgang zählt zur Hälfte. Schwierig ab 20 %. Übungen sind ausgenommen, sie haben ihren eigenen Fortschritt.
+  - Ein Fehler gilt erst als behoben, wenn es im selben Tempo klappt. Langsamere saubere Durchgänge ändern nichts, der Wartemodus zählt als Tempo 0.
+  - Gewertet werden Durchgänge bis zum Ende und Schleifen mit automatischem Tempo (`Player.finishedPass`). Abgebrochene Durchgänge und Schleifen ohne automatisches Tempo zählen nicht, ebenso das Üben einzelner Finger.
+  - Takte vor der ersten und nach der letzten gespielten Taste einer Hand werden ausgelassen, dort hat man nur zugehört.
+  - Auf der Spielseite startet `setStartRequest` die Wiedergabe erst, wenn neue Einstellungen im `Player` angekommen sind.
+  - Die tägliche Einheit wählt ihr Lied weiterhin ohne Rücksicht auf schwierige Takte.
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

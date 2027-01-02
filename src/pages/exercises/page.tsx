@@ -254,9 +254,9 @@ function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
       <h3 className="text-lg font-medium text-gray-900">Back up or move your data</h3>
       <p className="mt-1 text-sm text-gray-600">
         Save your progress and the settings of your songs, including corrected fingers, as a file
-        and load it on another device. What is newer wins, and corrected fingers of both are kept.
-        Songs from your own folders are recognized by their file name, but the files themselves
-        aren't included.
+        and load it on another device. This includes the hard measures of songs. What is newer wins,
+        and corrected fingers of both are kept. Songs from your own folders are recognized by their
+        file name, but the files themselves aren't included.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button

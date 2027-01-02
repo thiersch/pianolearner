@@ -78,6 +78,22 @@ describe('backup', () => {
   })
 })
 
+describe('the progress of songs in the backup', () => {
+  it('is restored', () => {
+    const songs = {
+      'ode-to-joy.mid': {
+        lastPlayed: 1,
+        measures: { 3: { together: { left: { mistakes: 0.5, speed: 1 } } } },
+      },
+    }
+    const from = createStore()
+    from.set('songs/progress', songs)
+    const store = createStore()
+    expect(restoreBackup(createBackup(from, NOW), store)).toBe('restored')
+    expect(store.get('songs/progress')).toEqual(songs)
+  })
+})
+
 describe('song settings in the backup', () => {
   const song = 'ode-to-joy.mid/settings'
   const track = { track: { name: 'Piano' }, hand: 'left', sound: true, instrument: 'violin' }

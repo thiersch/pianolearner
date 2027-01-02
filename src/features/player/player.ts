@@ -71,6 +71,9 @@ export type Attempt = {
   wrong: Map<SongNote, number>
   wrongKeys: number
 }
+/** What happened in a pass through the loop with automatic tempo. */
+export type LoopPass = Pick<Attempt, 'missed' | 'wrong'> & { played: SongNote[]; speed: number }
+
 const createAttempt = (): Attempt => ({
   played: new Set(),
   missed: new Set(),
@@ -143,6 +146,8 @@ export class Player {
   autoTempo = false
   /** The result of the latest pass. */
   tempoChange: PrimitiveAtom<TempoChange | null> = atom<TempoChange | null>(null)
+  /** The latest pass. Missing if it didn't count. */
+  finishedPass: PrimitiveAtom<LoopPass | null> = atom<LoopPass | null>(null)
   /** The speed at the start of the pass. Null if the pass doesn't count, e.g. after seeking. */
   passSpeed: number | null = null
   /** Keys that were pressed shortly before a pass, by their midi note. */
@@ -359,6 +364,7 @@ export class Player {
     const accuracy = Math.floor((100 * correct) / notes.length)
     const to = getNextSpeed(speed, accuracy)
     this.store.set(this.tempoChange, { accuracy, from: speed, to })
+    this.store.set(this.finishedPass, { played: notes, missed, wrong, speed })
     this.setBpmModifier(to)
   }
 
@@ -881,6 +887,7 @@ export class Player {
   resetStats_() {
     this.resetAttempt_()
     this.store.set(this.tempoChange, null)
+    this.store.set(this.finishedPass, null)
     this.hitNotes.clear()
     this.missedNotes.clear()
     this.store.set(this.score.good, 0)

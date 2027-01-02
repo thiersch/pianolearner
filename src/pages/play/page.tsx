@@ -26,6 +26,16 @@ import {
   type Session,
 } from '@/features/session'
 import {
+  getNextStep,
+  getPracticeStep,
+  getStepRange,
+  isStepDone,
+  loadSongsProgress,
+  savePass,
+  type PracticeStep,
+  type SongProgress,
+} from '@/features/song-progress'
+import {
   getDefaultSongSettings,
   getHandSettings,
   getSongSettings,
@@ -42,7 +52,7 @@ import {
   useWakeLock,
 } from '@/hooks'
 import { MidiStateEvent, SongConfig, SongNote, SongSource, VisualizationMode } from '@/types'
-import { round } from '@/utils'
+import { getHands, round } from '@/utils'
 import * as RadixToast from '@radix-ui/react-toast'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
@@ -52,6 +62,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { SettingsPanel, TopBar } from './components'
 import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
+import { PracticeHint } from './components/PracticeHint'
 import { StatsPopup } from './components/StatsPopup'
 import { SummaryModal } from './components/SummaryModal'
 import { TempoNotice } from './components/TempoNotice'
@@ -242,6 +253,63 @@ function PlaySong() {
     setAdvice(isComplete ? saveRun(exercise.id, run) : undefined)
   }, [exercise, song, summary, finishedAttempt, speed, waiting])
 
+  // Remembers which measures of a song are hard. Exercises have their own progress.
+  const hasSongProgress = !exercise && !isRecording && (source === 'builtin' || source === 'local')
+  const [songProgress, setSongProgress] = useState<SongProgress | undefined>(
+    () => loadSongsProgress()[settingsId],
+  )
+  const finishedPass = useAtomValue(player.finishedPass)
+  const recordedPasses = useRef(new WeakSet<object>())
+  useEffect(() => {
+    // A complete run, or a pass through the loop which has its own tempo.
+    const pass = finishedAttempt ? { ...finishedAttempt, speed } : finishedPass
+    const key = finishedAttempt ?? finishedPass
+    if (!hasSongProgress || !pass || !key || recordedPasses.current.has(key)) return
+    recordedPasses.current.add(key)
+    // When practicing fingers, the app plays most of the notes.
+    if (practiceNotes || hand === 'none') return
+    const tracksOfHands = getHands({ tracks } as SongConfig)
+    setSongProgress(savePass(settingsId, { ...pass, hand, waiting }, tracksOfHands))
+  }, [
+    hasSongProgress,
+    finishedAttempt,
+    finishedPass,
+    practiceNotes,
+    settingsId,
+    tracks,
+    hand,
+    speed,
+    waiting,
+  ])
+
+  const [startedStep, setStartedStep] = useState<PracticeStep>()
+  const [isHintClosed, setHintClosed] = useState(false)
+  const loopRange = songConfig.loop?.range
+  const { currentStep, isCurrentStepDone, nextStep } = useMemo(() => {
+    if (!song || !hasSongProgress || !songProgress) return {}
+    const tracksOfHands = getHands({ tracks } as SongConfig)
+    // Until the user changes the loop or the hand
+    const range = startedStep && getStepRange(startedStep, song)
+    const isCurrent =
+      isLooping &&
+      startedStep?.hand === hand &&
+      range?.start === loopRange?.start &&
+      range?.end === loopRange?.end
+    const currentStep = isCurrent ? startedStep : undefined
+    return {
+      currentStep,
+      isCurrentStepDone: !!currentStep && isStepDone(songProgress, currentStep),
+      nextStep: currentStep
+        ? getNextStep(songProgress, currentStep, song, tracksOfHands)
+        : getPracticeStep(songProgress, song, tracksOfHands),
+    }
+  }, [song, hasSongProgress, songProgress, tracks, startedStep, isLooping, hand, loopRange])
+  const isStopped = !playerState.playing && !playerState.countingDown
+  const isHintVisible =
+    !isHintClosed &&
+    !summary &&
+    (currentStep ? isCurrentStepDone : isStopped && !isLooping && !!nextStep)
+
   // The daily session, if this is its current part.
   const [session, setSession] = useState(loadSession)
   const currentPart = session && getCurrentPart(session)
@@ -319,6 +387,14 @@ function PlaySong() {
       player.setRange(undefined)
     }
   }, [loopConfig, player])
+
+  // Starts only after the effects above have applied the new settings to the player.
+  const [startRequest, setStartRequest] = useState(0)
+  useEffect(() => {
+    if (startRequest === 0) return
+    player.restart()
+    player.play()
+  }, [startRequest, player])
 
   useOnUnmount(() => player.stop())
 
@@ -502,6 +578,38 @@ function PlaySong() {
     player.play()
   }
 
+  const handlePracticeStep = (step: PracticeStep) => {
+    const range = song && getStepRange(step, song)
+    if (!range) return
+    player.pause()
+    player.setBpmModifier(step.speed)
+    changeSongConfig({
+      ...songConfig,
+      left: step.hand !== 'right',
+      right: step.hand !== 'left',
+      waiting: false,
+      autoTempo: true,
+      practiceFingers: [],
+      loop: { enabled: true, range },
+    })
+    setStartedStep(step)
+    setHintClosed(false)
+    setStartRequest((count) => count + 1)
+  }
+
+  const handlePlaySong = () => {
+    player.pause()
+    player.setBpmModifier(startedStep?.targetSpeed ?? 1)
+    changeSongConfig({
+      ...songConfig,
+      left: true,
+      right: true,
+      loop: { ...loopConfig, enabled: false },
+    })
+    setStartedStep(undefined)
+    setStartRequest((count) => count + 1)
+  }
+
   const handleFingerChange = (note: SongNote, finger: Finger | undefined) => {
     const fingerOverrides = { ...songConfig.fingerOverrides }
     if (finger) {
@@ -600,6 +708,15 @@ function PlaySong() {
             </div>
           )}
           {!isRecording && <TempoNotice />}
+          {isHintVisible && (
+            <PracticeHint
+              done={currentStep}
+              next={nextStep}
+              onPractice={handlePracticeStep}
+              onPlaySong={handlePlaySong}
+              onClose={() => setHintClosed(true)}
+            />
+          )}
           {!isRecording && isSettingsOpen ? (
             <div className="absolute top-0 right-0 h-full w-[360px] border-l border-[#2b2a33] bg-[#121016] shadow-2xl">
               <SettingsPanel
@@ -673,6 +790,8 @@ function PlaySong() {
               onRepeatFaster={() => handleRepeat(Math.min(1, speed + 0.2))}
               onRepeatWithoutWaiting={handleRepeatWithoutWaiting}
               onPracticePassage={handlePracticePassage}
+              practiceStep={nextStep}
+              onPracticeStep={handlePracticeStep}
             />
           )}
           <Toast

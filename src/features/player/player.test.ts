@@ -220,6 +220,19 @@ describe('the automatic tempo', () => {
     expect(getSpeed()).toBe(0.5)
   })
 
+  it('tells which notes of the pass went wrong', async () => {
+    const { player, notes, pass } = await setupLoop()
+    pass((note, i) => (i === 2 ? undefined : note.midiNote))
+    const first = player.store.get(player.finishedPass)!
+    expect(first.speed).toBe(0.6)
+    expect(first.played).toEqual(notes)
+    expect([...first.missed]).toEqual([notes[2]])
+    pass(right)
+    // The previous result must not change.
+    expect(first.missed.size).toBe(1)
+    expect(player.store.get(player.finishedPass)!.missed.size).toBe(0)
+  })
+
   it('reports a clean pass at full tempo', async () => {
     const { pass, getChange } = await setupLoop({ speed: 1 })
     pass(right)

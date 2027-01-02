@@ -1,3 +1,5 @@
+import { getSettingsId } from '@/features/persist'
+import { getSongStatus, loadSongsProgress, type SongStatus } from '@/features/song-progress'
 import { ChevronDown } from '@/icons'
 import { SongMetadata } from '@/types'
 import { formatTime } from '@/utils'
@@ -18,6 +20,33 @@ type SortState = {
   direction: 'ascending' | 'descending'
 }
 
+function describeStatus(status: SongStatus): string {
+  switch (status.type) {
+    case 'hard':
+      return `${status.measures} hard ${status.measures === 1 ? 'measure' : 'measures'}`
+    case 'hands-alone':
+      return 'Hands alone work'
+    case 'good':
+      if (status.speed === 0) return 'Notes work, not yet in time'
+      return status.speed < 1
+        ? `Going well at ${Math.round(status.speed * 100)}% tempo`
+        : 'Going well'
+  }
+}
+
+function StatusBadge({ status }: { status: SongStatus }) {
+  return (
+    <span
+      className={clsx(
+        'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+        status.type === 'hard' ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-green-900',
+      )}
+    >
+      {describeStatus(status)}
+    </span>
+  )
+}
+
 export default function Table({ rows, search, onSelectRow }: SongsTableProps) {
   const { contains } = useFilter({ sensitivity: 'base' })
   const collator = useCollator({ numeric: true, sensitivity: 'base' })
@@ -25,6 +54,12 @@ export default function Table({ rows, search, onSelectRow }: SongsTableProps) {
     column: 'duration',
     direction: 'ascending',
   })
+
+  const [progress] = useState(loadSongsProgress)
+  const getStatus = ({ id, source }: SongMetadata) => {
+    const own = progress[getSettingsId(id, source)]
+    return own && getSongStatus(own)
+  }
 
   const filtered = useMemo(() => {
     if (!search) return rows
@@ -113,23 +148,31 @@ export default function Table({ rows, search, onSelectRow }: SongsTableProps) {
             items={sorted}
             renderEmptyState={() => <div className="p-5 text-2xl">No results</div>}
           >
-            {(item) => (
-              <Row
-                id={item.id}
-                className="table w-full table-fixed cursor-pointer text-gray-900 hover:bg-violet-50"
-                onAction={() => onSelectRow(item.id)}
-              >
-                <Cell className="border-b border-gray-200 px-4 py-2">
-                  <span className="block truncate whitespace-nowrap">{item.title}</span>
-                </Cell>
-                <Cell
-                  className="border-b border-gray-200 px-4 py-2 text-right text-gray-500"
-                  style={{ paddingRight: 'calc(1rem + var(--sort-icon-gap))' }}
+            {(item) => {
+              const status = getStatus(item)
+              return (
+                <Row
+                  id={item.id}
+                  className="table w-full table-fixed cursor-pointer text-gray-900 hover:bg-violet-50"
+                  onAction={() => onSelectRow(item.id)}
                 >
-                  {formatTime(Number(item.duration))}
-                </Cell>
-              </Row>
-            )}
+                  <Cell className="border-b border-gray-200 px-4 py-2">
+                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+                      <span className="block max-w-full truncate whitespace-nowrap">
+                        {item.title}
+                      </span>
+                      {status && <StatusBadge status={status} />}
+                    </div>
+                  </Cell>
+                  <Cell
+                    className="border-b border-gray-200 px-4 py-2 text-right text-gray-500"
+                    style={{ paddingRight: 'calc(1rem + var(--sort-icon-gap))' }}
+                  >
+                    {formatTime(Number(item.duration))}
+                  </Cell>
+                </Row>
+              )
+            }}
           </TableBody>
         </RacTable>
       </div>

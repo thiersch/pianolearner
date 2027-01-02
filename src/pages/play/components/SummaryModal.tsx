@@ -9,6 +9,7 @@ import {
 } from '@/features/fingering'
 import { usePersistedState } from '@/features/persist'
 import { CLEAN_ACCURACY, type Advice } from '@/features/progress'
+import type { PracticeStep } from '@/features/song-progress'
 import {
   getAccuracy,
   type PracticeSummary,
@@ -16,6 +17,7 @@ import {
   type TouchFinding,
 } from '@/features/summary'
 import { useNavigate } from 'react-router'
+import { describeMeasures, getStepLabel } from './PracticeHint'
 
 type SessionStep = {
   part: number
@@ -39,6 +41,9 @@ type SummaryModalProps = {
   onRepeatFaster: () => void
   onRepeatWithoutWaiting: () => void
   onPracticePassage: (from: number, to: number) => void
+  /** The hardest measures of a song, also from earlier runs. */
+  practiceStep?: PracticeStep
+  onPracticeStep: (step: PracticeStep) => void
 }
 
 function getHeadline(accuracy: number) {
@@ -60,6 +65,8 @@ export function SummaryModal({
   onRepeatFaster,
   onRepeatWithoutWaiting,
   onPracticePassage,
+  practiceStep,
+  onPracticeStep,
 }: SummaryModalProps) {
   const navigate = useNavigate()
   const [hasRandomPart] = usePersistedState('exercises/random-part', false)
@@ -160,6 +167,20 @@ export function SummaryModal({
           )}
         </div>
 
+        {practiceStep && (
+          <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
+            <h3 className="font-medium text-violet-900">Hard measures</h3>
+            <p className="mt-1">
+              {describeMeasures(practiceStep)} didn't go well yet.
+              {practiceStep.hand !== 'both' && ' Start with one hand.'} The tempo rises when it
+              works.
+            </p>
+            <TipButton onClick={() => onPracticeStep(practiceStep)}>
+              {getStepLabel(practiceStep)}
+            </TipButton>
+          </div>
+        )}
+
         {session && (
           <div className="rounded-lg border border-violet-200 p-4 text-sm text-gray-800">
             <h3 className="font-medium text-violet-900">
@@ -185,7 +206,7 @@ export function SummaryModal({
           {recommendation && canSlowDown && (
             <ActionButton onClick={onRepeatSlower}>Again, slower</ActionButton>
           )}
-          {passage && (
+          {passage && !practiceStep && (
             <ActionButton onClick={() => onPracticePassage(passage.from, passage.to)}>
               {passage.from === passage.to
                 ? `Loop measure ${passage.from}`
