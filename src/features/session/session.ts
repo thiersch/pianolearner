@@ -5,6 +5,7 @@ import {
   withRandomPart,
   type Exercise,
 } from '@/features/exercises'
+import { getSettingsId } from '@/features/persist/song-settings'
 import {
   getLeastRecentlyPlayed,
   getNextExercise,
@@ -13,6 +14,7 @@ import {
   type Progress,
 } from '@/features/progress'
 import { getSuggestedLevel, type ReadingProgress } from '@/features/reading'
+import { getSongStatus, type SongsProgress } from '@/features/song-progress/song-progress'
 import type { SongMetadata } from '@/types'
 import { getDay } from './days'
 
@@ -56,6 +58,9 @@ const EASY_SONGS = 3
 /** So many mastered exercises make the next song available. */
 const EXERCISES_PER_SONG = 6
 
+/** If only one song has hard measures, every so many days there is another one. */
+const DAYS_PER_OTHER_SONG = 3
+
 const REVIEWS: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 3 }
 const REVIEW_SECONDS = 90
 /** Rounds of reading notes. */
@@ -70,15 +75,41 @@ const MAX_RUNS = 8
 const EXTRA_REVIEWS = 2
 const MAX_BREAK = 12 * 60 * 60 * 1000
 
-/** Another song every day, out of more and more of them. */
-export function pickSong(songs: SessionSong[], progress: Progress, now: number) {
+/** How many measures of the song went wrong so far. */
+export function countHardMeasures(
+  songsProgress: SongsProgress,
+  { id, source }: Pick<SessionSong, 'id' | 'source'>,
+): number {
+  const own = songsProgress[getSettingsId(id, source)]
+  const status = own && getSongStatus(own)
+  return status?.type === 'hard' ? status.measures : 0
+}
+
+/**
+ * Another song every day: one with hard measures if there is any, whether it's built in or not.
+ * Otherwise one out of a list that grows with the progress.
+ */
+export function pickSong<T extends SessionSong>(
+  songs: T[],
+  progress: Progress,
+  songsProgress: SongsProgress,
+  now: number,
+): T | undefined {
   const mastered = Object.values(progress).filter((own) => own.mastered).length
   const available = SONGS.flatMap((id) =>
     songs.filter((song) => song.source === 'builtin' && song.id === id),
   ).slice(0, EASY_SONGS + Math.floor(mastered / EXERCISES_PER_SONG))
   const [year, month, day] = getDay(now).split('-').map(Number)
   const dayNumber = Date.UTC(year, month - 1, day) / (24 * 60 * 60 * 1000)
-  return available.length > 0 ? available[dayNumber % available.length] : undefined
+  const pick = (from: T[], turn: number): T | undefined => from[turn % from.length]
+
+  const hard = songs.filter((song) => countHardMeasures(songsProgress, song) > 0)
+  if (hard.length === 0) return pick(available, dayNumber)
+  if (hard.length === 1 && dayNumber % DAYS_PER_OTHER_SONG === 0) {
+    const others = available.filter((song) => song !== hard[0])
+    return pick(others, dayNumber / DAYS_PER_OTHER_SONG) ?? hard[0]
+  }
+  return pick(hard, dayNumber)
 }
 
 type SessionOptions = {

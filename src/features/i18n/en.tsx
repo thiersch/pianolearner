@@ -236,7 +236,9 @@ export const en = {
     minutes: (minutes: number) => `${minutes} minutes`,
     withReading: 'With reading notes',
     song: 'Song at the end',
-    anySong: 'A different one every day',
+    anySong: 'Picked for you',
+    today: (title: string) => `Today: ${title}`,
+    hardMeasures: (count: number) => `${plural(count, 'hard measure', 'hard measures')} left`,
     kinds: {
       review: 'Refresh',
       current: 'Practice',

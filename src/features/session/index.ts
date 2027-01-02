@@ -4,6 +4,7 @@ import { isSessionCurrent, type Session } from './session'
 
 export { mergeDays, parseDays } from './days'
 export {
+  countHardMeasures,
   countRun,
   createSession,
   getCurrentPart,

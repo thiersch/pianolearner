@@ -7,6 +7,7 @@ import { usePersistedState } from '@/features/persist'
 import type { Progress } from '@/features/progress'
 import { loadReadingProgress, READING_LEVELS } from '@/features/reading'
 import {
+  countHardMeasures,
   createSession,
   getCurrentPart,
   getPartPath,
@@ -18,6 +19,7 @@ import {
   type SessionMinutes,
   type SessionPart,
 } from '@/features/session'
+import { loadSongsProgress } from '@/features/song-progress'
 import type { SongMetadata } from '@/types'
 import { getKey } from '@/utils'
 import { Link } from 'react-router'
@@ -69,10 +71,12 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
   const getSongKey = (song: SongMetadata) => getKey(song.id, song.source)
   // The song may be gone, e.g. if its folder was removed.
   const chosen = songs.find((song) => getSongKey(song) === songKey)
+  const pick = (now: number) => pickSong(songs, progress, loadSongsProgress(), now)
+  const song = chosen ?? pick(Date.now())
 
   const start = (minutes: SessionMinutes) => {
     const now = Date.now()
-    const song = chosen ?? pickSong(songs, progress, now)
+    const song = chosen ?? pick(now)
     const reading = hasReading ? loadReadingProgress() : undefined
     onChange(createSession({ progress, now, minutes, song, reading, hasRandomPart }))
   }
@@ -105,6 +109,12 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
           ))}
         </select>
       </label>
+      {song && (
+        <p className="mt-2 text-sm text-gray-600">
+          {!chosen && texts.session.today(song.title)}
+          <HardMeasures song={song} />
+        </p>
+      )}
     </>
   )
 }
@@ -137,6 +147,7 @@ function RunningSession({
               {i < session.index ? '✓' : `${i + 1}.`}
             </span>
             {texts.session.kinds[part.kind]}: <PartTitle part={part} />
+            {part.kind === 'song' && <HardMeasures song={part} />}
             <span className="ml-2 font-normal text-gray-500">
               {part.runsDone > 0
                 ? texts.session.runs(part.runsDone, part.runs)
@@ -192,6 +203,18 @@ function FinishedSession({ session, onClose }: { session: Session; onClose: () =
         {texts.session.new}
       </button>
     </>
+  )
+}
+
+/** Why the song is a good choice, if measures of it are still hard. */
+function HardMeasures({ song }: { song: Pick<SongMetadata, 'id' | 'source'> }) {
+  const texts = useTexts()
+  const measures = countHardMeasures(loadSongsProgress(), song)
+  if (measures === 0) return null
+  return (
+    <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-900">
+      {texts.session.hardMeasures(measures)}
+    </span>
   )
 }
 

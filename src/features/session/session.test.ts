@@ -1,8 +1,10 @@
 import { getExercise } from '@/features/exercises'
 import { PRACTICE_PATHS, type ExerciseProgress, type Progress } from '@/features/progress'
+import type { SongProgress } from '@/features/song-progress'
 import manifest from '@/manifest.json'
 import { getDay, getStreak, parseDays } from './days'
 import {
+  countHardMeasures,
   countRun,
   createSession,
   getCurrentPart,
@@ -122,11 +124,57 @@ describe('session', () => {
 
   it('picks an easy song first, another one every day, and more with progress', () => {
     const pick = (progress: Progress) =>
-      new Set(Array.from({ length: 60 }, (_, i) => pickSong(songs, progress, NOW + i * DAY)?.id))
+      new Set(
+        Array.from({ length: 60 }, (_, i) => pickSong(songs, progress, {}, NOW + i * DAY)?.id),
+      )
     expect(pick({}).size).toBe(3)
     expect(pick(allMastered(1)).size).toBeGreaterThan(8)
     expect([...pick(allMastered(1))].some((id) => !id || getExercise(id))).toBe(false)
-    expect(pickSong([], {}, NOW)).toBeUndefined()
+    expect(pickSong([], {}, {}, NOW)).toBeUndefined()
+  })
+
+  describe('with songs that were played', () => {
+    const withMistakes = (...mistakes: number[]): SongProgress => ({
+      lastPlayed: NOW,
+      measures: Object.fromEntries(
+        mistakes.map((mistakes, i) => [i + 1, { together: { right: { mistakes, speed: 1 } } }]),
+      ),
+    })
+    const local: SessionSong = { id: 'folder/my song.mid', source: 'local', duration: 60 }
+    const pickDays = (songsProgress: Record<string, SongProgress>, from = [...songs, local]) =>
+      Array.from({ length: 60 }, (_, i) => pickSong(from, {}, songsProgress, NOW + i * DAY)!.id)
+    const count = (ids: string[], id: string) => ids.filter((own) => own === id).length
+
+    it('takes turns with the songs that have hard measures', () => {
+      const ids = pickDays({
+        'fur-elise.mid': withMistakes(0.5, 0),
+        'local/my song.mid': withMistakes(1, 1),
+        'ode-to-joy.mid': withMistakes(0, 0.1),
+      })
+      expect(count(ids, 'fur-elise.mid')).toBe(30)
+      expect(count(ids, local.id)).toBe(30)
+    })
+
+    it('picks a single hard song on most days, but not every day', () => {
+      for (const id of ['fur-elise.mid', 'ode-to-joy.mid']) {
+        const ids = pickDays({ [id]: withMistakes(0.5) })
+        expect(count(ids, id)).toBe(40)
+        expect(new Set(ids).size).toBe(id === 'ode-to-joy.mid' ? 3 : 4)
+      }
+      expect(new Set(pickDays({ 'local/my song.mid': withMistakes(1) }, [local])).size).toBe(1)
+    })
+
+    it('picks as usual if nothing is hard or the song is gone', () => {
+      const usual = pickDays({})
+      expect(pickDays({ 'fur-elise.mid': withMistakes(0, 0.1) })).toEqual(usual)
+      expect(pickDays({ 'local/other.mid': withMistakes(1) })).toEqual(usual)
+    })
+
+    it('counts the hard measures', () => {
+      const progress = { 'local/my song.mid': withMistakes(1, 0, 0.3) }
+      expect(countHardMeasures(progress, local)).toBe(2)
+      expect(countHardMeasures(progress, song)).toBe(0)
+    })
   })
 })
 

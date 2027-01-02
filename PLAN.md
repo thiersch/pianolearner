@@ -19,7 +19,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 10. Offline nutzen
 - [x] 11. Übungen für die schwarzen Tasten
 - [x] 12. Notenlesen in der täglichen Einheit
-- [ ] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
+- [x] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
 - [ ] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
 
 ## Ablauf pro Sitzung
@@ -323,3 +323,8 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - **Build mit `BASE_PATH` lokal:** In Git Bash `MSYS_NO_PATHCONV=1` voranstellen, sonst wird aus `/pianolearner/` ein Windows-Pfad und der Build bricht mit 404 ab.
 - **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. VirusTotal meldet laut Nutzer nichts. Seit Schritt 9 sind die Klangdateien reine Daten, das Instrument ist wieder da und Defender meldete beim Herunterladen und Bauen nichts.
+- **Schritt 13:** `pickSong` nimmt den Liederfortschritt entgegen, `countHardMeasures` (beide in `session.ts`) zählt die schwierigen Takte eines Lieds.
+  - Berücksichtigt werden alle Lieder der Liederliste, die schwierige Takte haben, auch lokale und solche außerhalb von `SONGS`. Bei mehreren wechseln sie täglich. Bei nur einem kommt jeden dritten Tag ein anderes aus der üblichen Auswahl.
+  - Wie schwer ein Lied insgesamt ist, spielt keine Rolle: Auch ein viel zu schweres, einmal versuchtes Lied wird vorgeschlagen. Abhilfe ist bisher nur ein fest gewähltes Lied.
+  - Die Karte zeigt schon vor dem Start das Lied des Tages. Die Marke „noch 3 schwierige Takte“ wird bei jedem Anzeigen neu berechnet und nicht in der Einheit gespeichert.
+  - Der Hinweis auf schwierige Takte erscheint auch in der Einheit. Durchgänge in der Schleife zählen dort weiterhin nicht: Wer nur schwierige Takte übt, sieht den Teil als „übersprungen“ und bekommt keinen Übungstag. Für Schritt 14 bedenken.

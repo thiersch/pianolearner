@@ -217,7 +217,9 @@ export const de: Texts = {
     minutes: (minutes) => `${minutes} Minuten`,
     withReading: 'Mit Notenlesen',
     song: 'Lied zum Schluss',
-    anySong: 'Jeden Tag ein anderes',
+    anySong: 'Passend ausgewählt',
+    today: (title) => `Heute: ${title}`,
+    hardMeasures: (count) => `noch ${plural(count, 'schwieriger Takt', 'schwierige Takte')}`,
     kinds: {
       review: 'Auffrischen',
       current: 'Üben',
