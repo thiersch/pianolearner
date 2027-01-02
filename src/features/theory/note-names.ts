@@ -1,8 +1,8 @@
 import type { Language } from '@/features/i18n/language'
 import {
+  getAlter,
   getFixedDoNoteFromKey,
   getKey,
-  getNote,
   getOctave,
   type KEY_SIGNATURE,
   type NOTE_LABELS,
@@ -22,12 +22,10 @@ export function getNoteName(
   language: Language,
   keySignature: KEY_SIGNATURE = 'C',
 ): string {
-  const key = getKey(note, keySignature)
-  if (language !== 'de') return key
   // The key omits accidentals that are part of the signature, so B could also mean B♭.
-  const step = key[0]
-  const distance = (note - getNote(`${step}4`) + 120) % 12
-  return getGermanName(step, distance > 6 ? distance - 12 : distance)
+  const step = getKey(note, keySignature)[0]
+  const alter = getAlter(note, step)
+  return language === 'de' ? getGermanName(step, alter) : step + ['♭', '', '#'][alter + 1]
 }
 
 /** E.g. 'F#4' or 'Fis4' */
@@ -42,9 +40,9 @@ export function getNoteLabel(
   keySignature: KEY_SIGNATURE,
   isStepOnly = false,
 ): string {
-  const key = getKey(note, keySignature)
-  if (labels === 'fixed-do') return getFixedDoNoteFromKey(isStepOnly ? key[0] : key)
+  const name = getNoteName(note, 'en', keySignature)
+  if (labels === 'fixed-do') return getFixedDoNoteFromKey(isStepOnly ? name[0] : name)
   // In German, the accidental changes the name of the step.
   if (language === 'de') return getNoteName(note, language, keySignature)
-  return isStepOnly ? key[0] : key
+  return isStepOnly ? name[0] : name
 }

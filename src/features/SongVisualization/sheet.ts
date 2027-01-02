@@ -16,6 +16,7 @@ import {
   drawLedgerLines,
   drawMusicNote,
   drawSymbol,
+  getAccidentalSymbol,
   getNoteY,
   PLAY_NOTES_WIDTH,
 } from '../drawing/sheet'
@@ -287,9 +288,8 @@ function renderSheetNote(state: State, note: SongNote): void {
   }
 
   drawMusicNote(ctx, canvasX, canvasY, noteGradient)
-  const accidental = key.length == 2 && key[1]
-  if (accidental) {
-    const symbol = accidental === '#' ? glyphs.accidentalSharp : glyphs.accidentalFlat
+  const symbol = getAccidentalSymbol(key)
+  if (symbol) {
     const symbolX = canvasX - (STAFF_SPACE + 8)
     drawSymbol(ctx, symbol, symbolX, canvasY, STAFF_FIVE_LINES_HEIGHT * 0.8, noteGradient)
   }
@@ -372,10 +372,9 @@ function renderMidiPressedKeys(state: State, inRange: (SongNote | SongMeasure)[]
       state.coloredNotes ? `rgba(${getNoteColor(true, key[0])},1)` : 'red',
     )
 
-    // Draw accidental (sharp or flat)
-    if (key.length === 2) {
+    const accidental = getAccidentalSymbol(key)
+    if (accidental) {
       const symbolColor = state.coloredNotes ? `rgba(${getNoteColor(true, key[0])},1)` : 'black'
-      const accidental = key[1] === '#' ? glyphs.accidentalSharp : glyphs.accidentalFlat
       drawSymbol(ctx, accidental, canvasX - 24, canvasY, STAFF_FIVE_LINES_HEIGHT * 0.6, symbolColor)
     }
     if (state.noteLabels !== 'none') {

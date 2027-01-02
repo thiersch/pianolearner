@@ -17,7 +17,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 8. Deutsche Oberfläche
 - [x] 9. Soundfonts als reine Daten
 - [x] 10. Offline nutzen
-- [ ] 11. Übungen für die schwarzen Tasten
+- [x] 11. Übungen für die schwarzen Tasten
 
 ## Ablauf pro Sitzung
 
@@ -265,6 +265,15 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Eine neue Version wartet, bis der Nutzer auf „Jetzt aktualisieren“ tippt oder alle Fenster der App geschlossen waren. Beim Aktualisieren laden alle offenen Tabs neu. Auf den Spielseiten erscheint der Hinweis nicht.
   - Ein nicht gespeichertes Instrument bleibt offline stumm, ohne Meldung.
   - Der Entwicklungsserver hat keinen Service Worker. Geprüft mit Chromium am Build mit `BASE_PATH`: Server beendet, Seiten geöffnet, Übung mit Ton gespielt, geänderter Build übernommen. Auf einem echten Tablet nicht geprüft.
+- **Schritt 11:** 18 Übungen in der Gruppe „Black keys“ (`exercises.ts`), eigener Pfad `black-keys` nach den Tonleitern.
+  - Die neuen Tonleitern (A, E, H, B, Es) stehen in dieser Gruppe, nicht bei „Tonleitern“. Die Akkorde sind nach Tonarten geordnet: A, D, E und Es, As, B.
+  - Nur schwarze Tasten: Vorzeichnung Fis-Dur, damit kein Vorzeichen vor den Noten steht. „Zwischen Weiß und Schwarz“ hat die Vorzeichnung von G-Dur, sonst wechselt das Notenblatt zwischen Dis und Es.
+  - Fingersätze: Tests in `exercises.test.ts` prüfen alle Tonleitern (kein Daumen auf schwarzen Tasten) und zählen auf, wo der Daumen dort liegen darf. Auch H-Dur als Fünf-Finger-Lage gehört dazu (linker Daumen auf Fis).
+  - Zufallsteil: benutzt nur Tasten der Übung, bleibt also in der Tonart. Weiße und schwarze Tasten gelten jetzt als erreichbar, wenn sie zur Fingerzahl passen.
+  - Empfehlungen und tägliche Einheit übernehmen neue Übungen von selbst.
+  - Nebenbei behoben (`keyToNotes` in `key-signature.ts`): In der laufenden Notenansicht standen bei B-Tonarten ab B-Dur überflüssige ♭ vor den Noten, und Auflösungszeichen fehlten oder erschienen als ♭. Englische Notennamen nennen jetzt auch die Vorzeichen der Tonart (F# statt F in G-Dur).
+  - Offen: Die laufende Notenansicht schreibt den Leitton in Moll mit ♭-Vorzeichnung weiterhin als Des statt Cis (Tonleiter in d-Moll). Das Notenblatt ist richtig.
+- **Viele Tabs im Browsertest:** Ab etwa sechs offenen Spielseiten schlug das Dekodieren der Klänge fehl. Tabs nach jeder Prüfung schließen.
 - **Build mit `BASE_PATH` lokal:** In Git Bash `MSYS_NO_PATHCONV=1` voranstellen, sonst wird aus `/pianolearner/` ein Windows-Pfad und der Build bricht mit 404 ab.
 - **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. VirusTotal meldet laut Nutzer nichts. Seit Schritt 9 sind die Klangdateien reine Daten, das Instrument ist wieder da und Defender meldete beim Herunterladen und Bauen nichts.

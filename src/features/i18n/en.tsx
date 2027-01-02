@@ -37,6 +37,7 @@ const exerciseGroups: Record<ExerciseGroup, string> = {
   'Two hands together': 'Two hands together',
   'Finger strength': 'Finger strength',
   Scales: 'Scales',
+  'Black keys': 'Black keys',
   'Chords and arpeggios': 'Chords and arpeggios',
   'Hand independence': 'Hand independence',
   'Rhythms for two hands': 'Rhythms for two hands',
@@ -64,6 +65,10 @@ const paths: Record<PathId, { title: string; description: string }> = {
   scales: {
     title: 'Scales',
     description: 'Pass the thumb under, then add black keys one by one.',
+  },
+  'black-keys': {
+    title: 'Black keys',
+    description: 'From finding the black keys to scales with many sharps and flats.',
   },
   independence: {
     title: 'Independent hands',

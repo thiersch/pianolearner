@@ -1,4 +1,13 @@
-import { getNoteLabel, getNoteName, getNoteNameWithOctave } from '.'
+import {
+  getAlter,
+  getKey,
+  getKeyDetails,
+  getKeySignatures,
+  getNoteLabel,
+  getNoteName,
+  getNoteNameWithOctave,
+  type Note,
+} from '.'
 
 describe('note names', () => {
   it('are H and B in German', () => {
@@ -9,7 +18,7 @@ describe('note names', () => {
     expect(getNoteNameWithOctave(66, 'de')).toBe('Fis4')
   })
 
-  it('tell B from H in F major, where the English name omits the accidental', () => {
+  it('tell B from H in F major, where the staff omits the accidental', () => {
     expect(getNoteName(70, 'de', 'F')).toBe('B')
     expect(getNoteName(71, 'de', 'F')).toBe('H')
   })
@@ -26,5 +35,23 @@ describe('note names', () => {
     expect(getNoteLabel(61, 'alphabetical', 'en', 'C', true)).toBe('C')
     expect(getNoteLabel(61, 'fixed-do', 'de', 'C')).toBe('Do#')
     expect(getNoteLabel(70, 'alphabetical', 'de', 'F', true)).toBe('B')
+    expect(getNoteLabel(66, 'alphabetical', 'en', 'G')).toBe('F#')
+    expect(getNoteLabel(70, 'alphabetical', 'en', 'Eb')).toBe('B♭')
+    expect(getNoteLabel(70, 'alphabetical', 'en', 'Eb', true)).toBe('B')
+  })
+
+  it('have an accidental on the staff only if it is not in the signature', () => {
+    for (const key of getKeySignatures()) {
+      const { notes, type } = getKeyDetails(key)
+      const change = type === 'flat' ? -1 : 1
+      for (let note = 60; note < 72; note++) {
+        const [step, accidental] = getKey(note, key)
+        const isInSignature = notes.includes(step as Note)
+        const expected = { '#': 1, '♭': -1, '♮': 0 }[accidental] ?? (isInSignature ? change : 0)
+        expect(`${key} ${note} ${getAlter(note, step)}`).toBe(`${key} ${note} ${expected}`)
+        // A natural is only needed to cancel the signature.
+        if (accidental === '♮') expect(notes).toContain(step as Note)
+      }
+    }
   })
 })

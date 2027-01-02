@@ -35,6 +35,7 @@ export type KeyDetails = {
   notes: Note[]
 }
 
+/** Like on a staff: accidentals of the signature are omitted, and ♮ cancels them. */
 const keyToNotes: { [sig in KEY_SIGNATURE]: string[] } = {
   // Sharps
   C: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
@@ -48,12 +49,12 @@ const keyToNotes: { [sig in KEY_SIGNATURE]: string[] } = {
 
   // Flats
   F: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B', 'B♮'],
-  Bb: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
-  Eb: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
-  Ab: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
-  Db: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
-  Gb: ['C♭', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
-  Cb: ['C♭', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
+  Bb: ['C', 'D♭', 'D', 'E', 'E♮', 'F', 'G♭', 'G', 'A♭', 'A', 'B', 'B♮'],
+  Eb: ['C', 'D♭', 'D', 'E', 'E♮', 'F', 'G♭', 'G', 'A', 'A♮', 'B', 'B♮'],
+  Ab: ['C', 'D', 'D♮', 'E', 'E♮', 'F', 'G♭', 'G', 'A', 'A♮', 'B', 'B♮'],
+  Db: ['C', 'D', 'D♮', 'E', 'E♮', 'F', 'G', 'G♮', 'A', 'A♮', 'B', 'B♮'],
+  Gb: ['C♮', 'D', 'D♮', 'E', 'E♮', 'F', 'G', 'G♮', 'A', 'A♮', 'B', 'C'],
+  Cb: ['C♮', 'D', 'D♮', 'E', 'F', 'F♮', 'G', 'G♮', 'A', 'A♮', 'B', 'C'],
 }
 
 let keyDetailsMap: KeyAlterationMap = getKeyDetailsMap()
@@ -219,6 +220,12 @@ export function getNote(key: string): number {
 
 export function getKey(note: number, keySignature: KEY_SIGNATURE = 'C'): string {
   return keyToNotes[keySignature][note % 12]
+}
+
+/** How far a note is above its step on the staff: 1 for F♯, -1 for B♭. */
+export function getAlter(note: number, step: string): number {
+  const distance = (note - getNote(`${step}4`) + 120) % 12
+  return distance > 6 ? distance - 12 : distance
 }
 
 export function getOctave(note: number): number {

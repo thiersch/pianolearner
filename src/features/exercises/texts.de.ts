@@ -5,6 +5,11 @@ const scale = (name: string, hint: string): ExerciseText => ({
   description: `Eine Oktave: rechte Hand, linke Hand, dann beide. ${hint}`,
 })
 
+const position = (name: string, hint: string): ExerciseText => ({
+  title: `Fünf Finger in ${name}`,
+  description: `${hint} Rechte Hand, linke Hand, dann beide gespiegelt.`,
+})
+
 const rhythm = (number: number, beats: string): ExerciseText => ({
   title: `Rhythmus ${number}: auf ${beats}`,
   description: `Eine Hand spielt jeden Schlag, die andere nur auf ${beats}. Dann tauschen sie. Zähle laut mit.`,
@@ -140,6 +145,65 @@ export const GERMAN_EXERCISES: Record<string, ExerciseText> = {
     title: 'Chromatische Tonleiter',
     description: 'Finger {3} spielt die schwarzen Tasten. Rechte Hand, linke Hand, dann beide.',
   },
+  'black-groups-two': {
+    title: 'Zweiergruppen der schwarzen Tasten',
+    description:
+      'Finde Cis und Dis in drei Oktaven mit {2} und {3}. Versetze die Hand während der langen Note. Rechte Hand, linke Hand, dann beide.',
+  },
+  'black-groups-three': {
+    title: 'Dreiergruppen der schwarzen Tasten',
+    description:
+      'Fis, Gis und Ais mit {2}, {3} und {4} in zwei Oktaven. Rechte Hand, linke Hand, dann beide.',
+  },
+  'black-neighbors': {
+    title: 'Zwischen Weiß und Schwarz',
+    description:
+      'Jedes Paar benachbarter Finger auf einer weißen und einer schwarzen Taste. Spiele nah an den schwarzen Tasten, damit die Hand ruhig bleibt.',
+  },
+  'black-melody': {
+    title: 'Melodie auf schwarzen Tasten',
+    description:
+      'Fünf Finger auf den fünf schwarzen Tasten von Fis bis Dis. Rechte Hand, linke Hand, dann beide.',
+  },
+  'black-melody-fifth': {
+    title: 'Schwarze Melodie über einer Quinte',
+    description:
+      'Die linke Hand hält Fis und Cis unter der Melodie. Beim zweiten Mal spielt sie die beiden nacheinander.',
+  },
+  'five-fingers-d-major': position('D-Dur', 'Finger {3} liegt auf Fis.'),
+  'five-fingers-a-major': position('A-Dur', 'Finger {3} liegt auf Cis.'),
+  'five-fingers-e-major': position('E-Dur', 'Zwei schwarze Tasten: Fis und Gis.'),
+  'five-fingers-c-minor': position('c-Moll', 'Finger {3} liegt auf Es.'),
+  'five-fingers-b-major': position('H-Dur', 'Drei schwarze Tasten: Cis, Dis und Fis.'),
+  'black-chords-sharps': {
+    title: 'Die Akkorde A, D und E',
+    description:
+      'Finger {3} spielt eine schwarze Taste. Erst Ton für Ton, dann zusammen. Rechte Hand, linke Hand, dann beide.',
+  },
+  'black-chords-flats': {
+    title: 'Die Akkorde Es, As und B',
+    description:
+      'In Akkorden darf auch der Daumen auf schwarze Tasten. Schiebe die ganze Hand zu ihnen hin. Rechte Hand, linke Hand, dann beide.',
+  },
+  'black-thumb-under': {
+    title: 'Daumenuntersatz nach einer schwarzen Taste',
+    description:
+      'Der Daumen geht unter Finger {3} hindurch, dann unter Finger {4}, und landet immer auf einer weißen Taste. Rechte Hand, linke Hand, dann beide.',
+  },
+  'scale-a-major': scale('A-Dur', 'Drei schwarze Tasten: Fis, Cis und Gis.'),
+  'scale-e-major': scale('E-Dur', 'Vier schwarze Tasten: Fis, Cis, Gis und Dis.'),
+  'scale-b-major': scale(
+    'H-Dur',
+    'Alle fünf schwarzen Tasten. Sie liegt sehr bequem in der Hand. Die linke Hand beginnt mit Finger {4}.',
+  ),
+  'scale-b-flat-major': scale(
+    'B-Dur',
+    'Zwei schwarze Tasten: B und Es. Die rechte Hand beginnt mit Finger {2}, die linke mit {3}.',
+  ),
+  'scale-e-flat-major': scale(
+    'Es-Dur',
+    'Drei schwarze Tasten: B, Es und As. Beide Hände beginnen mit Finger {3}.',
+  ),
   'broken-chords': {
     title: 'Gebrochene Akkorde',
     description: 'C, F, G und C mit {1}-{3}-{5}, beide Hände zusammen.',

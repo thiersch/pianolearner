@@ -23,6 +23,7 @@ export const EXERCISE_GROUPS = [
   'Two hands together',
   'Finger strength',
   'Scales',
+  'Black keys',
   'Chords and arpeggios',
   'Hand independence',
   'Rhythms for two hands',
@@ -136,22 +137,26 @@ type ScaleOptions = {
   id: string
   root: number
   right?: string
+  left?: string
   minor?: boolean
+  group?: ExerciseGroup
+  level?: ExerciseLevel
   keySignature: KEY_SIGNATURE
   hint: string
 }
-function scaleExercise({ name, id, root, minor, keySignature, hint, ...fingers }: ScaleOptions) {
+function scaleExercise(options: ScaleOptions) {
+  const { name, id, root, minor, keySignature, hint } = options
+  const { right = '12312345', left = '54321321', group = 'Scales', level = 'Medium' } = options
   const steps = minor ? HARMONIC_MINOR : MAJOR
-  const right = fingers.right ?? '12312345'
   return {
     id: `scale-${id}`,
     title: `${name} scale`,
     description: `One octave: right hand, left hand, then both. ${hint}`,
-    group: 'Scales' as const,
-    level: 'Medium' as const,
+    group,
+    level,
     bpm: 60,
     keySignature,
-    ...inTurn(scale(root + 12, right, steps), scale(root, '54321321', steps)),
+    ...inTurn(scale(root + 12, right, steps), scale(root, left, steps)),
   }
 }
 
@@ -394,6 +399,110 @@ function majorAndMinor(root: number, fingers: string): Line {
     4,
   ])
 }
+
+/** C♯ and D♯ in three octaves. The long note leaves time to move. */
+function groupsOfTwo(root: number, fingers: string): Line {
+  const play = (octave: number) =>
+    line(
+      [1, 3, 1].map((step) => root + 12 * octave + step),
+      fingers,
+      [1, 1, 2],
+    )
+  return join(...[0, 1, 2, 1].map(play), line([root + 1], fingers[0], 4))
+}
+
+/** F♯, G♯ and A♯ in two octaves, in a different order every time. */
+function groupsOfThree(hand: 'left' | 'right', root: number): Line {
+  const play = (octave: number, fingers: string, beats: Beats) =>
+    line(
+      [...fingers].map((finger) => root + 12 * octave + [6, 8, 10][Number(finger) - 2]),
+      hand === 'right' ? fingers : swapHands(fingers),
+      beats,
+    )
+  return join(
+    ...['234', '432', '243', '423'].map((fingers, i) => play(i % 2, fingers, [1, 1, 2])),
+    play(0, '2', 4),
+  )
+}
+
+/** Like fiveFingers, but on any five keys, given in semitones above the root. */
+function onKeys(
+  hand: 'left' | 'right',
+  root: number,
+  keys: number[],
+  fingers: string,
+  beats: Beats,
+): Line {
+  const notes = [...fingers].map(
+    (finger) => root + keys[hand === 'right' ? Number(finger) - 1 : 5 - Number(finger)],
+  )
+  return line(notes, fingers, beats)
+}
+
+/** White and black keys in turn, so that every pair of fingers has one of each. */
+const CHROMATIC_KEYS = [0, 1, 2, 3, 4]
+/** From F♯: all five black keys. */
+const PENTATONIC = [0, 2, 4, 7, 9]
+
+type PositionOptions = {
+  name: string
+  id: string
+  right: number
+  left: number
+  minor?: boolean
+  keySignature: KEY_SIGNATURE
+  hint: string
+}
+function positionExercise(options: PositionOptions): ExerciseDefinition {
+  const { name, id, right, left, minor, keySignature, hint } = options
+  const keys = (minor ? HARMONIC_MINOR : MAJOR).slice(0, 5)
+  return {
+    id: `five-fingers-${id}`,
+    title: `Five fingers in ${name}`,
+    description: `${hint} Right hand, left hand, then both mirrored.`,
+    group: 'Black keys',
+    level: 'Easy',
+    bpm: 60,
+    keySignature,
+    ...inTurn(
+      onKeys('right', right, keys, FIVE_NOTES, FIVE_NOTES_BEATS),
+      onKeys('left', left, keys, FIVE_NOTES, FIVE_NOTES_BEATS),
+    ),
+  }
+}
+
+/** A melody on the five black keys, by the fingers of the right hand. */
+function blackMelody(hand: 'left' | 'right', root: number): Line {
+  const measures: MelodyMeasure[] = [
+    ['3212', 1],
+    ['354', [1, 1, 2]],
+    ['5432', 1],
+    ['123', [1, 1, 2]],
+    ['3212', 1],
+    ['354', [1, 1, 2]],
+    ['5423', 1],
+    ['1', 4],
+  ]
+  return join(
+    ...measures.map(([fingers, beats]) =>
+      onKeys(hand, root, PENTATONIC, hand === 'right' ? fingers : swapHands(fingers), beats),
+    ),
+  )
+}
+
+/** Every chord first as single notes, then together. Ends with the first chord. */
+function blackChords(roots: number[], fingers: string): Line {
+  const chord = (root: number) => [root, root + 4, root + 7]
+  return join(
+    ...roots.map((root) =>
+      line([...chord(root), chord(root)], [...fingers, fingers].join(' '), [0.5, 0.5, 1, 2]),
+    ),
+    line([chord(roots[0])], fingers, 4),
+  )
+}
+const SHARP_CHORDS = [57, 62, 64, 57, 62, 57, 64] // A D E A D A E
+const FLAT_CHORDS = [63, 56, 58, 63, 56, 63, 58] // E♭ A♭ B♭ E♭ A♭ E♭ B♭
+const lower = (notes: number[]) => notes.map((note) => note - 12)
 
 type OptionalField = 'beatsPerMeasure' | 'shuffleMeasures' | 'left' | 'right'
 type ExerciseDefinition = Omit<Exercise, OptionalField> & Partial<Pick<Exercise, OptionalField>>
@@ -737,6 +846,209 @@ const definitions: ExerciseDefinition[] = [
     bpm: 60,
     ...inTurn(chromatic(C4, '1313123131312'), chromatic(C3, '1313213131321')),
   },
+  {
+    id: 'black-groups-two',
+    title: 'Groups of two black keys',
+    description:
+      'Find C♯ and D♯ in three octaves with {2} and {3}. Move during the long note. Right hand, left hand, then both.',
+    group: 'Black keys',
+    level: 'Easy',
+    bpm: 60,
+    keySignature: 'F#',
+    shuffleMeasures: true,
+    ...inTurn(groupsOfTwo(C4, '232'), groupsOfTwo(C3 - 12, '323')),
+  },
+  {
+    id: 'black-groups-three',
+    title: 'Groups of three black keys',
+    description:
+      'F♯, G♯ and A♯ with {2}, {3} and {4} in two octaves. Right hand, left hand, then both.',
+    group: 'Black keys',
+    level: 'Easy',
+    bpm: 60,
+    keySignature: 'F#',
+    shuffleMeasures: true,
+    ...inTurn(groupsOfThree('right', C4), groupsOfThree('left', C3 - 12)),
+  },
+  {
+    id: 'black-neighbors',
+    title: 'Between white and black',
+    description:
+      'Each pair of neighboring fingers on a white and a black key. Play close to the black keys, so that the hand stays still.',
+    group: 'Black keys',
+    level: 'Easy',
+    bpm: 60,
+    // Without it, the sheet music would call the same key D♯ and E♭ in turn. There is no F.
+    keySignature: 'G',
+    ...(() => {
+      const fingers = ['12', '23', '34', '45'].map((pair) => pair.repeat(8)).join('') + '1'
+      const beats = [...Array(64).fill(0.5), 4]
+      return {
+        right: onKeys('right', C4, CHROMATIC_KEYS, fingers, beats),
+        left: onKeys('left', C3, CHROMATIC_KEYS, fingers, beats),
+      }
+    })(),
+  },
+  {
+    id: 'black-melody',
+    title: 'Melody on black keys',
+    description:
+      'Five fingers on the five black keys from F♯ to D♯. Right hand, left hand, then both.',
+    group: 'Black keys',
+    level: 'Easy',
+    bpm: 60,
+    keySignature: 'F#',
+    shuffleMeasures: true,
+    ...inTurn(blackMelody('right', C4 + 6), blackMelody('left', C3 - 6)),
+  },
+  {
+    id: 'black-melody-fifth',
+    title: 'Black melody over a fifth',
+    description:
+      'The left hand holds F♯ and C♯ under the melody. The second time it plays them one after the other.',
+    group: 'Black keys',
+    level: 'Medium',
+    bpm: 60,
+    keySignature: 'F#',
+    shuffleMeasures: true,
+    right: join(blackMelody('right', C4 + 6), blackMelody('right', C4 + 6)),
+    left: join(
+      line(repeat(8, [C3 - 6, C3 + 1]), repeat(8, '51').join(' '), 4),
+      line(repeat(7, C3 - 6, C3 + 1), '51'.repeat(7), 2),
+      line([C3 - 6], '5', 4),
+    ),
+  },
+  positionExercise({
+    name: 'D major',
+    id: 'd-major',
+    right: C4 + 2,
+    left: C3 + 2,
+    keySignature: 'D',
+    hint: 'Finger {3} is on F♯.',
+  }),
+  positionExercise({
+    name: 'A major',
+    id: 'a-major',
+    right: C4 + 9,
+    left: C3 - 3,
+    keySignature: 'A',
+    hint: 'Finger {3} is on C♯.',
+  }),
+  positionExercise({
+    name: 'E major',
+    id: 'e-major',
+    right: C4 + 4,
+    left: C3 + 4,
+    keySignature: 'E',
+    hint: 'Two black keys: F♯ and G♯.',
+  }),
+  positionExercise({
+    name: 'C minor',
+    id: 'c-minor',
+    right: C4,
+    left: C3,
+    minor: true,
+    keySignature: 'Eb',
+    hint: 'Finger {3} is on E♭.',
+  }),
+  positionExercise({
+    name: 'B major',
+    id: 'b-major',
+    right: C4 - 1,
+    left: C3 - 1,
+    keySignature: 'B',
+    hint: 'Three black keys: C♯, D♯ and F♯.',
+  }),
+  {
+    id: 'black-chords-sharps',
+    title: 'The chords A, D and E',
+    description:
+      'Finger {3} plays a black key. First note by note, then together. Right hand, left hand, then both.',
+    group: 'Black keys',
+    level: 'Medium',
+    bpm: 60,
+    keySignature: 'A',
+    shuffleMeasures: true,
+    ...inTurn(blackChords(SHARP_CHORDS, '135'), blackChords(lower(SHARP_CHORDS), '531')),
+  },
+  {
+    id: 'black-chords-flats',
+    title: 'The chords E♭, A♭ and B♭',
+    description:
+      'In chords the thumb may play black keys too. Move the whole hand towards them. Right hand, left hand, then both.',
+    group: 'Black keys',
+    level: 'Medium',
+    bpm: 60,
+    keySignature: 'Eb',
+    shuffleMeasures: true,
+    ...inTurn(blackChords(FLAT_CHORDS, '135'), blackChords(lower(FLAT_CHORDS), '531')),
+  },
+  {
+    id: 'black-thumb-under',
+    title: 'Thumb under after a black key',
+    description:
+      'The thumb passes under finger {3}, then under finger {4}, and always lands on a white key. Right hand, left hand, then both.',
+    group: 'Black keys',
+    level: 'Medium',
+    bpm: 50,
+    keySignature: 'B',
+    ...inTurn(
+      ...([
+        // B C♯ D♯ E and E F♯ G♯ A♯ B, for the left hand from the top
+        [59, 61, 63, 64, 63, 61, 59, 64, 66, 68, 70, 71, 70, 68, 66, 64],
+        [52, 51, 49, 47, 49, 51, 52, 59, 58, 56, 54, 52, 54, 56, 58, 59],
+      ].map((notes) =>
+        line(notes, '1231321' + '123414321', [...Array(6).fill(0.5), 1, ...Array(8).fill(0.5), 4]),
+      ) as [Line, Line]),
+    ),
+  },
+  scaleExercise({
+    name: 'A major',
+    id: 'a-major',
+    root: C3 - 3,
+    group: 'Black keys',
+    keySignature: 'A',
+    hint: 'Three black keys: F♯, C♯ and G♯.',
+  }),
+  scaleExercise({
+    name: 'E major',
+    id: 'e-major',
+    root: C3 + 4,
+    group: 'Black keys',
+    keySignature: 'E',
+    hint: 'Four black keys: F♯, C♯, G♯ and D♯.',
+  }),
+  scaleExercise({
+    name: 'B major',
+    id: 'b-major',
+    root: C3 - 1,
+    left: '43214321',
+    group: 'Black keys',
+    keySignature: 'B',
+    hint: 'All five black keys. It fits the hand very well. The left hand starts with finger {4}.',
+  }),
+  scaleExercise({
+    name: 'B♭ major',
+    id: 'b-flat-major',
+    root: C3 - 2,
+    right: '21231234',
+    left: '32143213',
+    group: 'Black keys',
+    level: 'Hard',
+    keySignature: 'Bb',
+    hint: 'Two black keys: B♭ and E♭. The right hand starts with finger {2}, the left with {3}.',
+  }),
+  scaleExercise({
+    name: 'E♭ major',
+    id: 'e-flat-major',
+    root: C3 + 3,
+    right: '31234123',
+    left: '32143213',
+    group: 'Black keys',
+    level: 'Hard',
+    keySignature: 'Eb',
+    hint: 'Three black keys: B♭, E♭ and A♭. Both hands start with finger {3}.',
+  }),
   {
     id: 'broken-chords',
     title: 'Broken chords',

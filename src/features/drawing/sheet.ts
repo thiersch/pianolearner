@@ -1,4 +1,12 @@
-import { getKey, getKeyDetails, getNote, getOctave, glyphs, KEY_SIGNATURE } from '@/features/theory'
+import {
+  getAlter,
+  getKey,
+  getKeyDetails,
+  getNote,
+  getOctave,
+  glyphs,
+  KEY_SIGNATURE,
+} from '@/features/theory'
 import { Clef } from '@/types'
 import { line } from './index'
 
@@ -192,6 +200,16 @@ export function drawSymbol(
   ctx.restore()
 }
 
+/** The symbol in front of a note, if its key has an accidental that isn't in the signature. */
+export function getAccidentalSymbol(key: string): string | undefined {
+  const symbols: Record<string, string> = {
+    '#': glyphs.accidentalSharp,
+    '♭': glyphs.accidentalFlat,
+    '♮': glyphs.accidentalNatural,
+  }
+  return symbols[key[1]]
+}
+
 // TODO: create an interval
 export function getNoteY(
   midiNote: number,
@@ -211,9 +229,9 @@ function getRowOffset(midiNote: number, clef: Clef, keySignature?: KEY_SIGNATURE
 
 // There are 52 white keys. 7 (sortof) notes per octave (technically octaves go from C-C...so its 8).
 function getRow(midiNote: number, keySignature?: KEY_SIGNATURE): number {
-  let key = getKey(midiNote, keySignature)
-  let octave = getOctave(midiNote)
-  let step = key[0]
+  const step = getKey(midiNote, keySignature)[0]
+  // C♭ belongs to the octave above, B♯ to the one below.
+  const octave = getOctave(midiNote - getAlter(midiNote, step))
   return octave * 7 + STEP_NUM[step]
 }
 

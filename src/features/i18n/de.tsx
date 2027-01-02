@@ -142,6 +142,7 @@ export const de: Texts = {
       'Two hands together': 'Beide Hände zusammen',
       'Finger strength': 'Fingerkraft',
       Scales: 'Tonleitern',
+      'Black keys': 'Schwarze Tasten',
       'Chords and arpeggios': 'Akkorde und Arpeggien',
       'Hand independence': 'Unabhängige Hände',
       'Rhythms for two hands': 'Rhythmen für zwei Hände',
@@ -165,6 +166,10 @@ export const de: Texts = {
       scales: {
         title: 'Tonleitern',
         description: 'Erst den Daumen untersetzen, dann nach und nach schwarze Tasten.',
+      },
+      'black-keys': {
+        title: 'Schwarze Tasten',
+        description: 'Vom Finden der schwarzen Tasten bis zu Tonleitern mit vielen Vorzeichen.',
       },
       independence: {
         title: 'Unabhängige Hände',

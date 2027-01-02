@@ -203,16 +203,18 @@ const fits = (notes: ExerciseNote[], held: ExerciseNote[]) =>
   )
 
 /**
- * Whether the hand can play both notes without moving, one white key per finger. Chords can follow
- * each other in any order, because they leave enough time to move.
+ * Whether the hand can play both notes without moving, one white key per finger. A black key may be
+ * on either side of it. Chords can follow each other in any order, because they leave enough time to
+ * move.
  */
 function isWithinReach(hand: Hand, a: ExerciseNote[], b: ExerciseNote[]): boolean {
   if (a.length > 1 || b.length > 1) return true
   const fingers = (b[0].finger - a[0].finger) * (hand === 'right' ? 1 : -1)
-  return fingers !== 0 && getKeyPosition(b[0].midiNote) - getKeyPosition(a[0].midiNote) === fingers
+  const keys = getKeyPosition(b[0].midiNote) - getKeyPosition(a[0].midiNote)
+  return fingers !== 0 && Math.abs(keys - fingers) < 1
 }
 
-/** Counts white keys. Black keys are in between, so they never match a whole number of fingers. */
+/** Counts white keys. Black keys are halfway in between. */
 function getKeyPosition(midiNote: number): number {
   const white = isBlack(midiNote) ? midiNote - 1 : midiNote
   const position = 7 * Math.floor(white / 12) + [0, 2, 4, 5, 7, 9, 11].indexOf(white % 12)

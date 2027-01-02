@@ -1,7 +1,14 @@
 import { getExercise, type Exercise } from '@/features/exercises'
 
 /** Titles and descriptions are in the texts of the interface. */
-export type PathId = 'basics' | 'rhythm' | 'chords' | 'scales' | 'independence' | 'strength'
+export type PathId =
+  | 'basics'
+  | 'rhythm'
+  | 'chords'
+  | 'scales'
+  | 'black-keys'
+  | 'independence'
+  | 'strength'
 export type PracticePath = {
   id: PathId
   exercises: Exercise[]
@@ -72,6 +79,29 @@ const definitions: { id: PathId; steps: string[] }[] = [
       'scale-d-minor',
       'scale-c-major-two-octaves',
       'scale-chromatic',
+    ],
+  },
+  {
+    id: 'black-keys',
+    steps: [
+      'black-groups-two',
+      'black-groups-three',
+      'black-neighbors',
+      'five-fingers-d-major',
+      'five-fingers-a-major',
+      'five-fingers-e-major',
+      'five-fingers-c-minor',
+      'five-fingers-b-major',
+      'black-melody',
+      'black-melody-fifth',
+      'black-chords-sharps',
+      'black-chords-flats',
+      'black-thumb-under',
+      'scale-a-major',
+      'scale-e-major',
+      'scale-b-major',
+      'scale-b-flat-major',
+      'scale-e-flat-major',
     ],
   },
   {
