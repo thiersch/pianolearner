@@ -7,6 +7,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 
 - [x] 1. Automatisches Tempo
 - [x] 2. Fortschritt sichern und übertragen
+- [ ] 2b. Song-Einstellungen übertragen
 - [ ] 3. Tägliche Übungseinheit
 - [ ] 4. Rhythmus-Auswertung
 - [ ] 5. Gleichmäßiger Anschlag
@@ -64,6 +65,19 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - Beim Laden prüfen und zusammenführen: je Übung gewinnt der neuere Stand (`lastPlayed`), `mastered` bleibt erhalten. Kaputte Dateien ändern nichts und geben eine klare Meldung.
 
 **Fertig, wenn:** Sichern, Browserdaten löschen und Laden den Stand wiederherstellt.
+
+### 2b. Song-Einstellungen übertragen
+
+**Ziel:** Die Sicherung aus Schritt 2 enthält auch die Einstellungen je Song, vor allem die von Hand korrigierten Fingersätze.
+
+- Sie liegen je Song unter `<settingsId>/settings` im localStorage (`persistence.ts`, `settingsId` in `src/pages/play/page.tsx`). `SECTIONS` in `backup.ts` kennt bisher nur feste Schlüssel: eine Sammlung nach Muster ergänzen, in der Datei unter einem eigenen Schlüssel. `Store` muss dafür Schlüssel auflisten können.
+- `SongConfig` hat keinen Zeitstempel, und `getSongSettings` speichert schon beim ersten Öffnen die Voreinstellungen. Deshalb darf ein nur geöffneter Song keine echten Einstellungen überschreiben. Vorschlag: bei Änderungen durch den Nutzer einen Zeitpunkt mitspeichern, der neuere Stand gewinnt; ohne Zeitpunkt gilt der Stand als älter.
+- `fingerOverrides` je Note zusammenführen, damit Korrekturen von beiden Geräten erhalten bleiben; bei Widerspruch gewinnt der neuere Stand.
+- `tracks` enthält den ganzen `Track` aus der MIDI-Datei. Prüfen, ob für die Sicherung Hand, Ton und Instrument reichen.
+- Lokale Lieder haben je Gerät eine zufällige Ordner-ID (`<Ordner-ID>/<Dateiname>`), ihre Einstellungen passen also auf einem anderen Gerät nicht. Entscheiden: über den Dateinamen zuordnen oder auslassen und das beim Sichern sagen.
+- Beim Laden auch hier alles prüfen, bevor etwas geändert wird. Texte der Knöpfe und Meldungen anpassen, Dateien aus Schritt 2 müssen weiter funktionieren.
+
+**Fertig, wenn:** Ein korrigierter Fingersatz nach Sichern, Löschen der Browserdaten und Laden wieder da ist und ein nur geöffneter Song nichts überschreibt.
 
 ### 3. Tägliche Übungseinheit
 
@@ -166,5 +180,5 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - **Schritt 2:** `src/features/backup/backup.ts`. Neue Daten sichern: einen Eintrag in `SECTIONS` ergänzen (Schlüssel, `parse` zum Prüfen, `merge` zum Zusammenführen).
   - Zusätzliche Schlüssel brauchen keine neue `VERSION`: Fehlende werden übersprungen, unbekannte ignoriert. Die Version nur erhöhen, wenn ältere Apps die Datei falsch verstehen würden.
   - Die Knöpfe stehen unter den Übungspfaden. Nach dem Laden liest die Seite nur den Übungsfortschritt neu; zeigt sie später weitere gesicherte Daten, auch diese in `onLoaded` neu laden.
-  - Nicht gesichert werden Einstellungen der Songs, also auch korrigierte Fingersätze (`<Datei>/settings`).
+  - Nicht gesichert werden Einstellungen der Songs, also auch korrigierte Fingersätze (`<Datei>/settings`). Das folgt in Schritt 2b.
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.
