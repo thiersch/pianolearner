@@ -29,6 +29,23 @@ const withHand = ({ hand }: Step) => (hand === 'both' ? '' : ` mit ${handOf[hand
 const notYet = ({ from, to }: Step) =>
   from === to ? `Takt ${from} klappt noch nicht.` : `Die Takte ${from}–${to} klappen noch nicht.`
 
+/** Nach der Zahl der Halbtöne */
+const INTERVALS = [
+  'Prime',
+  'kleine Sekunde',
+  'große Sekunde',
+  'kleine Terz',
+  'große Terz',
+  'Quarte',
+  'Tritonus',
+  'Quinte',
+  'kleine Sexte',
+  'große Sexte',
+  'kleine Septime',
+  'große Septime',
+  'Oktave',
+]
+
 export const de: Texts = {
   common: {
     close: 'Schließen',
@@ -359,6 +376,42 @@ export const de: Texts = {
     nextLevel: (title) => `Nächste Stufe: ${title}`,
     staff: 'Die Note, die du spielen sollst',
     piano: 'Klavier',
+  },
+
+  ear: {
+    title: 'Gehörbildung',
+    intro: (questions) =>
+      `Die App spielt etwas vor, und du spielst es nach. Die erste Taste wird gezeigt, die anderen findest du nach Gehör. Eine Runde hat ${questions} Aufgaben.`,
+    level: 'Stufe',
+    levels: {
+      tones: { title: 'Einzelne Töne', description: 'Das mittlere C, dann D, E, F oder G' },
+      up: { title: 'Intervalle aufwärts', description: 'Zwei Töne, der zweite ist höher' },
+      down: { title: 'Intervalle abwärts', description: 'Zwei Töne, der zweite ist tiefer' },
+      chords: { title: 'Dur und Moll', description: 'Drei Töne gleichzeitig' },
+      melodies: { title: 'Kurze Melodien', description: 'Vier Töne in einer Handlage' },
+    },
+    start: 'Starten',
+    loading: 'Das Klavier wird geladen …',
+    noSound:
+      'Die Klänge des Klaviers konnten nicht geladen werden. Lade die Seite neu, um es noch einmal zu versuchen.',
+    explanation:
+      'Was dir schwerfällt, kommt öfter. Als erkannt gilt, was du mehrmals hintereinander auf Anhieb findest. Dein Fortschritt wird in diesem Browser gespeichert und ist in der Sicherung auf der Übungsseite enthalten.',
+    known: (known, total) => `${known} von ${total} erkannt`,
+    progress: (level, question, total) => `${level}: Aufgabe ${question} von ${total}`,
+    stop: 'Beenden',
+    listen: 'Hör zu …',
+    playNotes: 'Spiele es nach. Beginne mit der grünen Taste.',
+    playChord: 'Spiele den Akkord, auf einmal oder Ton für Ton.',
+    wrong: 'Noch nicht ganz. Hör es dir noch einmal an oder versuche eine andere Taste.',
+    again: 'Noch einmal anhören',
+    help: 'Noch einmal anhören kannst du es dir auch mit der Leertaste oder der tiefsten Taste deines Klaviers (C2 oder tiefer).',
+    result: (right, total) => `${right} von ${total} auf Anhieb richtig`,
+    toPractice: 'Zum Üben:',
+    allKnown: 'Du erkennst alles in dieser Stufe.',
+    nextLevel: (title) => `Nächste Stufe: ${title}`,
+    chords: { major: 'Dur-Akkord', minor: 'Moll-Akkord' },
+    interval: (semitones) =>
+      `${INTERVALS[Math.abs(semitones)]} ${semitones > 0 ? 'aufwärts' : 'abwärts'}`,
   },
 
   sight: {

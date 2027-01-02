@@ -91,6 +91,23 @@ const readingLevels: Record<ReadingLevelId, { title: string; description: string
 }
 const clefs: Record<Clef, string> = { treble: 'treble', bass: 'bass' }
 
+/** By the number of semitones */
+const INTERVALS = [
+  'unison',
+  'minor second',
+  'major second',
+  'minor third',
+  'major third',
+  'fourth',
+  'tritone',
+  'fifth',
+  'minor sixth',
+  'major sixth',
+  'minor seventh',
+  'major seventh',
+  'octave',
+]
+
 export const en = {
   common: {
     close: 'Close',
@@ -371,6 +388,42 @@ export const en = {
     nextLevel: (title: string) => `Next level: ${title}`,
     staff: 'The note to play',
     piano: 'Piano',
+  },
+
+  ear: {
+    title: 'Ear training',
+    intro: (questions: number) =>
+      `The app plays something, and you play it back. The first key is shown, the others you find by ear. A round has ${questions} questions.`,
+    level: 'Level',
+    levels: {
+      tones: { title: 'Single notes', description: 'Middle C, then D, E, F or G' },
+      up: { title: 'Intervals up', description: 'Two notes, the second one is higher' },
+      down: { title: 'Intervals down', description: 'Two notes, the second one is lower' },
+      chords: { title: 'Major and minor', description: 'Three notes at the same time' },
+      melodies: { title: 'Short melodies', description: 'Four notes in one hand position' },
+    },
+    start: 'Start',
+    loading: 'Loading the piano…',
+    noSound: 'The sounds of the piano could not be loaded. Reload the page to try again.',
+    explanation:
+      'What goes wrong comes up more often. Something counts as recognized once you find it several times in a row right away. Your progress is saved in this browser and is part of the backup on the exercises page.',
+    known: (known: number, total: number) => `${known} of ${total} recognized`,
+    progress: (level: string, question: number, total: number) =>
+      `${level}: question ${question} of ${total}`,
+    stop: 'Stop',
+    listen: 'Listen…',
+    playNotes: 'Play it back, beginning with the green key.',
+    playChord: 'Play the chord, all at once or one note after the other.',
+    wrong: 'Not quite. Listen again or try another key.',
+    again: 'Listen again',
+    help: 'To listen again, you can also press the space bar or the lowest key of your piano (C2 or below).',
+    result: (right: number, total: number) => `${right} of ${total} right the first time`,
+    toPractice: 'To practice:',
+    allKnown: 'You recognize everything in this level.',
+    nextLevel: (title: string) => `Next level: ${title}`,
+    chords: { major: 'major chord', minor: 'minor chord' },
+    interval: (semitones: number): string =>
+      `${INTERVALS[Math.abs(semitones)]} ${semitones > 0 ? 'up' : 'down'}`,
   },
 
   sight: {

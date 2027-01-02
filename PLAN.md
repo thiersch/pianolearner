@@ -30,7 +30,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 18b. Vier Melodien aus dem Fußballstadion
 - [x] 19. Vom Blatt spielen
 - [x] 19b. Vom Blatt spielen in der täglichen Einheit
-- [ ] 20. Gehör
+- [x] 20. Gehör
 - [ ] 21. Haltepedal
 
 ## Ablauf pro Sitzung
@@ -498,7 +498,14 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Jede Melodie beginnt mit Notenblatt, ohne Fingersatz und stumm; von den Einstellungen bleiben nur Metronom, Countdown und Wartemodus (`getMelodySettings`). Die App spielt sonst alle Noten mit, das würde die Melodie verraten.
   - Übungstag und Übungszeit zählen, im Verlauf stehen die Melodien nicht einzeln.
   - Nur mit simulierten Noten in Chromium geprüft. Ob das Grundtempo (50 bis 60) für Anfänger passt, muss sich zeigen.
-- **Schneller prüfen:** `bun test` in vier Teilen gleichzeitig starten; im Browser alle Stufen in parallelen Tabs mit `setBpmModifier(3)`.
+- **Schneller prüfen:** `bun test` aufgeteilt gleichzeitig starten, `exercises.test.ts` und `random.test.ts` je für sich; im Browser alle Stufen in parallelen Tabs mit `setBpmModifier(3)`.
 - **Schritt 19b:** Teil der Art `sight` in `session.ts`, seine `id` ist `sight/<Stufe>`. Er kommt erst, wenn alle Noten der nächsten offenen Stufe bekannt sind (`getReadySightLevel`), und gehört zum Schalter „Mit Notenlesen“.
   - 15 und 20 Minuten: eine Runde Notenlesen und zwei oder drei Melodien. Bei 10 Minuten wechseln sich beide täglich ab. Sind alle Noten bekannt, kommen nur noch Melodien.
   - Im Freihandmodus öffnet „noch einmal“ eine neue Melodie, bei unter 70 % langsamer. Wurde gar nichts gespielt, bleibt es bei derselben.
+- **Schritt 20:** Logik in `src/features/ear/ear.ts`, Seite `/ear` (`src/pages/ear`), verlinkt auf der Übungsseite neben dem Verlauf; im Menü ist kein Platz. Schlüssel `ear/progress`, in der Sicherung. Die Klaviatur ist die aus `src/pages/notes`.
+  - Fünf Stufen: einzelne Töne ab C, Intervalle aufwärts, abwärts, Dur und Moll, Melodien aus vier Tönen. Eine Runde hat 10 Aufgaben. Gewichtet wird nach Fehlern wie beim Notenlesen, aber ohne Zeit.
+  - Gezeigt wird die erste Taste, nach zwei falschen Tasten auch die richtige. Es zählt die erste Antwort, in Melodien für jeden Schritt einzeln. Akkordtöne dürfen in beliebiger Reihenfolge kommen.
+  - Solange etwas vorgespielt wird, sind alle Tasten ohne Wirkung. Noch einmal anhören: Knopf, Leertaste oder alles bis C2; kleinere Keyboards brauchen den Knopf.
+  - Übungstag und Übungszeit zählen. In der täglichen Einheit kommt das Gehör nicht vor.
+  - `useQuestionSound` merkt sich, welche Töne gerade vorgespielt werden, damit das Loslassen einer Taste sie nicht abschneidet. Für Schritt 21 beachten: Das Haltepedal darf dort nicht mit dem Vorspielen durcheinanderkommen.
+  - Geprüft in Chromium mit simulierten Tasten und Maus, der Klang selbst nicht gehört.

@@ -1,3 +1,4 @@
+import { EAR_KEY, mergeEarProgress, parseEarProgress } from '@/features/ear'
 import { HISTORY_KEY, mergeHistory, parseHistory } from '@/features/history'
 import {
   getSettingsKey,
@@ -81,6 +82,7 @@ const SECTIONS = [
   section(SONGS_PROGRESS_KEY, parseSongsProgress, mergeSongsProgress),
   section(READING_KEY, parseReadingProgress, mergeReadingProgress),
   section(SIGHT_KEY, parseSightProgress, mergeSightProgress),
+  section(EAR_KEY, parseEarProgress, mergeEarProgress),
   section(HISTORY_KEY, parseHistory, mergeHistory),
 ]
 

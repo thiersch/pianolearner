@@ -35,7 +35,7 @@ import {
 } from '@/features/progress'
 import { loadSession, saveSession, type Session } from '@/features/session'
 import { Download, Upload } from '@/icons'
-import { ChartLine } from 'lucide-react'
+import { ChartLine, Ear } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { SessionCard } from './SessionCard'
@@ -90,6 +90,13 @@ export default function ExercisesPage() {
           >
             <ChartLine aria-hidden className="size-4" />
             {texts.history.link}
+          </Link>
+          <Link
+            to="/ear"
+            className="mt-3 ml-6 inline-flex items-center gap-1.5 text-sm font-medium text-violet-700 hover:underline"
+          >
+            <Ear aria-hidden className="size-4" />
+            {texts.ear.title}
           </Link>
           <Switch className="mt-4" size="md" isSelected={hasRandomPart} onChange={setHasRandomPart}>
             {texts.exercises.randomPart}
