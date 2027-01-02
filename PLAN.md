@@ -13,7 +13,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 5. Gleichmäßiger Anschlag
 - [x] 6. Fortschritt für Lieder
 - [x] 6b. Finger wahlweise von 0 bis 4 zählen
-- [ ] 7. Noten lesen lernen
+- [x] 7. Noten lesen lernen
 - [ ] 8. Deutsche Oberfläche
 - [ ] 9. Soundfonts als reine Daten
 - [ ] 10. Offline nutzen
@@ -220,4 +220,11 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - **Schritt 6b:** `src/features/fingering/numbering.ts`, im Code über `useFingerNumbers()` (`getNumber`, `formatText`). Schlüssel `fingering/count-from-zero`, nicht in der Sicherung, wie die übrigen Anzeigeeinstellungen.
   - In Texten stehen Finger als `{1}` bis `{5}`, andere Zahlen (Taktschläge, Rhythmen) ohne Klammern. Titel und Beschreibungen von Übungen und `recommendation.reason` deshalb immer mit `formatText` anzeigen. Ein Test prüft, dass in den Übungen keine Markierung fehlt.
   - Für Schritt 8: Die Markierungen in den Übersetzungen beibehalten und den Test auf beide Sprachen ausdehnen.
+- **Schritt 7:** Logik in `src/features/reading/reading.ts`, Seite unter `/notes` (`src/pages/notes`: `Staff.tsx` zeichnet mit `sheet.ts`, `Piano.tsx` ist eine Klaviatur aus Knöpfen für Maus und Finger).
+  - Aus `training` wurde nichts übernommen: `speed` und die Übersicht `training/page.tsx` waren nicht erreichbar und sind gelöscht. `training/phrases` bleibt unverlinkt bestehen.
+  - Nur die erste Antwort zählt, weiter geht es erst mit der richtigen Taste (auch die Oktave muss stimmen). Neue Noten haben Gewicht 3, sichere 1, falsche oder langsame bis 9. Zeiten sind auf 10 Sekunden begrenzt.
+  - F♯ und G♭ werden getrennt gelernt. Umfang je Schlüssel bis zu einer Hilfslinie (C4 bis A5, E2 bis C4). Schmale Bildschirme zeigen nur die Tasten des gefragten Schlüssels.
+  - Schlüssel `reading/progress`, in der Sicherung enthalten. Runden zählen nicht als Übungstag und kommen in der täglichen Einheit nicht vor.
+  - Für Schritt 8: Notennamen stehen in `name` (`reading.ts`) und `getKeyName` (`page.tsx`); `id` ist der gespeicherte Schlüssel und darf nicht übersetzt werden. Die Kopfzeile ist bei 768 px fast voll, längere deutsche Menütexte brauchen dort eine Lösung.
+- **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

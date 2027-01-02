@@ -38,7 +38,7 @@ jobs:
       - name: Add a page for each route
         working-directory: build/client
         run: |
-          for route in about exercises freeplay play songs training/phrases 404; do
+          for route in about exercises freeplay notes play songs training/phrases 404; do
             mkdir -p "$(dirname "$route")"
             cp index.html "$route.html"
           done

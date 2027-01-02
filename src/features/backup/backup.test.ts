@@ -94,6 +94,17 @@ describe('the progress of songs in the backup', () => {
   })
 })
 
+describe('the progress of reading notes in the backup', () => {
+  it('is restored', () => {
+    const notes = { 'treble/F#4': { answers: 3, lastPlayed: 1, mistakes: 0.5, time: 1200 } }
+    const from = createStore()
+    from.set('reading/progress', notes)
+    const store = createStore()
+    expect(restoreBackup(createBackup(from, NOW), store)).toBe('restored')
+    expect(store.get('reading/progress')).toEqual(notes)
+  })
+})
+
 describe('song settings in the backup', () => {
   const song = 'ode-to-joy.mid/settings'
   const track = { track: { name: 'Piano' }, hand: 'left', sound: true, instrument: 'violin' }

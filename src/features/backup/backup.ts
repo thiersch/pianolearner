@@ -6,6 +6,7 @@ import {
   type SavedSongSettings,
 } from '@/features/persist/song-settings'
 import { mergeProgress, parseProgress, PROGRESS_KEY } from '@/features/progress'
+import { mergeReadingProgress, parseReadingProgress, READING_KEY } from '@/features/reading'
 import { DAYS_KEY, mergeDays, parseDays } from '@/features/session'
 import {
   mergeSongsProgress,
@@ -76,6 +77,7 @@ const SECTIONS = [
   section(DAYS_KEY, parseDays, mergeDays),
   songSettings,
   section(SONGS_PROGRESS_KEY, parseSongsProgress, mergeSongsProgress),
+  section(READING_KEY, parseReadingProgress, mergeReadingProgress),
 ]
 
 export type Store = {

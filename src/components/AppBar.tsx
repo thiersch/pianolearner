@@ -10,6 +10,7 @@ type NavItem = { route: string; label: string }
 const navItems: NavItem[] = [
   { route: '/songs', label: 'Learn a song' },
   { route: '/exercises', label: 'Finger exercises' },
+  { route: '/notes', label: 'Read notes' },
   { route: '/freeplay', label: 'Free play' },
   // TODO: launch phrases.
   // { route: '/training/phrases', label: 'Training' },
@@ -36,7 +37,7 @@ export default function AppBar() {
           <Sizer width={8} />
           <span className="text-2xl font-extralight"> SIGHTREAD</span>
         </Link>
-        <div className="hidden grow justify-evenly gap-6 pl-16 align-baseline whitespace-nowrap md:flex">
+        <div className="hidden grow justify-evenly gap-1 pl-4 align-baseline whitespace-nowrap md:flex lg:gap-6 lg:pl-16">
           {navItems.map((nav) => {
             return (
               <NavItem
@@ -47,7 +48,7 @@ export default function AppBar() {
               />
             )
           })}
-          <div className="ml-auto flex items-center gap-3 pr-8 lg:pr-0">
+          <div className="ml-auto flex items-center pr-4 lg:gap-3 lg:pr-0">
             <NavIconButton
               to={'https://www.youtube.com/channel/UCGf2AlCRD3ZCc8ahkqBMtqA'}
               label="YouTube"
