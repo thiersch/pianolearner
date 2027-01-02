@@ -306,6 +306,26 @@ export default function SettingsPanel(props: SidebarProps) {
           >
             <SidebarSwitch isSelected={isLooping} onChange={onLoopToggled} />
           </SettingRow>
+          {isLooping && (
+            <div className="ml-2 border-l border-[#2b2a33] pl-9">
+              <SettingRow
+                title="Automatic tempo"
+                subtitle="Faster when clean, slower after mistakes"
+              >
+                <SidebarSwitch
+                  isSelected={!!props.config.autoTempo && !waiting}
+                  onChange={(autoTempo) =>
+                    props.onChange({
+                      ...props.config,
+                      autoTempo,
+                      // While waiting for the right keys, the tempo says nothing.
+                      waiting: autoTempo ? false : waiting,
+                    })
+                  }
+                />
+              </SettingRow>
+            </div>
+          )}
 
           <SettingRow
             icon={<Hourglass className="h-4 w-4" />}

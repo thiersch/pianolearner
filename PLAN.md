@@ -5,7 +5,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 
 ## Stand
 
-- [ ] 1. Automatisches Tempo
+- [x] 1. Automatisches Tempo
 - [ ] 2. Fortschritt sichern und übertragen
 - [ ] 3. Tägliche Übungseinheit
 - [ ] 4. Rhythmus-Auswertung
@@ -141,4 +141,10 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 
 ## Notizen
 
-Noch keine.
+- **Schritt 1:** Regeln in `src/features/player/auto-tempo.ts`, Wertung in `startPass_`/`finishPass_` im `Player`, Anzeige in `TempoNotice.tsx`.
+  - Ein Durchgang zählt nur ohne Sprung und ohne Tempowechsel ab dem Anfang der Schleife. Im Wartemodus ist das automatische Tempo aus; einschalten beendet den Wartemodus.
+  - Mit automatischem Tempo beginnt `attempt` bei jedem Durchgang neu, sonst wie bisher erst beim Neustart.
+  - Am Rand der Schleife: Zu früh gespielte erste Noten zählen zum nächsten Durchgang (`earlyKeys`, auch während des Countdowns). Letzte Noten, für die keine Zeit mehr blieb, werden nicht gewertet (`openNotes`). Für Schritt 4 beachten: Bei ihnen gibt es keine Abweichung.
+  - Nebenbei behoben: Eine Schleife bis zum Ende des Songs blieb ohne Countdown stehen. `setRange` mit unverändertem Bereich springt nicht mehr.
+  - Das Tempo gilt weiterhin für die ganze App und bleibt beim Wechsel des Songs erhalten. Für Schritt 3 bedenken: Eine Übung könnte langsamer beginnen als erwartet.
+- **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument.

@@ -74,6 +74,7 @@ export function getDefaultSongSettings(song?: Song): SongConfig {
       enabled: false,
       range: { start: 0, end: song?.duration ?? 0 },
     },
+    autoTempo: false,
     metronome: {
       enabled: false,
       volume: 0.6,

@@ -43,6 +43,7 @@ import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
 import { StatsPopup } from './components/StatsPopup'
 import { SummaryModal } from './components/SummaryModal'
+import { TempoNotice } from './components/TempoNotice'
 import TimelineStrip from './components/TimelineStrip'
 import TransportBar from './components/TransportBar'
 
@@ -169,6 +170,8 @@ function PlaySong() {
   const [songConfig, setSongConfig] = useSongSettings(settingsId)
   const isRecording = !!recording
   const isLooping = songConfig.loop?.enabled ?? false
+  // While waiting for the right keys, the tempo says nothing.
+  const isAutoTempo = isLooping && !!songConfig.autoTempo && !songConfig.waiting
   useWakeLock()
   const hand =
     songConfig.left && songConfig.right
@@ -261,6 +264,10 @@ function PlaySong() {
   useEffect(() => {
     player.applyTransposeConfig(transpose)
   }, [transpose, player])
+  useEffect(() => {
+    player.setAutoTempo(isAutoTempo)
+    return () => player.setAutoTempo(false)
+  }, [isAutoTempo, player])
   useEffect(() => {
     if (loopConfig.enabled) {
       player.setRange(loopConfig.range)
@@ -461,6 +468,11 @@ function PlaySong() {
     setSongConfig({ ...songConfig, waiting: !waiting })
   }
 
+  const handleAutoTempoToggle = () => {
+    const autoTempo = !isAutoTempo
+    setSongConfig({ ...songConfig, autoTempo, waiting: autoTempo ? false : waiting })
+  }
+
   // Handle permission required for local files
   if (source === 'local' && requiresPermission) {
     return (
@@ -539,6 +551,7 @@ function PlaySong() {
               <CountdownOverlay total={countdownTotal} remaining={countdownRemaining} />
             </div>
           )}
+          {!isRecording && <TempoNotice />}
           {!isRecording && isSettingsOpen ? (
             <div className="absolute top-0 right-0 h-full w-[360px] border-l border-[#2b2a33] bg-[#121016] shadow-2xl">
               <SettingsPanel
@@ -576,6 +589,8 @@ function PlaySong() {
               onClickRestart={() => player.restart()}
               isLooping={isLooping}
               onToggleLoop={() => handleLoopingToggle(!isLooping)}
+              isAutoTempo={isAutoTempo}
+              onToggleAutoTempo={handleAutoTempoToggle}
               isWaiting={waiting}
               onToggleWaiting={handleWaitingToggle}
               isMetronomeOn={metronome.enabled}

@@ -100,6 +100,8 @@ export type SongConfig = {
     enabled: boolean
     range: { start: number; end: number }
   }
+  /** Changes the tempo after each pass through the loop, depending on the mistakes. */
+  autoTempo?: boolean
   metronome: {
     enabled: boolean
     volume: number

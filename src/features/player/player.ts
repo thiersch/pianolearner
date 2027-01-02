@@ -6,6 +6,7 @@ import { clamp, getHands, round } from '@/utils'
 import { atom, Atom, getDefaultStore, PrimitiveAtom } from 'jotai'
 import midi from '../midi'
 import { getSynth, Synth } from '../synth'
+import { getNextSpeed, type TempoChange } from './auto-tempo'
 
 function increment(x: number) {
   return x + 1
@@ -128,6 +129,17 @@ export class Player {
   /** Set when the user has played to the end of the song. */
   finishedAttempt: PrimitiveAtom<Attempt | null> = atom<Attempt | null>(null)
 
+  /** Adjusts the tempo after each pass through the loop. */
+  autoTempo = false
+  /** The result of the latest pass. */
+  tempoChange: PrimitiveAtom<TempoChange | null> = atom<TempoChange | null>(null)
+  /** The speed at the start of the pass. Null if the pass doesn't count, e.g. after seeking. */
+  passSpeed: number | null = null
+  /** When keys were pressed shortly before a pass, by their midi note. */
+  earlyKeys: Map<number, number> = new Map()
+  /** How many milliseconds are left to play the last notes of the previous pass. */
+  openNotes: Map<number, number> = new Map()
+
   constructor(store: JotaiStore) {
     this.store = store
     midi.subscribe((midiEvent) => this.processMidiEvent(midiEvent))
@@ -169,6 +181,8 @@ export class Player {
 
     if (this.isPlaying()) {
       this.processScoreData(midiNote)
+    } else if (this.isCountingDown() && this.autoTempo) {
+      this.earlyKeys.set(midiNote, performance.now())
     }
   }
 
@@ -197,6 +211,11 @@ export class Player {
       }
     }
 
+    if (this.isForNextPass_(midiNote)) {
+      this.earlyKeys.set(midiNote, performance.now())
+      return
+    }
+
     // Now handle if the note is upcoming, aka it was hit early
     const nextNote = this.getUpcomingNotes()?.find(
       (note) => this.getTransposedMidi(note.midiNote) === midiNote,
@@ -212,6 +231,11 @@ export class Player {
         this.hitNotes.add(nextNote)
         return
       }
+    }
+
+    if (this.isForPreviousPass_(midiNote)) {
+      this.openNotes.delete(midiNote)
+      return
     }
 
     this.recordWrongKey_(midiNote)
@@ -253,6 +277,114 @@ export class Player {
     if (played.size > 0 && hasPlayed && !this.store.get(this.range)) {
       this.store.set(this.finishedAttempt, this.attempt)
     }
+  }
+
+  setAutoTempo(enabled: boolean) {
+    this.autoTempo = enabled
+    this.passSpeed = null
+    this.earlyKeys.clear()
+    this.openNotes.clear()
+    this.store.set(this.tempoChange, null)
+  }
+
+  /** Called whenever the playback starts. Only a pass from the start of the loop counts. */
+  startPass_() {
+    const range = this.store.get(this.range)
+    if (!this.autoTempo || !range || this.currentSongTime !== range[0]) {
+      return
+    }
+    this.attempt = createAttempt()
+    this.passSpeed = this.store.get(this.bpmModifier)
+
+    const now = performance.now()
+    for (const note of this.getFirstLoopNotes_()) {
+      const pressedAt = this.earlyKeys.get(this.getTransposedMidi(note.midiNote))
+      if (pressedAt === undefined) continue
+      const diff = now - pressedAt + this.calcDiff(note.time, range[0])
+      if (diff < GOOD_RANGE) {
+        this.store.set(diff < PERFECT_RANGE ? this.score.perfect : this.score.good, increment)
+        this.store.set(this.score.streak, increment)
+        this.hitNotes.add(note)
+      }
+    }
+    this.earlyKeys.clear()
+  }
+
+  /** Called at the end of the loop, before going back to its start. */
+  finishPass_(end: number) {
+    const speed = this.store.get(this.bpmModifier)
+    this.openNotes.clear()
+    // While waiting for the right keys, the tempo says nothing.
+    if (!this.autoTempo || this.wait || this.passSpeed !== speed) {
+      return
+    }
+
+    const { played, missed, wrong, wrongKeys } = this.attempt
+    // There was no time to play the very last notes late, so they only count if they were hit.
+    const open = new Set<SongNote>()
+    for (const [midiNote, note] of this.lateNotes) {
+      const timeLeft = GOOD_RANGE - this.calcDiff(end, note.time)
+      if (timeLeft > 0) {
+        open.add(note)
+        this.openNotes.set(midiNote, timeLeft)
+      }
+    }
+    const notes = [...played].filter((note) => !open.has(note))
+    // Without any key presses, the user has only been listening.
+    const hasPlayed = missed.size < played.size || wrongKeys > 0
+    if (notes.length === 0 || !hasPlayed) {
+      return
+    }
+    const correct = notes.filter((note) => !missed.has(note) && !wrong.has(note)).length
+    const accuracy = Math.floor((100 * correct) / notes.length)
+    const to = getNextSpeed(speed, accuracy)
+    this.store.set(this.tempoChange, { accuracy, from: speed, to })
+    this.setBpmModifier(to)
+  }
+
+  /** The notes the user has to play first in the loop. */
+  getFirstLoopNotes_(): SongNote[] {
+    const range = this.store.get(this.range)
+    if (!range) return []
+    const notes = (this.getSong()?.notes ?? []).filter(
+      (note) => note.time >= range[0] && note.time < range[1] && this.isUserNote(note),
+    )
+    return notes.filter((note) => note.time === notes[0].time)
+  }
+
+  /** Whether the key belongs to the start of the loop and was pressed just before its end. */
+  isForNextPass_(midiNote: number): boolean {
+    const range = this.store.get(this.range)
+    if (!this.autoTempo || this.wait || !range || this.shouldCountdown(range[0])) {
+      return false
+    }
+    const [start, end] = range
+    const timeLeft = this.calcDiff(end, this.currentSongTime)
+    if (timeLeft < 0 || timeLeft >= GOOD_RANGE) {
+      return false
+    }
+    const isOpen = (note: SongNote) =>
+      note.time >= this.currentSongTime &&
+      note.time < end &&
+      this.isUserNote(note) &&
+      !this.hitNotes.has(note)
+    return (
+      !this.getSong()?.notes.some(isOpen) &&
+      this.getFirstLoopNotes_().some(
+        (note) =>
+          this.getTransposedMidi(note.midiNote) === midiNote &&
+          timeLeft + this.calcDiff(note.time, start) < GOOD_RANGE,
+      )
+    )
+  }
+
+  /** Whether the key belongs to the end of the loop and was pressed just after going back. */
+  isForPreviousPass_(midiNote: number): boolean {
+    const range = this.store.get(this.range)
+    const timeLeft = this.openNotes.get(midiNote)
+    return (
+      !!range && timeLeft !== undefined && this.calcDiff(this.currentSongTime, range[0]) < timeLeft
+    )
   }
 
   // Given two song timestamps, return their difference in milliseconds after adjusting for the bpm modifier
@@ -516,6 +648,8 @@ export class Player {
     if (this.currentSongTime === 0) {
       this.resetAttempt_()
     }
+    this.openNotes.clear()
+    this.startPass_()
     this.store.set(this.state, 'Playing')
 
     this.lastIntervalFiredTime = performance.now()
@@ -558,27 +692,29 @@ export class Player {
     const prevTime = this.currentSongTime
     let time = this.updateTime_()
 
-    // If at the end of the song, stop playing.
-    if (this.currentSongTime >= this.getDuration()) {
-      this.seek(this.getDuration())
-      this.pause()
-      this.finishAttempt_()
-    }
-
     // If a range is selected and you just got past it then zoom back
     const range = this.store.get(this.range)
     if (range) {
       let [start, stop] = range
       if (prevTime <= stop && stop <= time) {
+        this.finishPass_(stop)
         if (this.shouldCountdown(start)) {
           this.seek(start)
           this.pause()
           this.play()
         } else {
           this.seek(start)
+          this.startPass_()
         }
         return
       }
+    }
+
+    // If at the end of the song, stop playing.
+    if (this.currentSongTime >= this.getDuration()) {
+      this.seek(this.getDuration())
+      this.pause()
+      this.finishAttempt_()
     }
 
     if (song.bpms[this.store.get(this.currentBpmIndex) + 1]?.time < time) {
@@ -723,6 +859,7 @@ export class Player {
 
   resetStats_() {
     this.resetAttempt_()
+    this.store.set(this.tempoChange, null)
     this.hitNotes.clear()
     this.missedNotes.clear()
     this.store.set(this.score.good, 0)
@@ -851,6 +988,7 @@ export class Player {
     }
 
     this.stopAllSounds()
+    this.passSpeed = null
     this.currentSongTime = time
     this.playing = song.notes.filter((note) => {
       return note.time < this.currentSongTime && this.currentSongTime < note.time + note.duration
@@ -892,6 +1030,10 @@ export class Player {
         ? endMeasure.time
         : (this.getNextMeasureTime(end) ?? this.getDuration())
 
+    const current = this.store.get(this.range)
+    if (current?.[0] === snappedStart && current[1] === snappedEnd) {
+      return
+    }
     if (snappedEnd > snappedStart) {
       this.store.set(this.range, [snappedStart, snappedEnd])
       this.seek(this.getTime())

@@ -4,6 +4,7 @@ import { createStore } from 'jotai'
 import { getFingerMap, getPracticeNotes } from '../fingering'
 import { parseMidi } from '../parsers'
 import { getDefaultSongSettings, getHandSettings } from '../SongVisualization/utils'
+import { getNextSpeed } from './auto-tempo'
 import { Player } from './player'
 
 /** Für Elise, practicing both index fingers. */
@@ -110,5 +111,124 @@ describe('the attempt', () => {
   it('has no result if the user only listens', async () => {
     const { attempt } = await playThrough(() => undefined)
     expect(attempt).toBeNull()
+  })
+})
+
+describe('the automatic tempo', () => {
+  it('stays within its limits, unless the user chose another tempo', () => {
+    expect(getNextSpeed(0.6, 90)).toBe(0.65)
+    expect(getNextSpeed(0.6, 89)).toBe(0.6)
+    expect(getNextSpeed(0.6, 70)).toBe(0.6)
+    expect(getNextSpeed(0.6, 69)).toBe(0.5)
+    expect(getNextSpeed(0.98, 100)).toBe(1)
+    expect(getNextSpeed(1, 100)).toBe(1)
+    expect(getNextSpeed(0.45, 0)).toBe(0.4)
+    expect(getNextSpeed(0.25, 0)).toBe(0.25)
+    expect(getNextSpeed(1.25, 100)).toBe(1.25)
+    expect(getNextSpeed(1.25, 0)).toBe(1.15)
+  })
+
+  /** Loops over the first two measures. Each call of `pass` plays them once. */
+  async function setupLoop({ autoTempo = true, waiting = false, speed = 0.6 } = {}) {
+    const song = parseMidi(readFileSync('public/music/exercises/five-fingers-right.mid'))
+    const config = { ...getDefaultSongSettings(song), waiting, countdownEnabled: false }
+    const player = new Player(createStore())
+    await player.setSong(song, config)
+    player.playNote = () => {}
+    player.setBpmModifier(speed)
+    player.setAutoTempo(autoTempo)
+    const end = song.measures[2].time
+    player.setRange({ start: 0, end })
+    player.play()
+    clearInterval(player.playInterval)
+    const notes = song.notes.filter((note) => note.time < end)
+    const tick = () => {
+      const before = player.currentSongTime
+      player.lastIntervalFiredTime = performance.now() - 10
+      player.playLoop_()
+      return player.currentSongTime < before
+    }
+    /** Presses the keys `offset` seconds after their notes. */
+    const pass = (getKey: (note: SongNote, index: number) => number | undefined, offset = 0.05) => {
+      const open = notes.map((note, i) => ({ time: note.time + offset, key: getKey(note, i) }))
+      for (let i = 0; i < 100_000; i++) {
+        if (tick()) return
+        while (open.length > 0 && player.currentSongTime > open[0].time) {
+          const { key } = open.shift()!
+          if (key) press(player, key)
+        }
+      }
+      throw new Error('The loop did not go back')
+    }
+    const getSpeed = () => player.getBpmModifierValue()
+    const getChange = () => player.store.get(player.tempoChange)
+    return { player, song, notes, end, tick, pass, getSpeed, getChange }
+  }
+  const right = (note: SongNote) => note.midiNote
+  const nothing = () => undefined
+
+  it('gets faster after clean passes and slower after mistakes', async () => {
+    const { pass, getSpeed, getChange } = await setupLoop()
+    pass(right)
+    expect(getChange()).toEqual({ accuracy: 100, from: 0.6, to: 0.65 })
+    pass(right)
+    expect(getSpeed()).toBe(0.7)
+    // The notes of the previous pass must not count as hit.
+    pass((note, i) => (i === 0 ? note.midiNote : undefined))
+    expect(getSpeed()).toBe(0.6)
+    pass((note) => note.midiNote + 1)
+    expect(getSpeed()).toBe(0.5)
+  })
+
+  it('reports a clean pass at full tempo', async () => {
+    const { pass, getChange } = await setupLoop({ speed: 1 })
+    pass(right)
+    expect(getChange()).toEqual({ accuracy: 100, from: 1, to: 1 })
+  })
+
+  it('changes nothing if the user only listens', async () => {
+    const { pass, getSpeed, getChange } = await setupLoop()
+    pass(nothing)
+    expect(getSpeed()).toBe(0.6)
+    expect(getChange()).toBeNull()
+  })
+
+  it('changes nothing if it is off or while waiting for the right keys', async () => {
+    for (const options of [{ autoTempo: false }, { waiting: true }]) {
+      const { pass, getSpeed } = await setupLoop(options)
+      pass(right, options.waiting ? -0.05 : 0.05)
+      expect(getSpeed()).toBe(0.6)
+    }
+  })
+
+  it('ignores a pass with a jump or a new tempo in the middle', async () => {
+    const { player, pass, end, getSpeed } = await setupLoop()
+    player.seek(end / 2)
+    pass(right)
+    expect(getSpeed()).toBe(0.6)
+    player.setBpmModifier(0.8)
+    pass(right)
+    expect(getSpeed()).toBe(0.8)
+    pass(right)
+    expect(getSpeed()).toBe(0.85)
+  })
+
+  it('accepts the first key shortly before the loop goes back', async () => {
+    const { player, notes, end, tick, pass } = await setupLoop()
+    pass(right)
+    player.seek(end - 0.05)
+    press(player, notes[0].midiNote)
+    expect(player.store.get(player.score.error)).toBe(0)
+    while (!tick()) {}
+    expect(player.hitNotes.has(notes[0])).toBe(true)
+  })
+
+  it('repeats the whole song without a countdown', async () => {
+    const { player, song, tick } = await setupLoop()
+    player.setRange({ start: 0, end: song.duration })
+    player.seek(song.duration - 0.05)
+    while (!tick()) {}
+    expect(player.currentSongTime).toBe(0)
+    expect(player.isPlaying()).toBe(true)
   })
 })

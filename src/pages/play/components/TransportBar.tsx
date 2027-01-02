@@ -1,7 +1,18 @@
 import { Popover, Slider, Tooltip } from '@/components'
 import { useSongScrubTimes } from '@/features/controls'
 import { usePlayer } from '@/features/player'
-import { Check, Gauge, Hourglass, Metronome, Pause, Play, Repeat, SkipBack, Volume2 } from '@/icons'
+import {
+  Check,
+  Gauge,
+  Hourglass,
+  Metronome,
+  Pause,
+  Play,
+  Repeat,
+  SkipBack,
+  TrendingUp,
+  Volume2,
+} from '@/icons'
 import { round } from '@/utils'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
@@ -16,6 +27,8 @@ type TransportBarProps = {
   onClickRestart: () => void
   isLooping: boolean
   onToggleLoop: () => void
+  isAutoTempo: boolean
+  onToggleAutoTempo: () => void
   isWaiting: boolean
   onToggleWaiting: () => void
   isMetronomeOn: boolean
@@ -29,6 +42,8 @@ export default function TransportBar({
   onClickRestart,
   isLooping,
   onToggleLoop,
+  isAutoTempo,
+  onToggleAutoTempo,
   isWaiting,
   onToggleWaiting,
   isMetronomeOn,
@@ -158,13 +173,24 @@ export default function TransportBar({
           </MenuTrigger>
         </div>
         <div className="hidden h-6 w-px bg-[#2a2b32] md:block" />
-        <TogglePill
-          isActive={isLooping}
-          label="Loop"
-          icon={<Repeat />}
-          content="Loop"
-          onPress={onToggleLoop}
-        />
+        <div className="flex items-center gap-2">
+          <TogglePill
+            isActive={isLooping}
+            label="Loop"
+            icon={<Repeat />}
+            content="Loop"
+            onPress={onToggleLoop}
+          />
+          {isLooping && (
+            <TogglePill
+              isActive={isAutoTempo}
+              label="Automatic tempo: faster after a clean pass, slower after mistakes"
+              icon={<TrendingUp />}
+              content="Auto tempo"
+              onPress={onToggleAutoTempo}
+            />
+          )}
+        </div>
       </div>
     </div>
   )
