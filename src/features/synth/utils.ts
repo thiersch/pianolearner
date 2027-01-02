@@ -1,31 +1,23 @@
 import { isBrowser } from '@/utils'
 import { atom, getDefaultStore } from 'jotai'
 import { getOctave } from '../theory'
+import { SoundFont } from './types'
 
-// convert a MIDI.js javascript soundfont file to json
-async function parseMidiJsSoundfont(text: string): Promise<{ [key: string]: AudioBuffer }> {
-  var begin = text.indexOf('MIDI.Soundfont.')
-  if (begin < 0) throw Error('Invalid MIDI.js Soundfont format:')
-  begin = text.indexOf('{', begin) + 1
-  var end = text.lastIndexOf('}')
-  // Some soundfont files have a comma after the last entry, which JSON doesn't allow.
-  const entries = text.slice(begin, end).trim().replace(/,$/, '')
-  let json: { [key: string]: string } = JSON.parse(`{${entries}}`)
-
-  const audioBufferPromises = Object.entries(json).map(async ([key, dataUri]) => {
-    const base64 = dataUri.slice(dataUri.indexOf(',') + 1)
-    const arrayBuf = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer
-    const audioBuf = decodeAudio(arrayBuf)
-    return [key, await audioBuf]
-  })
-  const audioBuffers = await Promise.all(audioBufferPromises)
+/** Decodes the MP3s of an instrument. Takes the Base64 data by note name. */
+async function decodeSoundfont(notes: { [key: string]: string }): Promise<SoundFont> {
+  const audioBuffers = await Promise.all(
+    Object.entries(notes).map(async ([key, base64]) => {
+      const arrayBuf = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer
+      return [key, await decodeAudio(arrayBuf)] as const
+    }),
+  )
   return Object.fromEntries(audioBuffers)
 }
 
 // Makes a promise version that is compatible with Safari.
 // For now, Safari only understands callback version.
 function decodeAudio(arrayBuf: ArrayBufferLike) {
-  return new Promise((res, rej) => {
+  return new Promise<AudioBuffer>((res, rej) => {
     getAudioContext().decodeAudioData(arrayBuf as ArrayBuffer, res, rej)
   })
 }
@@ -101,4 +93,4 @@ function iOSAudioContextFix() {
   document.removeEventListener('touchend', iOSAudioContextFix)
 }
 
-export { getAudioContext, parseMidiJsSoundfont, getKeyForSoundfont }
+export { decodeSoundfont, getAudioContext, getKeyForSoundfont }

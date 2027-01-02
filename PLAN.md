@@ -15,7 +15,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 6b. Finger wahlweise von 0 bis 4 zählen
 - [x] 7. Noten lesen lernen
 - [x] 8. Deutsche Oberfläche
-- [ ] 9. Soundfonts als reine Daten
+- [x] 9. Soundfonts als reine Daten
 - [ ] 10. Offline nutzen
 - [ ] 11. Übungen für die schwarzen Tasten
 
@@ -253,5 +253,11 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Schlüssel `language`, nicht in der Sicherung. Ohne eigene Wahl gilt die Browsersprache.
   - Die Kopfzeile passt bei 768 px in beiden Sprachen, mehr Menüpunkte haben dort kaum Platz.
   - Parallele Tabs teilen sich den localStorage: Browserprüfungen, die die Sprache umschalten, nacheinander laufen lassen.
+- **Schritt 9:** `scripts/soundfonts.ts` (Prüfen, Umwandeln, tar lesen, mit Tests), aufgerufen von `scripts/download-soundfonts.ts`. Die Pakete werden nur im Arbeitsspeicher entpackt.
+  - Dateien: `public/soundfonts/SalC5Light2/acoustic_grand_piano.json` (Klavier, 4 MB) und `FluidR3_GM/<Instrument>.json` (129 Stück, je einige MB), Inhalt Tonname → Base64 einer MP3, 88 Töne (A0 bis C8). Dazu nur `LICENSE.md`.
+  - Ändert sich das Format, `SOUNDFONT_FORMAT` erhöhen, dann lädt `predev`/`prebuild` alles neu (rund 30 Sekunden).
+  - Für Schritt 10: Die Spielseiten laden neben dem Klavier immer auch `woodblock` und `agogo` für das Metronom. Diese beiden ebenfalls vorab speichern. Die Dateinamen enthalten keinen Hash, der Cache braucht dafür also eine eigene Version.
+  - Schlägt ein Download fehl, versucht `loadInstrument` es beim nächsten Aufruf erneut. Vorher blieb jeder weitere Aufruf hängen.
+- **Build mit `BASE_PATH` lokal:** In Git Bash `MSYS_NO_PATHCONV=1` voranstellen, sonst wird aus `/pianolearner/` ein Windows-Pfad und der Build bricht mit 404 ab.
 - **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).
-- **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.
+- **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. VirusTotal meldet laut Nutzer nichts. Seit Schritt 9 sind die Klangdateien reine Daten, das Instrument ist wieder da und Defender meldete beim Herunterladen und Bauen nichts.

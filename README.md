@@ -23,7 +23,7 @@ Based on the last open-source version of Sightread (GPL-3.0). It adds:
 
 Choose the view and the fingering in the settings of a song, or press `Shift` + `'` to switch views.
 
-Start it with `npx bun install` and `npx bun run dev`.
+Start it with `npx bun install` and `npx bun run dev`. The first start downloads the sounds of the instruments and stores them in `public/soundfonts` as plain JSON data.
 
 Every push to `main` is published at <https://thiersch.github.io/pianolearner/> by `.github/workflows/deploy.yml`. This needs _Settings → Pages → Source_ set to _GitHub Actions_.
 

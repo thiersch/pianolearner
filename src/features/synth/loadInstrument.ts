@@ -1,31 +1,28 @@
 import { assetUrl } from '@/utils/assetUrl'
 import { InstrumentName, SoundFont } from './types'
-import { parseMidiJsSoundfont } from './utils'
+import { decodeSoundfont } from './utils'
 
 export const soundfonts: { [key in InstrumentName]?: SoundFont } = {}
 const downloading: { [key in InstrumentName]?: Promise<void> } = {}
 
-export async function loadInstrument(instrument: InstrumentName) {
-  // Already downloaded.
+/** Resolves even if the download fails. The instrument is then missing in `soundfonts`. */
+export async function loadInstrument(instrument: InstrumentName): Promise<void> {
   if (soundfonts[instrument]) {
-    return Promise.resolve()
+    return
   }
-  // In-progress already.
-  if (downloading[instrument]) {
-    return downloading[instrument]
-  }
+  downloading[instrument] ??= download(instrument).finally(() => delete downloading[instrument])
+  return downloading[instrument]
+}
 
-  // Original link:https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/${instrument}-mp3.js
+async function download(instrument: InstrumentName) {
   const soundfontDir = instrument === 'acoustic_grand_piano' ? 'SalC5Light2' : 'FluidR3_GM'
-  const sfFetch = fetch(assetUrl(`/soundfonts/${soundfontDir}/${instrument}-mp3.js`))
-
-  let doneDownloadingRes: any
-  downloading[instrument] = new Promise((res) => (doneDownloadingRes = res))
   try {
-    let sf = await parseMidiJsSoundfont(await (await sfFetch).text())
-    soundfonts[instrument] = sf
-    delete downloading[instrument]
-    doneDownloadingRes()
+    // Written by scripts/download-soundfonts.ts.
+    const response = await fetch(assetUrl(`/soundfonts/${soundfontDir}/${instrument}.json`))
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+    soundfonts[instrument] = await decodeSoundfont(await response.json())
   } catch (err) {
     console.error(`Error fetching soundfont for: ${instrument}`, err)
   }

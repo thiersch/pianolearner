@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import { convertSoundfont, readTar, SOUNDFONT_FORMAT } from './soundfonts'
 
 const DEST = join(process.cwd(), 'public', 'soundfonts')
 const VERSION_FILE = join(DEST, '.version')
@@ -25,9 +26,9 @@ const FONTS: Font[] = [
   },
 ]
 
-function sha256File(filePath: string): string {
-  const data = readFileSync(filePath)
-  return createHash('sha256').update(data).digest('hex')
+const VERSION: Record<string, string> = {
+  format: SOUNDFONT_FORMAT,
+  ...Object.fromEntries(FONTS.map((font) => [font.name, font.sha256])),
 }
 
 function readVersionFile(): Record<string, string> | null {
@@ -38,14 +39,9 @@ function readVersionFile(): Record<string, string> | null {
   }
 }
 
-function writeVersionFile(versionMap: Record<string, string>) {
-  writeFileSync(VERSION_FILE, JSON.stringify(versionMap, null, 2) + '\n')
-}
-
 function isUpToDate(): boolean {
-  const versionMap = readVersionFile()
-  if (!versionMap) return false
-  return FONTS.every((f) => versionMap[f.name] === f.sha256)
+  const version = readVersionFile()
+  return !!version && Object.entries(VERSION).every(([key, value]) => version[key] === value)
 }
 
 function formatBytes(bytes: number): string {
@@ -64,57 +60,61 @@ function renderProgressBar(current: number, total: number): string {
   return `[${bar}] ${pctStr}  ${formatBytes(current)} / ${formatBytes(total)}`
 }
 
-async function download(font: Font): Promise<void> {
-  const tmpFile = join(tmpdir(), `soundfont-${font.name}.tar.gz`)
-  try {
-    process.stdout.write(`  Downloading ${font.name}...\n`)
-    const resp = await fetch(font.url)
-    if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${font.url}`)
+async function download(font: Font): Promise<Buffer> {
+  process.stdout.write(`  Downloading ${font.name}...\n`)
+  const resp = await fetch(font.url)
+  if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${font.url}`)
 
-    const total = Number(resp.headers.get('content-length') ?? 0)
-    const reader = resp.body!.getReader()
-    const chunks: Uint8Array[] = []
-    let received = 0
+  const total = Number(resp.headers.get('content-length') ?? 0)
+  const reader = resp.body!.getReader()
+  const chunks: Uint8Array[] = []
+  let received = 0
 
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      chunks.push(value)
-      received += value.length
-      process.stdout.write(`\r  ${renderProgressBar(received, total)}`)
-    }
-    process.stdout.write('\n')
-
-    const data = new Uint8Array(received)
-    let offset = 0
-    for (const chunk of chunks) {
-      data.set(chunk, offset)
-      offset += chunk.length
-    }
-    writeFileSync(tmpFile, data)
-
-    process.stdout.write(`  Verifying checksum...\n`)
-    const actual = sha256File(tmpFile)
-    if (actual !== font.sha256) {
-      throw new Error(`Checksum mismatch for ${font.name}: expected ${font.sha256}, got ${actual}`)
-    }
-
-    process.stdout.write(`  Extracting to public/soundfonts/...\n`)
-    mkdirSync(DEST, { recursive: true })
-    // Git Bash puts GNU tar first, which mistakes "D:" for a remote host. Windows' own tar doesn't.
-    const tar =
-      process.platform === 'win32'
-        ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
-        : 'tar'
-    const proc = Bun.spawnSync([tar, '-xzf', tmpFile, '-C', DEST])
-    if (!proc.success) {
-      throw new Error(`tar failed: ${new TextDecoder().decode(proc.stderr)}`)
-    }
-
-    process.stdout.write(`  Done: ${font.name}\n`)
-  } finally {
-    rmSync(tmpFile, { force: true })
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    received += value.length
+    process.stdout.write(`\r  ${renderProgressBar(received, total)}`)
   }
+  process.stdout.write('\n')
+
+  const archive = Buffer.concat(chunks)
+  const actual = createHash('sha256').update(archive).digest('hex')
+  if (actual !== font.sha256) {
+    throw new Error(`Checksum mismatch for ${font.name}: expected ${font.sha256}, got ${actual}`)
+  }
+  return archive
+}
+
+/**
+ * Writes one JSON file per instrument. The archives contain scripts, which virus scanners like to
+ * mistake for malware, so they are only unpacked in memory and never reach the disk.
+ */
+function install(font: Font, archive: Buffer) {
+  process.stdout.write(`  Converting ${font.name}...\n`)
+  const dir = join(DEST, font.name)
+  rmSync(dir, { recursive: true, force: true })
+  mkdirSync(dir, { recursive: true })
+
+  let instruments = 0
+  let hasLicense = false
+  for (const { path, data } of readTar(gunzipSync(archive))) {
+    const file = basename(path)
+    const instrument = file.match(/^(\w+)-mp3\.js$/)?.[1]
+    if (instrument) {
+      const notes = convertSoundfont(instrument, data.toString('utf-8'))
+      writeFileSync(join(dir, `${instrument}.json`), JSON.stringify(notes))
+      instruments++
+    } else if (file === 'LICENSE.md') {
+      writeFileSync(join(dir, file), data)
+      hasLicense = true
+    }
+  }
+  if (!instruments || !hasLicense) {
+    throw new Error(`Instruments or LICENSE.md are missing in the archive of ${font.name}`)
+  }
+  process.stdout.write(`  Done: ${font.name}, ${instruments} instruments\n`)
 }
 
 async function main() {
@@ -124,16 +124,14 @@ async function main() {
 
   process.stdout.write('Downloading soundfonts...\n')
   for (const font of FONTS) {
-    await download(font)
+    const archive = await download(font)
+    // From here on the files are incomplete, until the version is written again.
+    rmSync(VERSION_FILE, { force: true })
+    install(font, archive)
   }
-
-  const versionMap: Record<string, string> = {}
-  for (const font of FONTS) {
-    versionMap[font.name] = font.sha256
-  }
-  writeVersionFile(versionMap)
+  writeFileSync(VERSION_FILE, JSON.stringify(VERSION, null, 2) + '\n')
 
   process.stdout.write('All soundfonts ready.\n')
 }
 
-main()
+await main()
