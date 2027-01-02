@@ -32,7 +32,8 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 19b. Vom Blatt spielen in der täglichen Einheit
 - [x] 20. Gehör
 - [x] 21. Haltepedal
-- [ ] 21b. Übungen zum Pedalwechsel
+- [ ] 21b. Übungen zum Pedalwechsel (pausiert, bis der Nutzer ein Pedal hat; überspringen)
+- [x] 22. Gehör in der täglichen Einheit
 
 ## Ablauf pro Sitzung
 
@@ -357,6 +358,8 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 
 ### 21b. Übungen zum Pedalwechsel
 
+**Pausiert seit 02.01.2027:** Der Nutzer hat noch kein Pedal.
+
 **Ziel:** Akkorde mit dem Pedal verbinden: gleich nach dem Anschlag wechseln, ohne Lücke und ohne Vermischung.
 
 - Erst beginnen, wenn der Nutzer den Klang aus Schritt 21 mit echtem Pedal gehört hat.
@@ -364,6 +367,12 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - Ohne Pedal ausblenden. Dafür merken, ob schon einmal eines benutzt wurde.
 
 **Fertig, wenn:** Eine Übung mit simuliertem Pedal gewertet wird und ohne Pedal nirgends auftaucht, auch nicht in der täglichen Einheit.
+
+### 22. Gehör in der täglichen Einheit
+
+**Ziel:** Eine Runde Gehörbildung als Teil der Einheit, auch im Freihandmodus.
+
+**Fertig, wenn:** Eine Einheit mit und ohne Freihandmodus durch diesen Teil führt und er sich abschalten lässt.
 
 ## Notizen
 
@@ -527,3 +536,7 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Aufnahmen im freien Spiel enthalten das Pedal. Nebenbei behoben: Ihre Anschlagstärke wurde falsch gespeichert.
   - Nicht beachtet: halb getretenes Pedal (ab 64 gilt es als unten) und Pedale mit vertauschter Richtung.
   - Geprüft mit nachgebildetem MIDI-Gerät in Chromium, nicht gehört und nicht mit echtem Pedal.
+- **Schritt 22:** Art `ear` in `session.ts`, seine `id` ist die Stufe; die erste unvollständige (`getSuggestedEarLevel`), danach immer die Melodien.
+  - Immer eine Runde, vor dem Lied. Bei 10 Minuten nur jeden dritten Tag und dann statt des Notenlesens.
+  - Eigener Schalter „Mit Gehörbildung“ (`practice/ear`), voreingestellt an. Die Dauer einer Runde (90 Sekunden) ist geschätzt.
+  - Im Freihandmodus beginnt die Runde erst, wenn die Klänge geladen sind. Lassen sie sich nicht laden, bleibt die Einheit dort stehen.

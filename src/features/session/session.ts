@@ -1,3 +1,4 @@
+import { getSuggestedEarLevel, type EarProgress } from '@/features/ear'
 import {
   getExercise,
   getExerciseDuration,
@@ -33,8 +34,8 @@ import { getDay } from './days'
 export const SESSION_MINUTES = [10, 15, 20] as const
 export type SessionMinutes = (typeof SESSION_MINUTES)[number]
 
-export type PartKind = 'review' | 'current' | 'new' | 'reading' | 'sight' | 'song'
-/** The id of a part to read notes is the one of the level. Every run at sight is a new melody. */
+export type PartKind = 'review' | 'current' | 'new' | 'reading' | 'sight' | 'ear' | 'song'
+/** The id of a part to read notes or to play by ear is the one of the level. Every run at sight is a new melody. */
 export type SessionPart = Pick<SongMetadata, 'id' | 'source'> & {
   kind: PartKind
   /** Estimated, for all runs together. */
@@ -98,6 +99,9 @@ const READING_ROUND_SECONDS = 75
 /** Melodies to play at sight, once their notes are known. */
 const MELODIES: Record<SessionMinutes, number> = { 10: 1, 15: 2, 20: 3 }
 const MELODY_BEATS = 32
+/** One round of ear training, in a short session only every so many days and instead of reading. */
+const EAR_ROUND_SECONDS = 90
+const DAYS_PER_EAR_ROUND = 3
 const SONG_SHARE = 0.3
 /** For the countdown and the summary of every run. */
 const PAUSE_SECONDS = 12
@@ -173,6 +177,8 @@ type SessionOptions = {
   reading?: ReadingProgress
   /** Comes together with reading notes. */
   sight?: SightProgress
+  /** Only to include ear training. */
+  ear?: EarProgress
   hasRandomPart: boolean
   isHandsFree?: boolean
 }
@@ -201,7 +207,7 @@ function planReading(
     : { rounds: 0, melodies, sightLevel }
 }
 
-/** First something to refresh, then up to two exercises to learn, notes to read and a song at the end. */
+/** First something to refresh, then up to two exercises to learn, notes to read, ear training and a song at the end. */
 export function createSession({
   progress,
   now,
@@ -209,6 +215,7 @@ export function createSession({
   song,
   reading,
   sight = {},
+  ear,
   hasRandomPart,
   isHandsFree = false,
 }: SessionOptions): Session {
@@ -226,11 +233,19 @@ export function createSession({
         )
 
   const songSeconds = song ? SONG_SHARE * minutes * 60 : 0
-  const { rounds, melodies, sightLevel } = planReading(minutes, now, sight, reading)
+  const isShort = minutes === SESSION_MINUTES[0]
+  const hasEar = !!ear && (!isShort || getDayNumber(now) % DAYS_PER_EAR_ROUND === 0)
+  const { rounds, melodies, sightLevel } = planReading(
+    minutes,
+    now,
+    sight,
+    hasEar && isShort ? undefined : reading,
+  )
+  const earSeconds = hasEar ? EAR_ROUND_SECONDS + pauseSeconds : 0
   const readingSeconds = rounds * (READING_ROUND_SECONDS + pauseSeconds)
   const melodySeconds = sightLevel ? (MELODY_BEATS * 60) / sightLevel.bpm : 0
   const sightSeconds = melodies * (melodySeconds + pauseSeconds)
-  const exerciseSeconds = minutes * 60 - songSeconds - readingSeconds - sightSeconds
+  const exerciseSeconds = minutes * 60 - songSeconds - readingSeconds - sightSeconds - earSeconds
   const reviewSeconds = learning.length > 0 ? REVIEW_SECONDS : exerciseSeconds / reviews.length
   const learningSeconds = (exerciseSeconds - reviews.length * reviewSeconds) / learning.length
 
@@ -287,6 +302,19 @@ export function createSession({
               },
               'sight',
               sightSeconds,
+            ),
+          ]
+        : []),
+      ...(ear && hasEar
+        ? [
+            createPart(
+              {
+                id: getSuggestedEarLevel(ear).id,
+                source: 'builtin',
+                duration: EAR_ROUND_SECONDS,
+              },
+              'ear',
+              earSeconds,
             ),
           ]
         : []),
@@ -354,6 +382,7 @@ export function isSessionCurrent({ startedAt, finishedAt }: Session, now: number
 
 export function getPartPath({ id, source, kind }: SessionPart, randomSeed?: number): string {
   if (kind === 'reading') return `/notes?level=${id}`
+  if (kind === 'ear') return `/ear?level=${id}`
   const sightLevel = kind === 'sight' ? getLevelOfSong(id) : undefined
   if (sightLevel) return getMelodyPath(sightLevel)
   const exercise = source === 'builtin' ? getExercise(id) : undefined

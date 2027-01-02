@@ -1,3 +1,4 @@
+import { EAR_LEVELS } from '@/features/ear'
 import { getExercise } from '@/features/exercises'
 import { PRACTICE_PATHS, type ExerciseProgress, type Progress } from '@/features/progress'
 import { READING_LEVELS, type ReadingProgress } from '@/features/reading'
@@ -133,6 +134,36 @@ describe('session', () => {
     expect(all.parts.map(({ kind }) => kind)).toEqual(['new', 'new', 'sight', 'song'])
     expect(all.parts[2].id).toBe('sight/keys')
     expect(kinds({}, { sight: {} })).not.toContain('sight')
+  })
+
+  it('includes ear training before the song, in a short session instead of reading', () => {
+    for (const minutes of [15, 20] as const) {
+      const { parts } = create({}, { minutes, reading: {}, ear: {} })
+      expect(parts.map(({ kind }) => kind)).toEqual(['new', 'new', 'reading', 'ear', 'song'])
+      expect(parts[3]).toMatchObject({ id: 'tones', runs: 1 })
+      expect(getPartPath(parts[3], 5)).toBe('/ear?level=tones')
+      const total = parts.reduce((sum, part) => sum + part.minutes, 0)
+      expect(total).toBeGreaterThanOrEqual(0.6 * minutes)
+      expect(total).toBeLessThanOrEqual(1.3 * minutes)
+    }
+    const short = [0, 1, 2].map((days) =>
+      kinds({}, { minutes: 10, now: NOW + days * DAY, reading: {}, ear: {} }),
+    )
+    expect(short.every((kinds) => kinds.length === 4)).toBe(true)
+    expect(short.map((kinds) => kinds[2]).sort()).toEqual(['ear', 'reading', 'reading'])
+    expect(kinds({}, { reading: {} })).not.toContain('ear')
+  })
+
+  it('goes on with the first level of ear training that is not complete', () => {
+    const heard = (count: number) =>
+      Object.fromEntries(
+        EAR_LEVELS.slice(0, count)
+          .flatMap(({ items }) => items)
+          .map(({ id }) => [id, { answers: 3, lastPlayed: NOW, mistakes: 0 }]),
+      )
+    const getLevel = (count: number) =>
+      create({}, { ear: heard(count) }).parts.find(({ kind }) => kind === 'ear')?.id
+    expect([0, 1, 4, 5].map(getLevel)).toEqual(['tones', 'up', 'melodies', 'melodies'])
   })
 
   it('leads from part to part until the end', () => {

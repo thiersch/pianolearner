@@ -16,25 +16,59 @@ import { usePracticeTime } from '@/features/history/usePracticeTime'
 import { useTexts } from '@/features/i18n'
 import midiState from '@/features/midi'
 import { usePersistedState } from '@/features/persist'
-import { savePracticeDay } from '@/features/session'
-import { getBreakKey } from '@/features/session/hands-free'
+import {
+  countRun,
+  getCurrentPart,
+  getPartPath,
+  goToNextPart,
+  isPartDone,
+  loadSession,
+  savePracticeDay,
+  saveSession,
+  type Session,
+} from '@/features/session'
+import { loadSecondsLeft, useSessionClock } from '@/features/session/clock'
+import { applyStep, getBreakKey, planStep, type HandsFreeStep } from '@/features/session/hands-free'
+import { HandsFreeBreak } from '@/features/session/HandsFreeBreak'
+import { useHandsFree } from '@/features/session/useHandsFree'
 import { useKeySound, useSynth } from '@/features/synth'
 import { useEventListener, useWakeLock } from '@/hooks'
 import type { MidiStateEvent } from '@/types'
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Piano } from '../notes/Piano'
 import { useQuestionSound } from './useQuestionSound'
 
 const BUTTON =
   'cursor-pointer rounded-md bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:cursor-default disabled:opacity-50'
+const SECONDARY_BUTTON =
+  'cursor-pointer rounded-md border border-violet-300 px-4 py-2 text-sm font-medium text-violet-900 hover:bg-violet-100'
 /** Between the last key of a question and the next one. */
 const PAUSE_MS = 1200
+
+/** The current part of the daily session, if it's about ear training. */
+function getEarPart(session: Session | undefined) {
+  const part = session && getCurrentPart(session)
+  return part?.kind === 'ear' ? part : undefined
+}
 
 export default function EarPage() {
   const texts = useTexts().ear
   const { synth, loading, error } = useSynth('acoustic_grand_piano')
   const [levelId, setLevelId] = usePersistedState('ear/level', EAR_LEVELS[0].id)
-  const level = EAR_LEVELS.find(({ id }) => id === levelId) ?? EAR_LEVELS[0]
+  const [searchParams] = useSearchParams()
+  // The daily session asks for a level, until the user chooses another one.
+  const [requestedId, setRequestedId] = useState(searchParams.get('level'))
+  const findLevel = (wanted: string | null) => EAR_LEVELS.find(({ id }) => id === wanted)
+  const level = findLevel(requestedId) ?? findLevel(levelId) ?? EAR_LEVELS[0]
+  const chooseLevel = (level: EarLevel) => {
+    setRequestedId(null)
+    setLevelId(level.id)
+  }
+  const navigate = useNavigate()
+  const [hasRandomPart] = usePersistedState('exercises/random-part', false)
+  const [session, setSession] = useState(loadSession)
+  const part = getEarPart(session)
   const [progress, setProgress] = useState(loadEarProgress)
   const [round, setRound_] = useState<EarRound>()
   // Two keys can arrive before the next render.
@@ -52,11 +86,40 @@ export default function EarPage() {
   })
 
   const start = (level: EarLevel) => {
-    setLevelId(level.id)
+    chooseLevel(level)
+    // A click or a key after a click, so sound is allowed from now on.
+    setStarted(true)
     const round = startEarRound(loadEarProgress(), level, Math.random)
     setRound(round)
     sound.play(round.question, 300)
   }
+
+  const openSession = (newSession: Session) => {
+    const next = getCurrentPart(newSession)
+    saveSession(newSession)
+    const seed = hasRandomPart ? Date.now() % 1_000_000 : undefined
+    navigate(next ? getPartPath(next, seed) : '/exercises')
+  }
+  const handleNextPart = () => session && openSession(goToNextPart(session, Date.now()))
+
+  // Hands-free: after one click, the whole session runs by itself.
+  const { isOn, isStarted, setStarted } = useHandsFree()
+  const isHandsFree = !!part && isOn
+  const canStart = !loading && !error
+  const hasAutoStarted = useRef(false)
+  useEffect(() => {
+    if (!isHandsFree || !isStarted || !canStart || hasAutoStarted.current) return
+    hasAutoStarted.current = true
+    if (!roundRef.current) start(level)
+  }, [isHandsFree, isStarted, canStart])
+  const handleHandsFreeStep = (step: HandsFreeStep) => {
+    if (step === 'repeat') {
+      start(level)
+    } else if (session) {
+      openSession(applyStep(session, step, Date.now()))
+    }
+  }
+
   const stop = () => {
     sound.stop()
     setRound(undefined)
@@ -94,6 +157,12 @@ export default function EarPage() {
       setRound(next.round)
       if (next.round.isFinished) {
         savePracticeDay()
+        const session = loadSession()
+        if (session && getEarPart(session)?.id === next.round.level.id) {
+          const counted = countRun(session)
+          saveSession(counted)
+          setSession(counted)
+        }
       } else if (next.round.results.length > before.results.length) {
         soundRef.current.play(next.round.question, PAUSE_MS)
       }
@@ -105,6 +174,7 @@ export default function EarPage() {
   const isPlaying = round !== undefined && !round.isFinished
   useWakeLock()
   usePracticeTime(isPlaying)
+  const secondsLeft = useSessionClock(part && session, isPlaying)
   useEventListener<KeyboardEvent>('keydown', (e) => {
     if (!isPlaying) return
     if (e.code === 'Space') {
@@ -127,12 +197,22 @@ export default function EarPage() {
             <RoundView
               round={round}
               isListening={sound.isPlaying}
+              secondsLeft={isHandsFree ? secondsLeft : undefined}
               onListenAgain={listenAgain}
               onStop={stop}
             />
           ) : (
             <>
-              {round && <Result round={round} isKnown={isComplete(round.level)} onStart={start} />}
+              {round && (
+                <Result
+                  round={round}
+                  isKnown={isComplete(round.level)}
+                  onStart={start}
+                  session={part?.id === round.level.id ? session : undefined}
+                  onNextPart={handleNextPart}
+                  onHandsFreeStep={isHandsFree ? handleHandsFreeStep : undefined}
+                />
+              )}
               <p className="mt-1 text-sm text-gray-600">{texts.intro(QUESTIONS)}</p>
               <div role="group" aria-label={texts.level} className="mt-6 grid gap-3 sm:grid-cols-2">
                 {EAR_LEVELS.map((option) => (
@@ -141,13 +221,13 @@ export default function EarPage() {
                     level={option}
                     known={countHeard(progress, option)}
                     isSelected={option === level}
-                    onClick={() => setLevelId(option.id)}
+                    onClick={() => chooseLevel(option)}
                   />
                 ))}
               </div>
               <button
                 type="button"
-                disabled={loading || error}
+                disabled={!canStart}
                 onClick={() => start(level)}
                 className={`mt-6 ${BUTTON}`}
               >
@@ -212,12 +292,14 @@ function LevelButton({ level, known, isSelected, onClick }: LevelButtonProps) {
 type RoundViewProps = {
   round: EarRound
   isListening: boolean
+  /** Of the daily session, only hands-free. */
+  secondsLeft?: number
   onListenAgain: () => void
   onStop: () => void
 }
 
-function RoundView({ round, isListening, onListenAgain, onStop }: RoundViewProps) {
-  const texts = useTexts().ear
+function RoundView({ round, isListening, secondsLeft, onListenAgain, onStop }: RoundViewProps) {
+  const { ear: texts, handsFree } = useTexts()
   const getName = useItemName()
   const { level, question, open, results, wrongKeys, previous } = round
   const played = question.notes.length - open.length
@@ -231,6 +313,11 @@ function RoundView({ round, isListening, onListenAgain, onStop }: RoundViewProps
         <span className="tabular-nums">
           {texts.progress(texts.levels[level.id].title, results.length + 1, QUESTIONS)}
         </span>
+        {secondsLeft !== undefined && (
+          <span>
+            {secondsLeft > 0 ? handsFree.timeLeft(Math.ceil(secondsLeft / 60)) : handsFree.timeUp}
+          </span>
+        )}
         <button type="button" onClick={onStop} className="text-violet-700 underline">
           {texts.stop}
         </button>
@@ -280,27 +367,80 @@ function RoundView({ round, isListening, onListenAgain, onStop }: RoundViewProps
   )
 }
 
-type ResultProps = { round: EarRound; isKnown: boolean; onStart: (level: EarLevel) => void }
+type ResultProps = {
+  round: EarRound
+  isKnown: boolean
+  onStart: (level: EarLevel) => void
+  /** Only if this is its current part. */
+  session?: Session
+  onNextPart: () => void
+  /** Only hands-free. */
+  onHandsFreeStep?: (step: HandsFreeStep) => void
+}
 
-function Result({ round, isKnown, onStart }: ResultProps) {
+function Result({ round, isKnown, onStart, session, onNextPart, onHandsFreeStep }: ResultProps) {
   const allTexts = useTexts()
   const texts = allTexts.ear
   const getName = useItemName()
   const { level, results, missed } = round
-  const nextLevel = isKnown ? EAR_LEVELS[EAR_LEVELS.indexOf(level) + 1] : undefined
+  const part = getEarPart(session)
+  const isDone = !!part && isPartDone(part, { isLevelKnown: isKnown })
+  // The session already decides what comes next.
+  const nextLevel = isKnown && !session ? EAR_LEVELS[EAR_LEVELS.indexOf(level) + 1] : undefined
   return (
     <section className="my-6 rounded-lg bg-violet-50 p-5">
-      <h3 className="text-lg font-semibold text-gray-900">
+      <h3
+        className={`font-semibold text-gray-900 ${onHandsFreeStep ? 'mb-4 text-4xl' : 'text-lg'}`}
+      >
         {texts.result(results.filter(Boolean).length, results.length)}
       </h3>
+      {session && onHandsFreeStep && (
+        <div className="mb-4">
+          <HandsFreeBreak
+            session={session}
+            step={planStep({
+              session,
+              isLevelKnown: isKnown,
+              speed: 1,
+              waiting: false,
+              canSlowDown: false,
+              isTimeUp: loadSecondsLeft(session) === 0,
+            })}
+            onStep={onHandsFreeStep}
+          />
+        </div>
+      )}
       {missed.length > 0 && (
         <p className="mt-2 text-sm text-gray-700">
           {texts.toPractice} {missed.map(getName).join(', ')}
         </p>
       )}
       {isKnown && <p className="mt-2 text-sm font-medium text-violet-900">{texts.allKnown}</p>}
+      {session && part && (
+        <p className="mt-2 text-sm text-gray-700">
+          <span className="font-medium text-violet-900">
+            {allTexts.summary.session(session.index + 1, session.parts.length)}.
+          </span>{' '}
+          {isDone ? allTexts.summary.partDone : allTexts.summary.run(part.runsDone, part.runs)}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <button type="button" onClick={() => onStart(nextLevel ?? level)} className={BUTTON}>
+        {session && (
+          <button
+            type="button"
+            onClick={onNextPart}
+            className={isDone ? BUTTON : `order-1 ${SECONDARY_BUTTON}`}
+          >
+            {session.index === session.parts.length - 1
+              ? allTexts.session.finish
+              : allTexts.session.nextPart}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => onStart(nextLevel ?? level)}
+          className={isDone ? SECONDARY_BUTTON : BUTTON}
+        >
           {nextLevel
             ? texts.nextLevel(texts.levels[nextLevel.id].title)
             : allTexts.common.playAgain}

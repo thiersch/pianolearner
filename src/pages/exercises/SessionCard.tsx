@@ -1,5 +1,6 @@
 import { Switch } from '@/components/Switch'
 import { useSongManifest } from '@/features/data/library'
+import { loadEarProgress } from '@/features/ear'
 import { useTexts } from '@/features/i18n'
 import { usePersistedState } from '@/features/persist'
 import type { Progress } from '@/features/progress'
@@ -74,6 +75,7 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
   const songs = useSongManifest()
   const [songKey, setSongKey] = usePersistedState('practice/song', '')
   const [hasReading, setHasReading] = usePersistedState('practice/reading', true)
+  const [hasEar, setHasEar] = usePersistedState('practice/ear', true)
   const getSongKey = (song: SongMetadata) => getKey(song.id, song.source)
   // The song may be gone, e.g. if its folder was removed.
   const chosen = songs.find((song) => getSongKey(song) === songKey)
@@ -86,8 +88,19 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
     const song = chosen ?? pick(now)
     const reading = hasReading ? loadReadingProgress() : undefined
     const sight = loadSightProgress()
+    const ear = hasEar ? loadEarProgress() : undefined
     onChange(
-      createSession({ progress, now, minutes, song, reading, sight, hasRandomPart, isHandsFree }),
+      createSession({
+        progress,
+        now,
+        minutes,
+        song,
+        reading,
+        sight,
+        ear,
+        hasRandomPart,
+        isHandsFree,
+      }),
     )
   }
 
@@ -103,6 +116,9 @@ function NewSession({ onChange, progress, hasRandomPart }: SessionCardProps) {
       </div>
       <Switch className="mt-4" size="md" isSelected={hasReading} onChange={setHasReading}>
         {texts.session.withReading}
+      </Switch>
+      <Switch className="mt-3" size="md" isSelected={hasEar} onChange={setHasEar}>
+        {texts.session.withEar}
       </Switch>
       <HandsFreeSwitch />
       <label className="mt-4 flex flex-wrap items-center gap-2 text-sm text-gray-700">

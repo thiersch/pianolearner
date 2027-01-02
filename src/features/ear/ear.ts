@@ -66,6 +66,13 @@ export function isHeard(progress: EarProgress, { id }: EarItem): boolean {
 export const countHeard = (progress: EarProgress, { items }: EarLevel) =>
   items.filter((item) => isHeard(progress, item)).length
 
+const isComplete = (progress: EarProgress, level: EarLevel) =>
+  countHeard(progress, level) === level.items.length
+
+/** The first level that isn't complete yet, otherwise the last one. */
+export const getSuggestedEarLevel = (progress: EarProgress): EarLevel =>
+  EAR_LEVELS.find((level) => !isComplete(progress, level)) ?? EAR_LEVELS[EAR_LEVELS.length - 1]
+
 /** How often an item comes up compared to one that is heard without trouble. */
 export function getEarWeight(progress: EarProgress, { id }: EarItem): number {
   const own = progress[id]
