@@ -57,17 +57,25 @@ export type Session = {
 export type SessionSong = Pick<SongMetadata, 'id' | 'source' | 'duration'> &
   Partial<Pick<SongMetadata, 'difficulty'>>
 
-/** Roughly from the easiest to the hardest. */
+/** Roughly from the easiest to the hardest. Without Christmas songs, which are not for every day. */
 const SONGS = [
   'kuckuck.mid',
   'twinkle-twinkle-little-star.mid',
   'ode-to-joy.mid',
+  'mary-had-a-little-lamb.mid',
+  'lightly-row.mid',
+  'alle-meine-entchen.mid',
+  'largo-new-world.mid',
   'when-the-saints-go-marching-in.mid',
   'frere-jacques.mid',
   'hejo-spann-den-wagen-an.mid',
   'la-cucaracha.mid',
+  'oh-susanna.mid',
   'glory-glory-hallelujah.mid',
   'coming-round-the-mountain.mid',
+  'amazing-grace.mid',
+  'brahms-lullaby.mid',
+  'auld-lang-syne.mid',
   'aida-triumphal-march.mid',
   'greensleeves.mid',
   'toreador.mid',
@@ -82,7 +90,7 @@ const SONGS = [
 ]
 const EASY_SONGS = 3
 /** So many mastered exercises make the next song available. */
-const EXERCISES_PER_SONG = 4
+const EXERCISES_PER_SONG = 3
 
 /** Stays with the songs played last, otherwise none of them would ever be finished. */
 const SONGS_IN_PROGRESS = 2

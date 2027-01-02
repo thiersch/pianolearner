@@ -248,5 +248,105 @@
     "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
     "license": "https://creativecommons.org/publicdomain/zero/1.0/",
     "difficulty": 3.8
+  },
+  {
+    "file": "music/songs/mary-had-a-little-lamb.mid",
+    "title": "Mary Had a Little Lamb - Traditional",
+    "source": "builtin",
+    "id": "mary-had-a-little-lamb.mid",
+    "duration": 34,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 1.6
+  },
+  {
+    "file": "music/songs/alle-meine-entchen.mid",
+    "title": "All My Little Ducklings (Alle meine Entchen) - Traditional",
+    "source": "builtin",
+    "id": "alle-meine-entchen.mid",
+    "duration": 44,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 1.8
+  },
+  {
+    "file": "music/songs/lightly-row.mid",
+    "title": "Lightly Row (Hänschen klein) - Traditional",
+    "source": "builtin",
+    "id": "lightly-row.mid",
+    "duration": 61,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 2
+  },
+  {
+    "file": "music/songs/jingle-bells.mid",
+    "title": "Jingle Bells - James Lord Pierpont",
+    "source": "builtin",
+    "id": "jingle-bells.mid",
+    "duration": 51,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.3
+  },
+  {
+    "file": "music/songs/largo-new-world.mid",
+    "title": "Largo from the New World Symphony - Antonín Dvořák",
+    "source": "builtin",
+    "id": "largo-new-world.mid",
+    "duration": 51,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 1.4
+  },
+  {
+    "file": "music/songs/oh-susanna.mid",
+    "title": "Oh! Susanna - Stephen Foster",
+    "source": "builtin",
+    "id": "oh-susanna.mid",
+    "duration": 55,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.5
+  },
+  {
+    "file": "music/songs/amazing-grace.mid",
+    "title": "Amazing Grace - Traditional",
+    "source": "builtin",
+    "id": "amazing-grace.mid",
+    "duration": 62,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3
+  },
+  {
+    "file": "music/songs/auld-lang-syne.mid",
+    "title": "Auld Lang Syne - Traditional",
+    "source": "builtin",
+    "id": "auld-lang-syne.mid",
+    "duration": 73,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 3.4
+  },
+  {
+    "file": "music/songs/silent-night.mid",
+    "title": "Silent Night - Franz Xaver Gruber",
+    "source": "builtin",
+    "id": "silent-night.mid",
+    "duration": 83,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 2.5
+  },
+  {
+    "file": "music/songs/brahms-lullaby.mid",
+    "title": "Lullaby - Johannes Brahms",
+    "source": "builtin",
+    "id": "brahms-lullaby.mid",
+    "duration": 67,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "difficulty": 2.5
   }
 ]

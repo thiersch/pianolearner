@@ -32,6 +32,9 @@ const HEJO_LEFT: Position[] = [
 /** The thumb takes the G or the A. */
 const LEFT_C: Position = { 48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 1 }
 
+const RIGHT_C: Position = { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 }
+const DUCKLINGS_HIGH: Position = { 67: 4, 69: 5 }
+
 /** For songs in which the hands rarely move: their positions, for each track. */
 const POSITIONS: Record<string, Positions[]> = {
   'when-the-saints-go-marching-in.mid': [
@@ -79,6 +82,25 @@ const POSITIONS: Record<string, Positions[]> = {
     { 1: { 62: 1, 67: 2, 69: 3, 71: 4, 72: 5 } },
     { 1: { 50: 5, 52: 5, 54: 3, 55: 2, 57: 1, 59: 1, 60: 1 } },
   ],
+  'mary-had-a-little-lamb.mid': [{ 1: RIGHT_C }, { 1: LEFT_C }],
+  'alle-meine-entchen.mid': [
+    {
+      1: RIGHT_C,
+      3: DUCKLINGS_HIGH,
+      7: RIGHT_C,
+      13: DUCKLINGS_HIGH,
+      17: RIGHT_C,
+    },
+    { 1: LEFT_C },
+  ],
+  'lightly-row.mid': [{ 1: RIGHT_C }, { 1: LEFT_C }],
+  'jingle-bells.mid': [{ 1: RIGHT_C }, { 1: LEFT_C }],
+  'largo-new-world.mid': [{ 1: RIGHT_C }, { 1: LEFT_C }],
+  'oh-susanna.mid': [{}, { 1: LEFT_C }],
+  'amazing-grace.mid': [{}, { 1: { 50: 5, 52: 5, 54: 3, 55: 2, 59: 1, 60: 1 } }],
+  'auld-lang-syne.mid': [{}, { 1: { 48: 5, 50: 4, 52: 3, 53: 2, 57: 1, 58: 1 } }],
+  'silent-night.mid': [{}, { 1: LEFT_C }],
+  'brahms-lullaby.mid': [{}, { 1: LEFT_C }],
 }
 
 /** The fingering of a built-in song, if it's known. Otherwise it is computed. */

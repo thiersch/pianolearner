@@ -219,6 +219,15 @@ describe('session', () => {
     expect(pickSong([], {}, {}, NOW)).toBeUndefined()
   })
 
+  it('makes every song of the list available in the end', () => {
+    const ids = Array.from(
+      { length: 100 },
+      (_, i) => pickSong(songs, allMastered(1), {}, NOW + i * DAY)?.id,
+    )
+    expect(ids).toContain('the-entertainer.mid')
+    expect(ids).not.toContain('jingle-bells.mid')
+  })
+
   describe('with songs that were played', () => {
     const withMistakes = (...mistakes: number[]): SongProgress => ({
       lastPlayed: NOW,

@@ -102,6 +102,34 @@ describe('arranged songs', () => {
     expect(getShifts('aida-triumphal-march.mid').filter((s) => s.startsWith('right'))).toEqual([])
   })
 
+  it('keeps the right hand in place in the easiest songs', () => {
+    // Moving by one key is no shift, except for the thumb. The left one does so for some chords.
+    for (const id of [
+      'mary-had-a-little-lamb',
+      'lightly-row',
+      'alle-meine-entchen',
+      'jingle-bells',
+      'largo-new-world',
+    ]) {
+      const moves = getShifts(`${id}.mid`).filter((shift) => shift.startsWith('right'))
+      expect([id, moves]).toEqual([id, []])
+    }
+  })
+
+  it('has known fingers for the left hand of all songs with two verses', () => {
+    for (const id of [
+      'oh-susanna',
+      'amazing-grace',
+      'auld-lang-syne',
+      'silent-night',
+      'brahms-lullaby',
+    ]) {
+      const song = parseMidi(ARRANGED_SONGS[`${id}.mid`]())
+      const left = song.notes.filter(({ track }) => track === 1)
+      expect(Object.keys(getSongFingering(`${id}.mid`, song)!).length).toBe(left.length)
+    }
+  })
+
   it('plays the saints with hardly any moves', () => {
     const id = 'when-the-saints-go-marching-in.mid'
     const song = parseMidi(ARRANGED_SONGS[id]())

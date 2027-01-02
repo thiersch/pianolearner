@@ -34,6 +34,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 21. Haltepedal
 - [ ] 21b. Übungen zum Pedalwechsel (pausiert, bis der Nutzer ein Pedal hat; überspringen)
 - [x] 22. Gehör in der täglichen Einheit
+- [x] 23. Zehn leichte und mittlere Lieder
 
 ## Ablauf pro Sitzung
 
@@ -540,3 +541,8 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Immer eine Runde, vor dem Lied. Bei 10 Minuten nur jeden dritten Tag und dann statt des Notenlesens.
   - Eigener Schalter „Mit Gehörbildung“ (`practice/ear`), voreingestellt an. Die Dauer einer Runde (90 Sekunden) ist geschätzt.
   - Im Freihandmodus beginnt die Runde erst, wenn die Klänge geladen sind. Lassen sie sich nicht laden, bleibt die Einheit dort stehen.
+- **Schritt 23:** Wunsch des Nutzers vom 02.01.2027. Mary Had a Little Lamb, Alle meine Entchen, Hänschen klein, Jingle Bells, Largo (Dvořák), Oh! Susanna, Amazing Grace, Auld Lang Syne, Stille Nacht, Brahms’ Wiegenlied.
+  - Zwei Strophen: erst gehaltene Zweiklänge, dann Begleitung in Bewegung. `accompany` in `generate-songs.ts` setzt sie aus Akkordnamen zusammen, für weitere Lieder wiederverwendbar.
+  - Mit Dateien von flutetunes.com verglichen, außer „Alle meine Entchen“ und dem Largo: dort gab es keine Vorlage. Vom Largo ist nur das Hauptthema enthalten.
+  - Jingle Bells und Stille Nacht stehen nicht in `SONGS`, die Einheit schlägt sie also nicht von selbst vor.
+  - `SONGS` hat jetzt 28 Lieder, deshalb kommt schon je 3 gemeisterte Übungen eines dazu.

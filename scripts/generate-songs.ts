@@ -293,6 +293,230 @@ const TOREADOR: Arrangement = {
     ${march('D3', 'G3+Bb3')} | ${TOREADOR_F} | C3:1 F3+A3:1 C3:1 E3+Bb3:1 | C3+F3+A3:4`,
 }
 
+// Well-known melodies with two verses: first two held keys per chord, then a moving left hand.
+
+/** Chords as played in the first and in the second verse, for one measure. */
+type Chords = Record<string, [held: string, moving: string]>
+
+/** Names of chords, separated by spaces. */
+function accompany(chords: Chords, measures: string, last: string, pickup?: string): string {
+  const names = measures.trim().split(/\s+/)
+  const getVerse = (verse: 0 | 1) => names.map((name) => chords[name][verse])
+  const moving = [...getVerse(1).slice(0, -1), last]
+  return [...(pickup ? [pickup] : []), ...getVerse(0), ...moving].join(' | ')
+}
+
+const halves = (low: string, high: string) => `${low}:2 ${high}:2`
+const waltz = (low: string, high: string) => `${low}:1 ${high}:1 ${high}:1`
+const FINAL_C = 'C3+E3+G3'
+
+const HALVES_IN_C: Chords = {
+  C: ['C3+G3:4', halves('C3', 'E3+G3')],
+  F: ['C3+A3:4', halves('C3', 'F3+A3')],
+  G7: ['D3+G3:4', halves('D3', 'F3+G3')],
+}
+const MARCH_IN_C: Chords = {
+  C: ['C3+G3:4', MARCH_C],
+  F: ['C3+A3:4', MARCH_F],
+  G7: ['D3+G3:4', MARCH_G7],
+  'C-G7': ['C3+G3:2 D3+G3:2', 'C3:1 E3+G3:1 D3:1 F3+G3:1'],
+}
+
+const MARY_MELODY = `
+  E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:2 | D4:1 D4:1 D4:2 | E4:1 G4:1 G4:2 |
+  E4:1 D4:1 C4:1 D4:1 | E4:1 E4:1 E4:1 E4:1 | D4:1 D4:1 E4:1 D4:1 | C4:4`
+
+/** A nursery rhyme from the USA, 1830. Both hands stay in their position. */
+const MARY: Arrangement = {
+  bpm: 112,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `${MARY_MELODY} | ${MARY_MELODY}`,
+  left: accompany(HALVES_IN_C, 'C C G7 C C C G7 C', `${FINAL_C}:4`),
+}
+
+const DUCKLINGS_MELODY = `
+  C4:1 D4:1 E4:1 F4:1 | G4:2 G4:2 | A4:1 A4:1 A4:1 A4:1 | G4:4 | A4:1 A4:1 A4:1 A4:1 | G4:4 |
+  F4:1 F4:1 F4:1 F4:1 | E4:2 E4:2 | D4:1 D4:1 D4:1 D4:1 | C4:4`
+
+/** Alle meine Entchen, a nursery rhyme from Germany. */
+const DUCKLINGS: Arrangement = {
+  bpm: 108,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `${DUCKLINGS_MELODY} | ${DUCKLINGS_MELODY}`,
+  left: accompany(HALVES_IN_C, 'C C F C F C G7 C G7 C', `${FINAL_C}:4`),
+}
+
+const LIGHTLY_ROW_START = 'G4:1 E4:1 E4:2 | F4:1 D4:1 D4:2'
+const LIGHTLY_ROW_MELODY = `
+  ${LIGHTLY_ROW_START} | C4:1 D4:1 E4:1 F4:1 | G4:1 G4:1 G4:2 |
+  ${LIGHTLY_ROW_START} | C4:1 E4:1 G4:1 G4:1 | E4:4 |
+  D4:1 D4:1 D4:1 D4:1 | D4:1 E4:1 F4:2 | E4:1 E4:1 E4:1 E4:1 | E4:1 F4:1 G4:2 |
+  ${LIGHTLY_ROW_START} | C4:1 E4:1 G4:1 G4:1 | C4:4`
+
+/** Hänschen klein, a traditional melody from Germany. Both hands stay in their position. */
+const LIGHTLY_ROW: Arrangement = {
+  bpm: 126,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `${LIGHTLY_ROW_MELODY} | ${LIGHTLY_ROW_MELODY}`,
+  left: accompany(HALVES_IN_C, 'C G7 C C C G7 C C G7 G7 C C C G7 C C', `${FINAL_C}:4`),
+}
+
+const JINGLE_START = `
+  E4:1 E4:1 E4:2 | E4:1 E4:1 E4:2 | E4:1 G4:1 C4:1.5 D4:0.5 | E4:4 |
+  F4:1 F4:1 F4:1.5 F4:0.5 | F4:1 E4:1 E4:1 E4:0.5 E4:0.5`
+const JINGLE_MELODY = `
+  ${JINGLE_START} | E4:1 D4:1 D4:1 E4:1 | D4:2 G4:2 |
+  ${JINGLE_START} | G4:1 G4:1 F4:1 D4:1 | C4:4`
+
+/** The refrain by James Lord Pierpont, 1857. Both hands stay in their position. */
+const JINGLE: Arrangement = {
+  bpm: 152,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `${JINGLE_MELODY} | ${JINGLE_MELODY}`,
+  left: accompany(MARCH_IN_C, 'C C C C F C G7 G7 C C C C F C G7 C', `${FINAL_C}:4`),
+}
+
+const LARGO_START = 'E4:1.5 G4:0.5 G4:2 | E4:1.5 D4:0.5 C4:2'
+const LARGO_MELODY = `
+  ${LARGO_START} | D4:1 E4:1 G4:1.5 E4:0.5 | D4:4 |
+  ${LARGO_START} | D4:1 E4:1 D4:1.5 C4:0.5 | C4:4`
+const LARGO_CHORDS: Chords = {
+  C: ['C3+G3:4', 'C3:1 G3:1 E3:1 G3:1'],
+  G7: ['D3+G3:4', 'D3:1 G3:1 F3:1 G3:1'],
+}
+
+/** The theme from Antonín Dvořák's ninth symphony, 1893, in D flat major there. */
+const LARGO: Arrangement = {
+  bpm: 76,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `${LARGO_MELODY} | ${LARGO_MELODY}`,
+  left: accompany(LARGO_CHORDS, 'C C G7 G7 C C G7 C', `${FINAL_C}:4`),
+}
+
+const SUSANNA_START = 'E4:1 G4:1 G4:1.5 A4:0.5 | G4:1 E4:1 C4:1.5 D4:0.5'
+const SUSANNA_PICKUP = 'C4:0.5 D4:0.5'
+/** Without the last measure, which leads to the next verse or ends the song. */
+const SUSANNA_MELODY = `
+  ${SUSANNA_START} | E4:1 E4:1 D4:1 C4:1 | D4:3 ${SUSANNA_PICKUP} |
+  ${SUSANNA_START} | E4:1 E4:1 D4:1 D4:1 | C4:4 |
+  F4:2 F4:2 | A4:1 A4:2 A4:1 | G4:1 G4:1 E4:1 C4:1 | D4:3 ${SUSANNA_PICKUP} |
+  ${SUSANNA_START} | E4:1 E4:1 D4:1 D4:1`
+
+/** By Stephen Foster, 1848. */
+const SUSANNA: Arrangement = {
+  bpm: 144,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `-:3 ${SUSANNA_PICKUP} |
+    ${SUSANNA_MELODY} | C4:3 ${SUSANNA_PICKUP} | ${SUSANNA_MELODY} | C4:4`,
+  left: accompany(MARCH_IN_C, 'C C C G7 C C C-G7 C F F C G7 C C C-G7 C', `${FINAL_C}:4`, '-:4'),
+}
+
+/** Without the last measure, which leads to the next verse or ends the song. */
+const GRACE_MELODY = `
+  G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:2 E4:1 | D4:2 D4:1 |
+  G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | D5:3 | -:2 B4:1 |
+  D5:1.5 B4:0.5 D5:0.5 B4:0.5 | G4:2 D4:1 | E4:1.5 G4:0.5 G4:0.5 E4:0.5 | D4:2 D4:1 |
+  G4:2 B4:0.5 G4:0.5 | B4:2 A4:1 | G4:3`
+const GRACE_CHORDS: Chords = {
+  G: ['G3+B3:3', waltz('D3', 'G3+B3')],
+  C: ['G3+C4:3', waltz('E3', 'G3+C4')],
+  D7: ['F#3+C4:3', waltz('D3', 'F#3+C4')],
+  'G-D7': ['G3+B3:2 F#3+C4:1', 'D3:1 G3+B3:1 F#3+C4:1'],
+}
+
+/** The melody is "New Britain" from the USA, 1829. */
+const GRACE: Arrangement = {
+  bpm: 96,
+  beatsPerMeasure: 3,
+  keySignature: 'G',
+  right: `-:2 D4:1 | ${GRACE_MELODY} | -:2 D4:1 | ${GRACE_MELODY} | -:3`,
+  left: accompany(GRACE_CHORDS, 'G G C G G G D7 D7 G G C G G G-D7 G G', 'D3+G3+B3:3', '-:3'),
+}
+
+const AULD_TURN = 'C5:1.5 A4:0.5 A4:1 F4:1 | G4:1.5 F4:0.5 G4:1'
+/** Without the last measure, which leads to the next verse or ends the song. */
+const AULD_MELODY = `
+  F4:1.5 F4:0.5 F4:1 A4:1 | G4:1.5 F4:0.5 G4:1 A4:1 | F4:1.5 F4:0.5 A4:1 C5:1 | D5:3 D5:1 |
+  ${AULD_TURN} A4:1 | F4:1.5 D4:0.5 D4:1 C4:1 | F4:3 D5:1 |
+  ${AULD_TURN} D5:1 | C5:1.5 A4:0.5 A4:1 C5:1 | D5:3 D5:1 |
+  ${AULD_TURN} A4:1 | F4:1.5 D4:0.5 D4:1 C4:1`
+const AULD_CHORDS: Chords = {
+  F: ['F3+A3:4', TOREADOR_F],
+  C7: ['E3+Bb3:4', TOREADOR_C7],
+  Bb: ['F3+Bb3:4', march('D3', 'F3+Bb3')],
+  'Bb-C7': ['F3+Bb3:2 E3+Bb3:2', 'D3:1 F3+Bb3:1 C3:1 E3+Bb3:1'],
+}
+
+/** A traditional melody from Scotland. */
+const AULD: Arrangement = {
+  bpm: 108,
+  beatsPerMeasure: 4,
+  keySignature: 'F',
+  right: `-:3 C4:1 | ${AULD_MELODY} | F4:3 C4:1 | ${AULD_MELODY} | F4:4`,
+  left: accompany(
+    AULD_CHORDS,
+    'F C7 F Bb F C7 Bb-C7 F F C7 F Bb F C7 Bb-C7 F',
+    'C3+F3+A3:4',
+    '-:4',
+  ),
+}
+
+const SILENT_CALL = 'G4:1.5 A4:0.5 G4:1 | E4:3'
+const SILENT_MIDDLE = `A4:2 A4:1 | C5:1.5 B4:0.5 A4:1 | ${SILENT_CALL}`
+const SILENT_MELODY = `
+  ${SILENT_CALL} | ${SILENT_CALL} | D5:2 D5:1 | B4:3 | C5:2 C5:1 | G4:3 |
+  ${SILENT_MIDDLE} | ${SILENT_MIDDLE} |
+  D5:2 D5:1 | F5:1.5 D5:0.5 B4:1 | C5:3 | E5:3 |
+  C5:1 G4:1 E4:1 | G4:1.5 F4:0.5 D4:1 | C4:3 | -:3`
+const BROKEN_IN_C: Chords = {
+  C: ['C3+G3:3', 'C3:1 E3:1 G3:1'],
+  F: ['C3+A3:3', 'C3:1 F3:1 A3:1'],
+  G7: ['D3+G3:3', 'D3:1 F3:1 G3:1'],
+}
+
+/** Stille Nacht by Franz Xaver Gruber, 1818, in the usual version and with two beats as three. */
+const SILENT: Arrangement = {
+  bpm: 104,
+  beatsPerMeasure: 3,
+  keySignature: 'C',
+  right: `${SILENT_MELODY} | ${SILENT_MELODY}`,
+  left: accompany(
+    BROKEN_IN_C,
+    'C C C C G7 G7 C C F F C C F F C C G7 G7 C C C G7 C C',
+    `${FINAL_C}:3`,
+  ),
+}
+
+const LULLABY_PICKUP = 'E4:0.5 E4:0.5'
+const LULLABY_RISE = 'C5:2 A4:0.5 F4:0.5 | G4:2 E4:0.5 C4:0.5'
+/** Without the last measure, which leads to the next verse or ends the song. */
+const LULLABY_MELODY = `
+  G4:1.5 E4:0.5 E4:1 | G4:2 E4:0.5 G4:0.5 | C5:1 B4:1.5 A4:0.5 | A4:1 G4:1 D4:0.5 E4:0.5 |
+  F4:1 D4:1 D4:0.5 E4:0.5 | F4:2 D4:0.5 F4:0.5 | B4:0.5 A4:0.5 G4:1 B4:1 | C5:2 C4:0.5 C4:0.5 |
+  ${LULLABY_RISE} | F4:1 G4:1 A4:1 | G4:2 C4:0.5 C4:0.5 |
+  ${LULLABY_RISE} | F4:1 E4:1 D4:1`
+const LULLABY_CHORDS: Chords = {
+  C: ['C3+G3:3', WALTZ_C],
+  F: ['C3+A3:3', waltz('C3', 'F3+A3')],
+  G7: ['D3+G3:3', WALTZ_G7],
+}
+
+/** Guten Abend, gut' Nacht by Johannes Brahms, 1868, in E flat major there. */
+const LULLABY: Arrangement = {
+  bpm: 88,
+  beatsPerMeasure: 3,
+  keySignature: 'C',
+  right: `-:2 ${LULLABY_PICKUP} | ${LULLABY_MELODY} | C4:2 ${LULLABY_PICKUP} |
+    ${LULLABY_MELODY} | C4:3`,
+  left: accompany(LULLABY_CHORDS, 'C C C C G7 G7 G7 C F C G7 C F C G7 C', `${FINAL_C}:3`, '-:3'),
+}
+
 function createMidi(arrangement: Arrangement): Uint8Array {
   const { bpm, beatsPerMeasure, keySignature, right, left } = arrangement
   const ticksPerSecond = (PPQ * bpm) / 60
@@ -321,6 +545,16 @@ export const ARRANGED_SONGS: Record<string, () => Uint8Array> = {
   'coming-round-the-mountain.mid': () => createMidi(MOUNTAIN),
   'aida-triumphal-march.mid': () => createMidi(AIDA),
   'toreador.mid': () => createMidi(TOREADOR),
+  'mary-had-a-little-lamb.mid': () => createMidi(MARY),
+  'alle-meine-entchen.mid': () => createMidi(DUCKLINGS),
+  'lightly-row.mid': () => createMidi(LIGHTLY_ROW),
+  'jingle-bells.mid': () => createMidi(JINGLE),
+  'largo-new-world.mid': () => createMidi(LARGO),
+  'oh-susanna.mid': () => createMidi(SUSANNA),
+  'amazing-grace.mid': () => createMidi(GRACE),
+  'auld-lang-syne.mid': () => createMidi(AULD),
+  'silent-night.mid': () => createMidi(SILENT),
+  'brahms-lullaby.mid': () => createMidi(LULLABY),
 }
 
 if (import.meta.main) {
