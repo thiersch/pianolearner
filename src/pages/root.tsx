@@ -1,4 +1,5 @@
 import { GA_TRACKING_ID } from '@/features/analytics'
+import { UpdateNotice } from '@/features/offline'
 import styles from '@/styles/global.css?inline'
 import { assetUrl } from '@/utils/assetUrl'
 import { Outlet, Scripts, ScrollRestoration } from 'react-router'
@@ -38,7 +39,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Favicons */}
         <link rel="icon" href={assetUrl('/favicon.ico')} />
-        <link rel="apple-touch-icon" href={assetUrl('/favicon.ico')} />
+        <link rel="apple-touch-icon" href={assetUrl('/icon-192.png')} />
+
+        {/* Lets the browser install the app */}
+        <link rel="manifest" href={assetUrl('/manifest.webmanifest')} />
+        <meta name="theme-color" content="#7f22fe" />
 
         {/* Global Site Tag (gtag.js) - Google Analytics */}
         {GA_TRACKING_ID && (
@@ -74,6 +79,7 @@ export default function App() {
   return (
     <Providers>
       <Outlet />
+      <UpdateNotice />
     </Providers>
   )
 }

@@ -1,17 +1,20 @@
 {
   "name": "Sightread",
-  "short_name": "sightread",
+  "short_name": "Sightread",
   "description": "app for learning piano",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#7f22fe",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

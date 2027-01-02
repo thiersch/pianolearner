@@ -38,6 +38,10 @@ export const de: Texts = {
     notifications: 'Meldungen ({hotkey})',
     percent,
   },
+  update: {
+    available: 'Eine neue Version ist bereit.',
+    start: 'Jetzt aktualisieren',
+  },
 
   nav: {
     songs: 'Lieder',

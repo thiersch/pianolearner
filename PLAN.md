@@ -16,7 +16,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 7. Noten lesen lernen
 - [x] 8. Deutsche Oberfläche
 - [x] 9. Soundfonts als reine Daten
-- [ ] 10. Offline nutzen
+- [x] 10. Offline nutzen
 - [ ] 11. Übungen für die schwarzen Tasten
 
 ## Ablauf pro Sitzung
@@ -258,6 +258,13 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Ändert sich das Format, `SOUNDFONT_FORMAT` erhöhen, dann lädt `predev`/`prebuild` alles neu (rund 30 Sekunden).
   - Für Schritt 10: Die Spielseiten laden neben dem Klavier immer auch `woodblock` und `agogo` für das Metronom. Diese beiden ebenfalls vorab speichern. Die Dateinamen enthalten keinen Hash, der Cache braucht dafür also eine eigene Version.
   - Schlägt ein Download fehl, versucht `loadInstrument` es beim nächsten Aufruf erneut. Vorher blieb jeder weitere Aufruf hängen.
+- **Schritt 10:** `src/features/offline`: `service-worker.js` (läuft im Browser im Hintergrund), `updates.ts` (Anmelden, neue Version erkennen), `UpdateNotice.tsx` (Hinweis). `scripts/service-worker.ts` schreibt am Ende des Builds `sw.js` (`buildEnd` in `react-router.config.ts`), mit Tests.
+  - Beim ersten Besuch gespeichert (rund 20 MB): App, Notenblatt, Übungen, Klavier, `woodblock` und `agogo`, abweichend vom Vorschlag auch alle mitgelieferten Lieder, weil sie zusammen nur 82 KB groß sind. Andere Instrumente erst bei Benutzung. Die Muster stehen oben in `scripts/service-worker.ts`.
+  - Neue Übungen und Bilder werden von selbst aufgenommen. Neue Ordner in `public` dort eintragen, sonst fehlen sie offline.
+  - Der Schlüssel im Cache enthält den Hash des Inhalts. Ein Update lädt daher nur geänderte Dateien, eine eigene Version für die Klangdateien ist nicht nötig.
+  - Eine neue Version wartet, bis der Nutzer auf „Jetzt aktualisieren“ tippt oder alle Fenster der App geschlossen waren. Beim Aktualisieren laden alle offenen Tabs neu. Auf den Spielseiten erscheint der Hinweis nicht.
+  - Ein nicht gespeichertes Instrument bleibt offline stumm, ohne Meldung.
+  - Der Entwicklungsserver hat keinen Service Worker. Geprüft mit Chromium am Build mit `BASE_PATH`: Server beendet, Seiten geöffnet, Übung mit Ton gespielt, geänderter Build übernommen. Auf einem echten Tablet nicht geprüft.
 - **Build mit `BASE_PATH` lokal:** In Git Bash `MSYS_NO_PATHCONV=1` voranstellen, sonst wird aus `/pianolearner/` ein Windows-Pfad und der Build bricht mit 404 ab.
 - **Prüfen im Browser:** Der React-Fiber am `canvas` kann veraltet sein. Den aktuellen Stand über die Wurzel lesen (`stateNode.current`).
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. VirusTotal meldet laut Nutzer nichts. Seit Schritt 9 sind die Klangdateien reine Daten, das Instrument ist wieder da und Defender meldete beim Herunterladen und Bauen nichts.

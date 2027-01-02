@@ -92,6 +92,10 @@ export const en = {
     notifications: 'Notifications ({hotkey})',
     percent: (value: number) => `${value}%`,
   },
+  update: {
+    available: 'A new version is ready.',
+    start: 'Update now',
+  },
 
   nav: {
     songs: 'Learn a song',
