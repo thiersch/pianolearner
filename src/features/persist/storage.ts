@@ -46,6 +46,15 @@ export default class LocalStorageWrapper {
     return val
   }
 
+  static keys(): string[] {
+    const keys = new Set<string>()
+    for (const [key, value] of this.cache) if (value != null) keys.add(key)
+    try {
+      for (let i = 0; i < localStorage.length; i++) keys.add(localStorage.key(i)!)
+    } catch {}
+    return [...keys]
+  }
+
   static delete(key: string) {
     this.cache.delete(key)
     try {

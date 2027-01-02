@@ -127,7 +127,11 @@ export function getSongSettings(file: string, song: Song): SongConfig {
         ...defaults.metronome,
         ...persisted.metronome,
       },
-      tracks: { ...defaults.tracks, ...persisted.tracks },
+      // Per track, because settings from a backup don't contain the whole track.
+      tracks: {
+        ...persisted.tracks,
+        ...mapValues(defaults.tracks, (track, id) => ({ ...track, ...persisted.tracks?.[+id] })),
+      },
     }
   }
   setPersistedSongSettings(file, defaults)

@@ -209,9 +209,9 @@ function NextCard({ progress, now, randomSeed }: ProgressProps) {
 }
 
 const BACKUP_MESSAGES: Record<RestoreResult, string> = {
-  restored: 'Your progress was loaded and merged with the progress in this browser.',
+  restored: 'The file was loaded and merged with what was saved in this browser.',
   unchanged: 'Nothing to add: this browser already has everything from this file.',
-  invalid: 'This file is damaged or not a progress file. Nothing was changed.',
+  invalid: 'This file is damaged or not a backup of this app. Nothing was changed.',
   'too-new':
     'This file comes from a newer version of the app. Reload this page and try again. Nothing was changed.',
 }
@@ -234,10 +234,12 @@ function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
 
   return (
     <section className="mt-8">
-      <h3 className="text-lg font-medium text-gray-900">Back up or move your progress</h3>
+      <h3 className="text-lg font-medium text-gray-900">Back up or move your data</h3>
       <p className="mt-1 text-sm text-gray-600">
-        Save your progress as a file and load it on another device. Nothing gets lost: the newer
-        state of every exercise is kept.
+        Save your progress and the settings of your songs, including corrected fingers, as a file
+        and load it on another device. What is newer wins, and corrected fingers of both are kept.
+        Songs from your own folders are recognized by their file name, but the files themselves
+        aren't included.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
@@ -246,7 +248,7 @@ function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
           className={`${PILL} inline-flex items-center gap-2`}
         >
           <Download aria-hidden className="size-4" />
-          Save progress
+          Save backup
         </button>
         <button
           type="button"
@@ -254,13 +256,13 @@ function BackupButtons({ onLoaded }: { onLoaded: () => void }) {
           className={`${PILL} inline-flex items-center gap-2`}
         >
           <Upload aria-hidden className="size-4" />
-          Load progress
+          Load backup
         </button>
         <input
           ref={inputRef}
           type="file"
           accept=".json,application/json"
-          aria-label="Progress file"
+          aria-label="Backup file"
           className="hidden"
           onChange={(e) => handleFile(e.currentTarget)}
         />

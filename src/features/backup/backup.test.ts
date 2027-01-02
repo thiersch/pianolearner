@@ -15,6 +15,7 @@ const played: ExerciseProgress = {
 function createStore(progress?: unknown) {
   const values = new Map<string, unknown>(progress === undefined ? [] : [[KEY, progress]])
   return {
+    keys: () => [...values.keys()],
     get: (key: string) => values.get(key) ?? null,
     set: (key: string, value: unknown) => void values.set(key, value),
   }
@@ -74,5 +75,69 @@ describe('backup', () => {
     const text = backupOf({ a: played }).replace('"version": 1', '"version": 2')
     expect(restoreBackup(text, store)).toBe('too-new')
     expect(store.get(KEY)).toBeNull()
+  })
+})
+
+describe('song settings in the backup', () => {
+  const song = 'ode-to-joy.mid/settings'
+  const track = { track: { name: 'Piano' }, hand: 'left', sound: true, instrument: 'violin' }
+  const settings = {
+    left: true,
+    transpose: 0,
+    loop: { enabled: false, range: { start: 0, end: 31 } },
+    fingerOverrides: {},
+    tracks: { 0: track },
+  }
+  const fill = (values: Record<string, unknown>) => {
+    const store = createStore()
+    for (const [key, value] of Object.entries(values)) store.set(key, value)
+    return store
+  }
+  const move = (from: unknown, to: unknown) => {
+    const store = fill({ [song]: to })
+    const result = restoreBackup(createBackup(fill({ [song]: from }), NOW), store)
+    return { result, settings: store.get(song) as any }
+  }
+
+  it('restores corrected fingers, but leaves out what is in the MIDI file', () => {
+    const own = { ...settings, changedAt: 5, fingerOverrides: { '0:60:0': 3 } }
+    const { track: _, ...saved } = track
+    const loaded = move(own, null)
+    expect(loaded.result).toBe('restored')
+    expect(loaded.settings).toEqual({ ...own, tracks: { 0: saved } })
+    expect(move(own, own).result).toBe('unchanged')
+  })
+
+  it('does not replace settings with those of a song that was only opened', () => {
+    const own = { ...settings, changedAt: 5, transpose: 2, fingerOverrides: { '0:60:0': 3 } }
+    expect(move(settings, own)).toEqual({ result: 'unchanged', settings: own })
+    expect(move(own, settings).settings).toEqual(own)
+  })
+
+  it('keeps the corrected fingers of both, and the newer one of the same note', () => {
+    const older = { ...settings, changedAt: 1, transpose: 1, fingerOverrides: { a: 1, b: 1 } }
+    const newer = { ...settings, changedAt: 2, transpose: 2, fingerOverrides: { b: 2, c: 2 } }
+    const merged = { ...newer, fingerOverrides: { a: 1, b: 2, c: 2 } }
+    expect(move(older, newer).settings).toEqual(merged)
+    expect(move(newer, older).settings).toEqual(merged)
+  })
+
+  it('changes nothing if the settings of one song are broken', () => {
+    const text = createBackup(fill({ [KEY]: { a: played }, [song]: settings }), NOW)
+    for (const broken of [
+      text.replace('"hand": "left"', '"hand": "foot"'),
+      text.replace('"fingerOverrides": {}', '"fingerOverrides": { "a": 6 }'),
+      text.replace('"end": 31', '"end": "31"'),
+    ]) {
+      expect(broken).not.toBe(text)
+      const store = createStore()
+      expect(restoreBackup(broken, store)).toBe('invalid')
+      expect(store.keys()).toEqual([])
+    }
+  })
+
+  it('leaves out recordings', () => {
+    const store = fill({ [`${'x'.repeat(1000)}/settings`]: settings })
+    expect(JSON.parse(createBackup(store, NOW)).data).toEqual({})
   })
 })

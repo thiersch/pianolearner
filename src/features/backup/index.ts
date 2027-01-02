@@ -5,6 +5,7 @@ export type { RestoreResult }
 
 const store = {
   get: (key: string) => Storage.get<unknown>(key),
+  keys: () => Storage.keys(),
   set: (key: string, value: unknown) => Storage.set(key, value),
 }
 
@@ -18,7 +19,7 @@ export function downloadBackup() {
   )
   const link = document.createElement('a')
   link.href = url
-  link.download = `pianolearner-progress-${date}.json`
+  link.download = `pianolearner-backup-${date}.json`
   link.click()
   // Some browsers start the download later.
   setTimeout(() => URL.revokeObjectURL(url), 60_000)

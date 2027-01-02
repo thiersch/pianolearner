@@ -3,6 +3,7 @@ import * as idb from 'idb-keyval'
 import * as jotai from 'jotai'
 import { parseMidi } from '../parsers'
 import * as storageKeys from './constants'
+import { getSettingsKey, migrateLocalSongSettings } from './song-settings'
 import Storage from './storage'
 
 interface LocalDir {
@@ -16,6 +17,7 @@ if (globalThis.localStorage?.length > 0) {
   for (const key of storageKeys.DEPRECATED_LOCAL_STORAGE_KEYS) {
     localStorage.removeItem(key)
   }
+  migrateLocalSongSettings(localStorage)
 }
 
 type LocalDirKey = string
@@ -209,9 +211,9 @@ export function hasUploadedSong(id: string): Song | null {
 }
 
 export function getPersistedSongSettings(file: string) {
-  return Storage.get<SongConfig>(`${file}/settings`)
+  return Storage.get<SongConfig>(getSettingsKey(file))
 }
 
 export function setPersistedSongSettings(file: string, config: SongConfig) {
-  return Storage.set(`${file}/settings`, config)
+  return Storage.set(getSettingsKey(file), config)
 }

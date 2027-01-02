@@ -121,6 +121,8 @@ export type SongConfig = {
   tracks: {
     [trackId: number]: TrackSetting
   }
+  /** When the user changed a setting. Missing if the song was only opened. */
+  changedAt?: number
 }
 
 export type TrackSetting = {

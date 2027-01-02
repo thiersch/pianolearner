@@ -7,7 +7,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 
 - [x] 1. Automatisches Tempo
 - [x] 2. Fortschritt sichern und übertragen
-- [ ] 2b. Song-Einstellungen übertragen
+- [x] 2b. Song-Einstellungen übertragen
 - [ ] 3. Tägliche Übungseinheit
 - [ ] 4. Rhythmus-Auswertung
 - [ ] 5. Gleichmäßiger Anschlag
@@ -180,5 +180,9 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
 - **Schritt 2:** `src/features/backup/backup.ts`. Neue Daten sichern: einen Eintrag in `SECTIONS` ergänzen (Schlüssel, `parse` zum Prüfen, `merge` zum Zusammenführen).
   - Zusätzliche Schlüssel brauchen keine neue `VERSION`: Fehlende werden übersprungen, unbekannte ignoriert. Die Version nur erhöhen, wenn ältere Apps die Datei falsch verstehen würden.
   - Die Knöpfe stehen unter den Übungspfaden. Nach dem Laden liest die Seite nur den Übungsfortschritt neu; zeigt sie später weitere gesicherte Daten, auch diese in `onLoaded` neu laden.
-  - Nicht gesichert werden Einstellungen der Songs, also auch korrigierte Fingersätze (`<Datei>/settings`). Das folgt in Schritt 2b.
+- **Schritt 2b:** Prüfen und Zusammenführen in `src/features/persist/song-settings.ts`, in der Datei unter `songs/settings`.
+  - Im `backup.ts` erzeugt `section(...)` einen Eintrag für einen einzelnen Schlüssel; Sammlungen implementieren `read` und `restore` selbst. Neue Felder in `SongConfig` auch in `CHECKS` eintragen, sonst fehlen sie in der Sicherung (die Typprüfung erinnert daran).
+  - Auf der Spielseite ändert der Nutzer Einstellungen über `changeSongConfig` (setzt `changedAt`). `setSongConfig` ist nur für Voreinstellungen.
+  - Lokale Lieder heißen in den Einstellungen `local/<Dateiname>` (`getSettingsId`), alte Schlüssel werden beim Start umgezogen. Gleichnamige Dateien aus verschiedenen Ordnern teilen sich die Einstellungen. Für Schritt 6 dieselbe ID verwenden.
+  - Ein gelöschter Fingersatz kommt zurück, wenn die geladene Datei ihn noch enthält.
 - **Umgebung:** Windows Defender hat am 02.01.2027 `reverse_cymbal-mp3.js` (Soundfont FluidR3_GM) in `public` und `build` als `ObfusScript.A!ml` in Quarantäne verschoben, vermutlich ein Fehlalarm. Dadurch stürzte der Entwicklungsserver beim Start ab (`UNKNOWN: unknown error, watch`); danach startete er wieder. Lokal fehlt dieses Instrument. VirusTotal meldet laut Nutzer nichts. Abhilfe: Schritt 9.

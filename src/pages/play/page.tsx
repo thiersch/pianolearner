@@ -11,6 +11,7 @@ import {
   HandFinger,
 } from '@/features/fingering'
 import midiState from '@/features/midi'
+import { getSettingsId } from '@/features/persist'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
 import { usePlayer, type Attempt } from '@/features/player'
 import { saveRun, type Advice } from '@/features/progress'
@@ -156,7 +157,7 @@ function PlaySong() {
   let { data: song, error, isLoading, mutate } = useSong(id, source, randomSeed)
   let songMeta = useSongMetadata(id, source)
   // Separate settings, because the loop range depends on the length.
-  const settingsId = randomSeed === undefined ? id : `${id}/random`
+  const settingsId = randomSeed === undefined ? getSettingsId(id, source) : `${id}/random`
   const range = useAtomValue(player.getRange())
   const selectedRange = useMemo(
     () => (range ? { start: range[0], end: range[1] } : undefined),
@@ -286,6 +287,10 @@ function PlaySong() {
     player.setSong(song, config)
   }, [song, setSongConfig, settingsId, player])
 
+  /** For changes by the user. The time decides which settings win when loading a backup. */
+  const changeSongConfig = (config: SongConfig) =>
+    setSongConfig({ ...config, changedAt: Date.now() })
+
   function showToast(msg: string) {
     const newKey = Date.now().toString()
     setToastMsg(msg)
@@ -312,7 +317,7 @@ function PlaySong() {
   const handleMetronomeToggle = () => {
     const enabled = !metronome.enabled
     const nextVolume = metronome.volume ?? 0.6
-    setSongConfig({
+    changeSongConfig({
       ...songConfig,
       metronome: {
         ...metronome,
@@ -339,7 +344,7 @@ function PlaySong() {
     } else if (evt.code === 'Slash' && !evt.shiftKey) {
       setStatsVisible(!statsVisible)
     } else if (evt.code === 'Semicolon') {
-      setSongConfig({ ...songConfig, waiting: !waiting })
+      changeSongConfig({ ...songConfig, waiting: !waiting })
     } else if (evt.code === 'KeyP') {
       if (isLooping) {
         handleLoopingToggle(false)
@@ -391,13 +396,13 @@ function PlaySong() {
     } else if (evt.code === 'Minus') {
       player.decreaseBpm()
     } else if (evt.code === 'BracketLeft') {
-      setSongConfig({ ...songConfig, left: !songConfig.left })
+      changeSongConfig({ ...songConfig, left: !songConfig.left })
     } else if (evt.code === 'BracketRight') {
-      setSongConfig({ ...songConfig, right: !songConfig.right })
+      changeSongConfig({ ...songConfig, right: !songConfig.right })
     } else if (evt.shiftKey && evt.code === 'Quote') {
       const modes: VisualizationMode[] = ['falling-notes', 'sheet', 'score']
       const next = (modes.indexOf(songConfig.visualization) + 1) % modes.length
-      setSongConfig({ ...songConfig, visualization: modes[next] })
+      changeSongConfig({ ...songConfig, visualization: modes[next] })
     } else if (evt.code === 'Digit0') {
       player.seek(0)
     }
@@ -422,7 +427,7 @@ function PlaySong() {
     const duration = player.getDuration()
     const fallbackRange = { start: 0, end: duration }
     const range = loopConfig.range ?? fallbackRange
-    setSongConfig({
+    changeSongConfig({
       ...songConfig,
       loop: {
         enabled: enable,
@@ -439,7 +444,7 @@ function PlaySong() {
 
   const handleRepeatWithoutWaiting = () => {
     player.setWait(false)
-    setSongConfig({ ...songConfig, waiting: false })
+    changeSongConfig({ ...songConfig, waiting: false })
     handleRepeat()
   }
 
@@ -450,7 +455,7 @@ function PlaySong() {
     const range = { start: first.time, end: last.time + last.duration }
     player.restart()
     player.setRange(range)
-    setSongConfig({ ...songConfig, loop: { enabled: true, range } })
+    changeSongConfig({ ...songConfig, loop: { enabled: true, range } })
     player.play()
   }
 
@@ -461,16 +466,16 @@ function PlaySong() {
     } else {
       delete fingerOverrides[getFingerKey(note)]
     }
-    setSongConfig({ ...songConfig, fingerOverrides })
+    changeSongConfig({ ...songConfig, fingerOverrides })
   }
 
   const handleWaitingToggle = () => {
-    setSongConfig({ ...songConfig, waiting: !waiting })
+    changeSongConfig({ ...songConfig, waiting: !waiting })
   }
 
   const handleAutoTempoToggle = () => {
     const autoTempo = !isAutoTempo
-    setSongConfig({ ...songConfig, autoTempo, waiting: autoTempo ? false : waiting })
+    changeSongConfig({ ...songConfig, autoTempo, waiting: autoTempo ? false : waiting })
   }
 
   // Handle permission required for local files
@@ -555,7 +560,7 @@ function PlaySong() {
           {!isRecording && isSettingsOpen ? (
             <div className="absolute top-0 right-0 h-full w-[360px] border-l border-[#2b2a33] bg-[#121016] shadow-2xl">
               <SettingsPanel
-                onChange={setSongConfig}
+                onChange={changeSongConfig}
                 config={songConfig}
                 song={song}
                 onLoopToggled={handleLoopingToggle}
@@ -572,10 +577,10 @@ function PlaySong() {
               rangeSelection={selectedRange}
               setRange={(range) => {
                 if (!range) {
-                  setSongConfig({ ...songConfig, loop: { ...loopConfig, enabled: false } })
+                  changeSongConfig({ ...songConfig, loop: { ...loopConfig, enabled: false } })
                   return
                 }
-                setSongConfig({
+                changeSongConfig({
                   ...songConfig,
                   loop: { enabled: true, range },
                 })
