@@ -5,6 +5,7 @@ import { Hand, HandSettings, SongNote, VisualizationMode } from '@/types'
 import { Player } from '../player'
 import { renderFallingVis } from './falling-notes'
 import { renderSheetVis } from './sheet'
+import type { StaffContent } from './staff-layout'
 import { CanvasItem } from './utils'
 
 export type GivenState = {
@@ -20,6 +21,10 @@ export type GivenState = {
   getFingerNumber: (finger: Finger) => number
   handShifts: Map<SongNote, HandShift>
   practiceNotes: Set<SongNote> | null
+  /** The small staff next to the falling notes. */
+  staff: StaffContent | null
+  /** The finger legend covers the top left corner. */
+  hasLegend: boolean
   transpose: number
   windowWidth: number
   height: number

@@ -541,6 +541,8 @@ export const en = {
     },
     countFromZero: 'Count fingers from 0',
     countFromZeroHelp: '0 = thumb … 4 = little finger, everywhere',
+    staff: 'Staff',
+    staffHelp: 'The next notes on a small staff',
     handShifts: 'Position shifts',
     handShiftsHelp: 'Arrows where a hand moves, in white keys',
     corrections: 'Your corrections',

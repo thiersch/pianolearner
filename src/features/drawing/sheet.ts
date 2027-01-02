@@ -235,14 +235,24 @@ function getRow(midiNote: number, keySignature?: KEY_SIGNATURE): number {
   return octave * 7 + STEP_NUM[step]
 }
 
-export function drawGClef(ctx: CanvasRenderingContext2D, x: number, staffTopY: number) {
+export function drawGClef(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  staffTopY: number,
+  color?: string,
+) {
   const y = staffTopY + getOffset(getNote('G4'), 'treble')
-  drawSymbol(ctx, glyphs.gClef, x, y, STAFF_FIVE_LINES_HEIGHT)
+  drawSymbol(ctx, glyphs.gClef, x, y, STAFF_FIVE_LINES_HEIGHT, color)
 }
 
-export function drawFClef(ctx: CanvasRenderingContext2D, x: number, staffTopY: number) {
+export function drawFClef(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  staffTopY: number,
+  color?: string,
+) {
   const y = staffTopY + getOffset(getNote('F3'), 'bass')
-  drawSymbol(ctx, glyphs.fClef, x, y, STAFF_FIVE_LINES_HEIGHT)
+  drawSymbol(ctx, glyphs.fClef, x, y, STAFF_FIVE_LINES_HEIGHT, color)
 }
 
 export function drawCurlyBrace(ctx: CanvasRenderingContext2D, x: number, y: number, size?: number) {

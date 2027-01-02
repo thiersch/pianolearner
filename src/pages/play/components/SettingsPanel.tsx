@@ -13,6 +13,7 @@ import {
 import { getLocale, useLanguage, useTexts } from '@/features/i18n'
 import { Player, usePlayer } from '@/features/player'
 import { HAND_COLORS } from '@/features/SongVisualization/handColors'
+import { useShowStaff } from '@/features/SongVisualization/staff-setting'
 import { getDefaultSongSettings } from '@/features/SongVisualization/utils'
 import { InstrumentName } from '@/features/synth'
 import { getGermanName, getKeySignatures, KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
@@ -34,6 +35,7 @@ import {
   ListMusic,
   Monitor,
   MoveHorizontal,
+  Music,
   Pause,
   Play,
   Repeat,
@@ -80,6 +82,7 @@ export default function SettingsPanel(props: SidebarProps) {
   const fingering = props.config.fingering ?? 'colors'
   const [countFromZero, setCountFromZero] = useCountFromZero()
   const { getNumber } = useFingerNumbers()
+  const [showStaff, setShowStaff] = useShowStaff()
   const fingerRange = `${getNumber(1)}–${getNumber(5)}`
   const practiceFingers = props.config.practiceFingers ?? []
   const correctionCount = Object.keys(props.config.fingerOverrides ?? {}).length
@@ -552,7 +555,16 @@ export default function SettingsPanel(props: SidebarProps) {
               {(item) => <SelectItem>{item.name}</SelectItem>}
             </Select>
           </SettingRow>
-          {visualization !== 'falling-notes' && (
+          {visualization === 'falling-notes' && (
+            <SettingRow
+              icon={<Music className="h-4 w-4" />}
+              title={texts.staff}
+              subtitle={texts.staffHelp}
+            >
+              <SidebarSwitch isSelected={showStaff} onChange={setShowStaff} />
+            </SettingRow>
+          )}
+          {(visualization !== 'falling-notes' || showStaff) && (
             <div className="ml-2 flex flex-col gap-3 border-l border-[#2b2a33] pl-9">
               {visualization === 'sheet' && fingering !== 'colors' && (
                 <SettingRow title={texts.coloredNotes} subtitle={texts.coloredNotesHelp}>

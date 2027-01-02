@@ -531,6 +531,8 @@ export const de: Texts = {
     },
     countFromZero: 'Finger ab 0 zählen',
     countFromZeroHelp: 'Überall 0 = Daumen … 4 = kleiner Finger',
+    staff: 'Notenzeile',
+    staffHelp: 'Die nächsten Noten in einem kleinen Notensystem',
     handShifts: 'Lagenwechsel',
     handShiftsHelp: 'Pfeile, wo eine Hand weiterrückt, in weißen Tasten',
     corrections: 'Deine Korrekturen',

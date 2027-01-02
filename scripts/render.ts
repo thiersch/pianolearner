@@ -109,6 +109,8 @@ async function renderVideo(file: string) {
     hands: { [hands.right]: { hand: 'right' }, [hands.left]: { hand: 'left' } },
     items: items,
     constrictView: true,
+    staff: null,
+    hasLegend: false,
     keySignature: 'C',
     timeSignature: { numerator: 4, denominator: 4 },
     ctx: null as any,

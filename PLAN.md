@@ -21,7 +21,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 12. Notenlesen in der täglichen Einheit
 - [x] 13. Lied der täglichen Einheit nach schwierigen Takten wählen
 - [x] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
-- [ ] 15. Notenzeile bei den fallenden Noten
+- [x] 15. Notenzeile bei den fallenden Noten
 - [ ] 16. Übungsverlauf
 - [ ] 17. Ein Lied Schritt für Schritt lernen
 - [ ] 18. Schwierigkeit der Lieder
@@ -414,3 +414,10 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Beim Start im Freihandmodus wird eine gespeicherte Schleife ausgeschaltet, sonst endet der Durchgang nie. Wer in der Einheit von Hand eine Schleife startet, muss sie auch von Hand beenden.
   - Lokale Lieder, für die der Browser erst eine Freigabe verlangt, halten die Einheit an, bis man klickt.
   - Geprüft mit nachgebildetem MIDI-Gerät in Chromium, nicht mit einem echten Keyboard oder Tablet.
+- **Schritt 15:** Inhalt und Platz als reine Funktionen in `src/features/SongVisualization/staff-layout.ts` (mit Tests), Zeichnung in `staff-panel.ts`, Schalter in `staff-setting.ts`.
+  - Schlüssel `falling-notes/show-staff`, gilt für die ganze App, voreingestellt an, nicht in der Sicherung. Nur die Spielseite zeigt das System (`showStaff` am `SongVisualizer`), nicht das freie Spiel und die Vorschau.
+  - Gleichzeitige Noten bilden eine Spalte, alle Spalten haben denselben Abstand. Die Notenlänge ist also nicht zu sehen, den Rhythmus zeigen die fallenden Noten. Die aktuelle Spalte bleibt stehen und rückt erst eine Viertelsekunde vor der nächsten weiter.
+  - Schlüssel nach Hand wie in `sheet.ts`, aber Noten weit im Bereich des anderen Systems (jenseits der zweiten Hilfslinie) wechseln dorthin. Spielt nur eine Hand, gibt es nur die benutzten Systeme.
+  - Platz: einmal je Lied und Fenstergröße, wo die wenigsten Noten verdeckt werden, am liebsten oben rechts. Passt es nirgends, wird es erst kleiner (`SIZES`), dann halb durchsichtig. Auf Handys fehlt es bei Liedern mit großem Umfang und im Querformat ganz.
+  - Die Tonart lässt sich jetzt auch bei den fallenden Noten einstellen, solange das System an ist. Vielen Liedern fehlt sie in der Datei, dann stehen die Vorzeichen vor den Noten.
+  - Offene Einstellungen verdecken das System, wenn es rechts steht. Der Leitton in Moll ist wie in `sheet.ts` als Des statt Cis geschrieben (Notiz zu Schritt 11).

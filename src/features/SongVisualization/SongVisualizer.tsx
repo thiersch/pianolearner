@@ -17,6 +17,7 @@ import { LegacyRef, useEffect, useMemo, useRef } from 'react'
 import { usePlayer } from '../player'
 import { GivenState, render } from './canvas-renderer'
 import { waitForImages } from './images'
+import { getStaffContent } from './staff-layout'
 import { PIXELS_PER_SECOND as pps } from './utils'
 
 type HandSettings = {
@@ -36,6 +37,8 @@ type CanvasRendererProps = {
   enableTouchscroll?: boolean
   game?: boolean
   showFingerLegend?: boolean
+  /** A small staff next to the falling notes. */
+  showStaff?: boolean
   onFingerChange?: (note: SongNote, finger: Finger | undefined) => void
   /** When practicing certain fingers: the notes to play. The others are dimmed. */
   practiceNotes?: Set<SongNote> | null
@@ -52,6 +55,7 @@ function CanvasRenderer({
   enableTouchscroll = false,
   game = false,
   showFingerLegend = false,
+  showStaff = false,
   onFingerChange,
   practiceNotes = null,
 }: CanvasRendererProps) {
@@ -81,6 +85,18 @@ function CanvasRenderer({
     [fingers, showHandShifts, transpose],
   )
   const hands: HandSettings = useMemo(() => JSON.parse(handsKey), [handsKey])
+  const hasStaff = showStaff && config.visualization === 'falling-notes'
+  const staff = useMemo(() => {
+    if (!song || !hasStaff) {
+      return null
+    }
+    const getHand = ({ track }: SongNote) => {
+      const side = hands[track]?.hand
+      const isShown = side === hand || hand === 'both'
+      return isShown && (side === 'left' || side === 'right') ? side : undefined
+    }
+    return getStaffContent(song.items, getHand, transpose, keySignature)
+  }, [song, hasStaff, hands, hand, transpose, keySignature])
 
   useEffect(() => {
     waitForImages().then(() => (isReady.current = true))
@@ -118,6 +134,8 @@ function CanvasRenderer({
       getFingerNumber: getNumber,
       handShifts,
       practiceNotes,
+      staff,
+      hasLegend: showFingerLegend && fingering !== 'off',
       timeSignature: song.timeSignature,
       canvasRect,
       selectedRange,

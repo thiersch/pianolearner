@@ -13,6 +13,7 @@ import midiState from '../midi'
 import { getRelativePointerCoordinates } from '../pointer'
 import { GivenState } from './canvas-renderer'
 import { HAND_COLORS } from './handColors'
+import { renderStaffPanel } from './staff-panel'
 import {
   CanvasItem,
   getFontSize,
@@ -144,6 +145,8 @@ export function renderFallingVis(givenState: GivenState): void {
       renderFallingNote(i, state)
     }
   }
+
+  renderStaffPanel(state, (note) => getNoteColor(state, note))
 
   // On top of the notes, since the arrows cross other lanes.
   for (let i of items) {

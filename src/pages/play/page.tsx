@@ -48,6 +48,7 @@ import {
   getHandSettings,
   getSongSettings,
   SongVisualizer,
+  useShowStaff,
 } from '@/features/SongVisualization'
 import { getAccuracy, summarize } from '@/features/summary'
 import { getSynthStub } from '@/features/synth'
@@ -166,6 +167,7 @@ function PlaySong() {
   id = decodeURIComponent(id)
 
   const player = usePlayer()
+  const [showStaff] = useShowStaff()
   const [isMidiModalOpen, setMidiModal] = useState(false)
   const [statsVisible, setStatsVisible] = useState(false)
   const [isSettingsOpen, setSettingsOpen] = useState(false)
@@ -763,6 +765,7 @@ function PlaySong() {
             getTime={() => player.getTime()}
             enableTouchscroll={songConfig.visualization === 'falling-notes'}
             showFingerLegend={!isRecording}
+            showStaff={showStaff && !isRecording}
             onFingerChange={handleFingerChange}
             practiceNotes={practiceNotes}
           />
