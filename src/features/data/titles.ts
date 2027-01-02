@@ -4,10 +4,13 @@ import type { SongMetadata } from '@/types'
 /** Only those that differ from the English ones. */
 const GERMAN_TITLES: Record<string, string> = {
   'canon-in-d.mid': 'Kanon in D - Johann Pachelbel',
+  'frere-jacques.mid': 'Bruder Jakob - Traditionell',
   'fur-elise.mid': 'Für Elise - Ludwig van Beethoven',
   'greensleeves.mid': 'Greensleeves - Unbekannt',
   'gymnopedie-no1.mid': 'Gymnopédie Nr. 1 - Erik Satie',
+  'hejo-spann-den-wagen-an.mid': 'Hejo, spann den Wagen an - Traditionell',
   'in-the-hall-of-the-mountain-king.mid': 'In der Halle des Bergkönigs - Edvard Grieg',
+  'kuckuck.mid': 'Kuckuck, Kuckuck, ruft’s aus dem Wald - Traditionell',
   'la-cucaracha.mid': 'La Cucaracha - Unbekannt',
   'march-in-d-major.mid': 'Marsch in D-Dur - Johann Sebastian Bach',
   'minuet-in-g-major.mid': 'Menuett in G-Dur - Christian Petzold',

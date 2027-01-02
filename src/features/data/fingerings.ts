@@ -2,11 +2,72 @@ import { getFingerKey } from '@/features/fingering/key'
 import type { Finger, FingerOverrides } from '@/features/fingering/types'
 import type { Song } from '@/types'
 
-/** For songs in which the hands keep their position: one finger per key, for each track. */
-const POSITIONS: Record<string, Array<Record<number, Finger>>> = {
+/** One finger per key. */
+type Position = Record<number, Finger>
+/** The position of a hand from each measure on. */
+type Positions = Record<number, Position>
+
+// Frère Jacques
+const JACQUES_RIGHT: Position[] = [
+  { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 },
+  { 60: 1, 64: 2, 65: 3, 67: 4, 69: 5 },
+  { 55: 1, 60: 4 },
+]
+const JACQUES_LEFT: Position[] = [
+  { 48: 5, 50: 4, 52: 3, 53: 2, 55: 1 },
+  { 48: 5, 52: 4, 53: 3, 55: 2, 57: 1 },
+  { 43: 5, 48: 2 },
+]
+
+// Hejo, spann den Wagen an
+const HEJO_RIGHT: Position[] = [
+  { 59: 1, 62: 3, 64: 4 },
+  { 64: 1, 66: 2, 67: 3, 69: 4, 71: 5 },
+]
+const HEJO_LEFT: Position[] = [
+  { 47: 5, 50: 3, 52: 2 },
+  { 52: 5, 54: 4, 55: 3, 57: 2, 59: 1 },
+]
+
+/** For songs in which the hands rarely move: their positions, for each track. */
+const POSITIONS: Record<string, Positions[]> = {
   'when-the-saints-go-marching-in.mid': [
-    { 67: 1, 69: 2, 71: 3, 72: 4, 74: 5 },
-    { 54: 5, 55: 5, 59: 3, 60: 2, 62: 1, 64: 1, 65: 1 },
+    { 1: { 67: 1, 69: 2, 71: 3, 72: 4, 74: 5 } },
+    { 1: { 54: 5, 55: 5, 59: 3, 60: 2, 62: 1, 64: 1, 65: 1 } },
+  ],
+  'kuckuck.mid': [
+    { 1: { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 } },
+    { 1: { 48: 5, 50: 4, 52: 3, 53: 2, 55: 1 } },
+  ],
+  'frere-jacques.mid': [
+    {
+      1: JACQUES_RIGHT[0],
+      5: JACQUES_RIGHT[1],
+      7: JACQUES_RIGHT[2],
+      11: JACQUES_RIGHT[0],
+      15: JACQUES_RIGHT[1],
+      17: JACQUES_RIGHT[2],
+    },
+    { 1: JACQUES_LEFT[0], 13: JACQUES_LEFT[1], 15: JACQUES_LEFT[2] },
+  ],
+  'hejo-spann-den-wagen-an.mid': [
+    {
+      1: HEJO_RIGHT[0],
+      3: HEJO_RIGHT[1],
+      9: HEJO_RIGHT[0],
+      11: HEJO_RIGHT[1],
+      15: HEJO_RIGHT[0],
+      17: HEJO_RIGHT[1],
+    },
+    {
+      1: { 50: 5, 52: 4, 55: 2, 57: 2, 59: 1 },
+      7: HEJO_LEFT[0],
+      9: HEJO_LEFT[1],
+      13: HEJO_LEFT[0],
+      15: HEJO_LEFT[1],
+      19: HEJO_LEFT[0],
+      21: HEJO_LEFT[1],
+    },
   ],
 }
 
@@ -16,7 +77,9 @@ export function getSongFingering(id: string, { notes }: Pick<Song, 'notes'>) {
   if (!positions) return undefined
   const fingering: FingerOverrides = {}
   for (const note of notes) {
-    const finger = positions[note.track]?.[note.midiNote]
+    const starts = Object.keys(positions[note.track] ?? {}).map(Number)
+    const start = Math.max(...starts.filter((measure) => measure <= note.measure))
+    const finger = positions[note.track]?.[start]?.[note.midiNote]
     if (finger) fingering[getFingerKey(note)] = finger
   }
   return fingering

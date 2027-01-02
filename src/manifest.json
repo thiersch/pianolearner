@@ -160,5 +160,32 @@
     "duration": 60,
     "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
     "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "file": "music/songs/kuckuck.mid",
+    "title": "Cuckoo, Cuckoo (Kuckuck, Kuckuck) - Traditional",
+    "source": "builtin",
+    "id": "kuckuck.mid",
+    "duration": 37,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "file": "music/songs/frere-jacques.mid",
+    "title": "Frère Jacques - Traditional",
+    "source": "builtin",
+    "id": "frere-jacques.mid",
+    "duration": 42,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "file": "music/songs/hejo-spann-den-wagen-an.mid",
+    "title": "Hey, Ho, Nobody Home (Hejo, spann den Wagen an) - Traditional",
+    "source": "builtin",
+    "id": "hejo-spann-den-wagen-an.mid",
+    "duration": 53,
+    "url": "https://github.com/thiersch/pianolearner/blob/main/scripts/generate-songs.ts",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/"
   }
 ]

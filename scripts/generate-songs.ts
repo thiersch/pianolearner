@@ -11,16 +11,23 @@ import serializeMidi from '../src/features/parsers/serialize-midi'
 import type { Song, SongNote } from '../src/types'
 
 const PPQ = 480
-const BEATS_PER_MEASURE = 4
 
 const KEYS: Record<string, number> = {
+  G2: 43,
+  B2: 47,
+  C3: 48,
+  D3: 50,
+  E3: 52,
+  F3: 53,
   'F#3': 54,
   G3: 55,
+  A3: 57,
   B3: 59,
   C4: 60,
   D4: 62,
   E4: 64,
   F4: 65,
+  'F#4': 66,
   G4: 67,
   A4: 69,
   B4: 71,
@@ -28,10 +35,24 @@ const KEYS: Record<string, number> = {
   D5: 74,
 }
 
+type Arrangement = {
+  bpm: number
+  beatsPerMeasure: number
+  /** Minor songs have the one of their relative major key. */
+  keySignature: Song['keySignature']
+  right: string
+  left: string
+}
+
 /** Measures are separated by "|". A step is "<key>[+<key>...]:<beats>", and "-" is a rest. */
-function parsePart(part: string, track: number, velocity: number, bpm: number): SongNote[] {
+function parsePart(
+  part: string,
+  track: number,
+  velocity: number,
+  { bpm, beatsPerMeasure }: Pick<Arrangement, 'bpm' | 'beatsPerMeasure'>,
+): SongNote[] {
   return part.split('|').flatMap((text, measure) => {
-    let beat = measure * BEATS_PER_MEASURE
+    let beat = measure * beatsPerMeasure
     const notes = text
       .trim()
       .split(/\s+/)
@@ -53,7 +74,7 @@ function parsePart(part: string, track: number, velocity: number, bpm: number): 
           }
         })
       })
-    if (beat !== (measure + 1) * BEATS_PER_MEASURE) {
+    if (beat !== (measure + 1) * beatsPerMeasure) {
       throw new Error(`Measure ${measure + 1} of track ${track} has the wrong length`)
     }
     return notes
@@ -74,11 +95,13 @@ const C = march('G3', 'C4+E4')
 const D7 = march('F#3', 'C4+D4')
 
 /** The melody is a traditional spiritual. The right hand stays on the keys from G to D. */
-function createSaints(): Uint8Array {
-  const bpm = 132
-  const right = `${SAINTS_PICKUP} | ${SAINTS_MELODY} | ${SAINTS_PICKUP} | ${SAINTS_MELODY} | G4:4`
+const SAINTS: Arrangement = {
+  bpm: 132,
+  beatsPerMeasure: 4,
+  keySignature: 'G',
+  right: `${SAINTS_PICKUP} | ${SAINTS_MELODY} | ${SAINTS_PICKUP} | ${SAINTS_MELODY} | G4:4`,
   // First verse: two keys per measure. Second verse: a march with the same hand position.
-  const left = `-:4 |
+  left: `-:4 |
     G3+D4:4 | G3+D4:4 | G3+D4:4 | G3+D4:4 |
     G3+D4:4 | G3+D4:4 | F#3+D4:4 | F#3+D4:4 |
     G3+D4:4 | G3+F4:4 | G3+E4:4 | G3+E4:4 |
@@ -86,15 +109,83 @@ function createSaints(): Uint8Array {
     ${G} | ${G} | ${G} | ${G} |
     ${G} | ${G} | ${D7} | ${D7} |
     ${G} | ${G7} | ${C} | ${C} |
-    ${G} | G3:1 B3+D4:1 F#3:1 C4+D4:1 | ${G} | G3+B3+D4:4`
-  const notes = [...parsePart(right, 0, 100, bpm), ...parsePart(left, 1, 68, bpm)]
+    ${G} | G3:1 B3+D4:1 F#3:1 C4+D4:1 | ${G} | G3+B3+D4:4`,
+}
+
+const CUCKOO_MELODY = `
+  G4:1 E4:1 -:1 | G4:1 E4:1 -:1 | D4:1 C4:1 D4:1 | C4:2 -:1 |
+  D4:1 D4:1 E4:1 | F4:2 D4:1 | E4:1 E4:1 F4:1 | G4:2 E4:1 |
+  G4:2 E4:1 | G4:2 E4:1 | F4:1 E4:1 D4:1 | C4:2 -:1`
+const WALTZ_C = 'C3:1 E3+G3:1 E3+G3:1'
+const WALTZ_G7 = 'D3:1 F3+G3:1 F3+G3:1'
+
+/** A traditional melody from Austria. Both hands stay on the keys from C to G. */
+const CUCKOO: Arrangement = {
+  bpm: 116,
+  beatsPerMeasure: 3,
+  keySignature: 'C',
+  right: `${CUCKOO_MELODY} | ${CUCKOO_MELODY}`,
+  // First verse: two keys per measure. Second verse: a waltz.
+  left: `
+    C3+G3:3 | C3+G3:3 | D3+G3:3 | C3+G3:3 |
+    D3+G3:3 | D3+G3:3 | C3+G3:3 | C3+G3:3 |
+    C3+G3:3 | C3+G3:3 | D3+G3:3 | C3+G3:3 |
+    ${WALTZ_C} | ${WALTZ_C} | ${WALTZ_G7} | ${WALTZ_C} |
+    ${WALTZ_G7} | ${WALTZ_G7} | ${WALTZ_C} | ${WALTZ_C} |
+    ${WALTZ_C} | ${WALTZ_C} | ${WALTZ_G7} | C3+E3+G3:3`,
+}
+
+/** The same melody an octave lower, for the left hand in a canon. */
+const lower = (part: string) =>
+  part.replace(/([A-G]#?)(\d)/g, (_, key, octave) => `${key}${octave - 1}`)
+
+const JACQUES_MELODY = `
+  C4:1 D4:1 E4:1 C4:1 | C4:1 D4:1 E4:1 C4:1 |
+  E4:1 F4:1 G4:2 | E4:1 F4:1 G4:2 |
+  G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 | G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 |
+  C4:1 G3:1 C4:2 | C4:1 G3:1 C4:2`
+
+/** The traditional canon. The left hand leads, else both hands would need the same G at the end. */
+const JACQUES: Arrangement = {
+  bpm: 104,
+  beatsPerMeasure: 4,
+  keySignature: 'C',
+  right: `${JACQUES_MELODY} | -:4 | -:4 | ${JACQUES_MELODY}`,
+  left: `
+    C3+G3:4 | C3+G3:4 | C3+G3:4 | C3+G3:4 |
+    C3+G3:4 | C3+G3:4 | C3+E3:4 | C3+E3:4 |
+    ${lower(JACQUES_MELODY)} | C3:1 G2:1 C3:2 | C3:1 G2:1 C3:2`,
+}
+
+const HEJO_CALL = 'E4:2 D4:2 | E4:0.5 E4:0.5 E4:0.5 E4:0.5 B3:2'
+const HEJO_MELODY = `
+  ${HEJO_CALL} |
+  E4:1 E4:1 F#4:1 F#4:1 | G4:0.5 G4:0.5 G4:0.5 G4:0.5 F#4:2 |
+  B4:0.5 B4:0.5 B4:0.5 B4:0.5 B4:1 B4:1 |
+  B4:0.5 B4:0.5 B4:0.5 B4:0.5 B4:0.5 A4:0.5 G4:0.5 F#4:0.5`
+const HEJO_CHORDS = 'E3+B3:2 D3+A3:2'
+
+/** A canon from England, printed in 1609. It has no leading tone. The left hand leads here, too. */
+const HEJO: Arrangement = {
+  bpm: 96,
+  beatsPerMeasure: 4,
+  keySignature: 'G',
+  right: `${HEJO_MELODY} | -:4 | -:4 | ${HEJO_MELODY} | ${HEJO_MELODY} | E4:4`,
+  left: `
+    ${HEJO_CHORDS} | E3+B3:2 E3+G3:2 | ${HEJO_CHORDS} |
+    ${HEJO_CHORDS} | ${HEJO_CHORDS} | ${HEJO_CHORDS} |
+    ${lower(HEJO_MELODY)} | ${lower(HEJO_MELODY)} | ${lower(HEJO_CALL)} | E3+G3+B3:4`,
+}
+
+function createMidi(arrangement: Arrangement): Uint8Array {
+  const { bpm, beatsPerMeasure, keySignature, right, left } = arrangement
   const ticksPerSecond = (PPQ * bpm) / 60
   const song: Song = {
-    notes,
+    notes: [...parsePart(right, 0, 100, arrangement), ...parsePart(left, 1, 68, arrangement)],
     tracks: { 0: { name: 'Right', program: 0 }, 1: { name: 'Left', program: 0 } },
     bpms: [{ time: 0, bpm }],
-    timeSignature: { numerator: BEATS_PER_MEASURE, denominator: 4 },
-    keySignature: 'G',
+    timeSignature: { numerator: beatsPerMeasure, denominator: 4 },
+    keySignature,
     measures: [],
     items: [],
     duration: 0,
@@ -106,7 +197,10 @@ function createSaints(): Uint8Array {
 }
 
 export const ARRANGED_SONGS: Record<string, () => Uint8Array> = {
-  'when-the-saints-go-marching-in.mid': createSaints,
+  'when-the-saints-go-marching-in.mid': () => createMidi(SAINTS),
+  'kuckuck.mid': () => createMidi(CUCKOO),
+  'frere-jacques.mid': () => createMidi(JACQUES),
+  'hejo-spann-den-wagen-an.mid': () => createMidi(HEJO),
 }
 
 if (import.meta.main) {

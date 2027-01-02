@@ -23,7 +23,7 @@ Die Reihenfolge darf sich ändern; Abhängigkeiten stehen beim Schritt.
 - [x] 14. Freihandmodus: Übungen hintereinander ohne Mausklick
 - [x] 15. Notenzeile bei den fallenden Noten
 - [x] 15b. Lied „When the Saints Go Marching In“
-- [ ] 15c. Lieder „Bruder Jakob“, „Hejo, spann den Wagen an“ und „Kuckuck, Kuckuck, ruft’s aus dem Wald“
+- [x] 15c. Lieder „Bruder Jakob“, „Hejo, spann den Wagen an“ und „Kuckuck, Kuckuck, ruft’s aus dem Wald“
 - [ ] 16. Übungsverlauf
 - [ ] 17. Ein Lied Schritt für Schritt lernen
 - [ ] 18. Schwierigkeit der Lieder
@@ -450,3 +450,7 @@ Am besten nach Schritt 9, damit gleich die neuen Klangdateien gespeichert werden
   - Der berechnete Fingersatz wechselte unnötig die Lage. Bekannte Fingersätze für Lieder stehen deshalb in `src/features/data/fingerings.ts`, ein Finger je Taste und Spur; eigene Korrekturen des Nutzers gehen vor.
   - C-Dur mit schwarzen Tasten meiden: `parseMidi` behandelt C dann als unbekannte Tonart.
   - Die Lizenz des Arrangements ist als CC0 eingetragen.
+- **Schritt 15c:** In `scripts/generate-songs.ts` beschreibt jetzt ein `Arrangement` ein Lied (Tempo, Schläge je Takt, Tonart, beide Hände als Text); `lower` setzt eine Melodie für die linke Hand eine Oktave tiefer.
+  - Kanons: Nach einem Durchgang mit Begleitung beginnt die linke Hand, die rechte folgt zwei Takte später. Andersherum bräuchten bei „Bruder Jakob“ beide Hände gleichzeitig dasselbe G. Ein Test prüft das für alle eigenen Lieder.
+  - `fingerings.ts` kennt jetzt mehrere Lagen je Spur, jeweils ab einem Takt.
+  - „Hejo“ steht in e-Moll ohne Leitton, die Melodie folgt dem Liederbuch auf Wikibooks. Das Kuckuckslied ist jetzt das leichteste in `SONGS`; damit gehört „When the Saints“ nicht mehr zu den ersten drei (`EASY_SONGS`).
